@@ -1,0 +1,3743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Drawing Sheets (Current Set) — Rapider BIM Collaboration</title>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 26px 28px 44px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 740px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.danger {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff !important;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn.danger-outline {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .btn.danger-outline:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    .btn.muted-lock {
+      background: var(--slate-soft);
+      border-color: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .mobile-menu {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Semantic 5px Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    .disc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .biz-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Asymmetric Current-Set Field Readiness Ribbon (1.55fr + 1fr) */
+    .readiness-ribbon {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .hero-set-card {
+      background: var(--hero-bg);
+      color: #ffffff;
+      border: 1px solid var(--hero-border);
+      border-radius: var(--radius-panel);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hero-set-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #b7bdd6;
+      margin-bottom: 6px;
+    }
+
+    .hero-big-num {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-big-num strong {
+      font-size: 32px;
+      line-height: 1.05;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.6px;
+    }
+
+    .hero-big-num span {
+      font-size: 13px;
+      color: #cbd2ea;
+      font-weight: 500;
+    }
+
+    .hero-scope-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .hero-scope-btn {
+      border: 0;
+      background: transparent;
+      color: #cbd2ea;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hero-scope-btn.active {
+      background: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .hero-set-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .hero-state-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e4e8f7;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .hero-stat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .readiness-stack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .readiness-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .readiness-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .readiness-val {
+      font-size: 26px;
+      font-weight: 750;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .readiness-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .meter-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--canvas);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--emerald);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .readiness-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .inline-route-link {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+      font-family: inherit;
+    }
+
+    .inline-route-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Grounded AI Drawing-vs-Spec Consistency Strip (BIM-027) */
+    .spec-strip {
+      background: var(--amber-soft);
+      border: 1px solid #fde68a;
+      border-left: 4px solid var(--amber);
+      border-radius: var(--radius-panel);
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .spec-strip.clear {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      border-left-color: var(--emerald);
+    }
+
+    .spec-strip-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 480px;
+    }
+
+    .spec-strip-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #fef3c7;
+      color: var(--amber);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .spec-strip.clear .spec-strip-icon {
+      background: #d1fae5;
+      color: var(--emerald);
+    }
+
+    .spec-strip-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .spec-strip-desc {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--slate);
+      line-height: 1.4;
+    }
+
+    .spec-strip-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Primary Sheet Workspace Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    .toolbar-shell {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .disc-pills-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .disc-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .disc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--slate);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .disc-pill:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .disc-pill.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .pill-count {
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(23, 33, 55, 0.06);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .disc-pill.active .pill-count {
+      background: rgba(104, 84, 223, 0.16);
+      color: var(--primary);
+    }
+
+    .slip-policy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: var(--emerald);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      flex: 1 1 250px;
+      min-width: 210px;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .search-box svg {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      border: 0;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .filter-select {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .toggle-pill-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--slate);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .toggle-pill-btn.active {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+      color: var(--emerald);
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+      margin-left: auto;
+    }
+
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 33, 55, 0.08);
+    }
+
+    /* Active Filter Tags Bar */
+    #activeFilterTagsBar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    #activeFilterTagsBar.visible {
+      display: flex;
+    }
+
+    .active-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .filter-chip button {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      cursor: pointer;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .clear-all-btn {
+      margin-left: auto;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px;
+    }
+
+    .clear-all-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Thumbnail Sheet Card Grid (Primary Archetype) */
+    .sheet-card-grid {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .sheet-card {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.14s ease, transform 0.12s ease;
+    }
+
+    .sheet-card:hover {
+      border-color: #c8cef0;
+    }
+
+    .sheet-card.is-superseded {
+      opacity: 0.88;
+      background: var(--surface-subtle);
+    }
+
+    .sheet-preview {
+      position: relative;
+      height: 164px;
+      background: #f8fafe;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .sheet-preview svg.blueprint-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sheet-preview-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .anchor-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .anchor-badge.uncal {
+      color: var(--amber);
+      border-color: #fcd34d;
+      background: rgba(255, 251, 235, 0.95);
+    }
+
+    .sheet-preview-bottom {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .titleblock-stamp {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(37, 40, 64, 0.9);
+      color: #ffffff;
+      letter-spacing: 0.03em;
+    }
+
+    .callout-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      color: var(--slate);
+    }
+
+    .sheet-card-body {
+      padding: 14px 15px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .sheet-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .primary-id-link {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .primary-id-link:hover {
+      text-decoration: underline;
+    }
+
+    .sheet-rev-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .rev-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .superseded-link {
+      border: 1px dashed #cbd5e1;
+      background: var(--slate-soft);
+      color: var(--slate);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .superseded-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .sheet-card-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .sheet-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sheet-pins-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .bcf-pin-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid #fecaca;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .bcf-pin-link.resolved {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: #a7f3d0;
+    }
+
+    .bcf-pin-link:hover {
+      filter: brightness(0.96);
+    }
+
+    .sheet-card-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Differentiated 2D Sheet Register Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1120px;
+    }
+
+    table.sheet-table thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-subtle);
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.sheet-table tbody td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    table.sheet-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    table.sheet-table tbody tr:hover {
+      background: var(--surface-subtle);
+    }
+
+    table.sheet-table tbody tr.row-superseded {
+      background: #fafbfc;
+      color: var(--slate);
+    }
+
+    .sub-line {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .empty-state {
+      display: none;
+      padding: 46px 24px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Bottom Slip-Sheet Lineage & Callouts / Submittals Strip */
+    .sheet-lineage-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .gov-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gov-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .gov-card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .lineage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* Dialogs */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      width: min(640px, calc(100vw - 28px));
+      max-height: calc(100vh - 40px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+      overflow: hidden;
+    }
+
+    dialog::backdrop {
+      background: rgba(23, 33, 55, 0.48);
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select {
+      height: 38px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .callout-note {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      border: 1px solid #dcd5f8;
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .ai-output {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 10px 26px rgba(23, 33, 55, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 440px;
+    }
+
+    @media (max-width: 1180px) {
+      .readiness-ribbon {
+        grid-template-columns: 1fr;
+      }
+      .sheet-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sheet-lineage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 244px !important;
+        transform: translateX(-100%);
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 18px 16px 32px;
+      }
+      .readiness-stack,
+      .sheet-card-grid,
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+      .seg-tabs {
+        margin-left: 0;
+      }
+    }
+  </style>
+      <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link active" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · 2D CURRENT SET &amp; SLIP-SHEET REGISTER</span>
+              <h1 class="page-title">2D Drawing Sheets (Current Set)</h1>
+              <p class="subtitle">Default field crews to Issued for Construction (A1) sheets, slip-sheet multi-page PDF drops with carried-forward pins, verify 2D-to-3D anchors, and launch vN vs vN-1 red/blue diffs.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+            <button type="button" id="btnSplitPdfModal" class="btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+              <span>Split PDF Set</span>
+            </button>
+            <button type="button" id="btnUploadPdfSet" class="btn primary" style="color: #ffffff !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>+ Upload &amp; Split PDF Set</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Asymmetric Current-Set Field Readiness Ribbon -->
+        <section class="readiness-ribbon" id="readinessRibbon" aria-label="Current set and field readiness summary"></section>
+
+        <!-- Grounded AI Drawing-vs-Spec Consistency Strip (BIM-027) -->
+        <section id="specConsistencyBanner" aria-live="polite"></section>
+
+        <!-- Primary Sheet Workspace Panel: Discipline Pills + Filters + Card Grid / Register Table -->
+        <section class="panel" aria-label="2D drawing sheet workspace">
+          <div class="toolbar-shell">
+            <div class="disc-pills-row">
+              <div class="disc-pills" id="disciplinePills" role="tablist" aria-label="Filter by discipline"></div>
+              <span class="slip-policy-pill" title="Uploading a PUBLISHED sheet with matching (containerId, sheetNumber) atomically supersedes the prior revision and carries forward open pins">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span>Atomic Slip-Sheet Active: Field pins carry forward on revision promotion</span>
+              </span>
+            </div>
+
+            <div class="filter-controls">
+              <div class="search-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search" type="search" placeholder="Search sheetNumber (A-101), sheetTitle, levelCode (L03), or revisionCode..." aria-label="Search drawing sheets" />
+              </div>
+              <select id="filterLevel" class="filter-select" aria-label="Filter by floor level">
+                <option value="ALL">All Levels</option>
+              </select>
+              <select id="filterContainer" class="filter-select" aria-label="Filter by CDE container">
+                <option value="ALL">All CDE Containers</option>
+              </select>
+              <button type="button" id="btnCurrentSetToggle" class="toggle-pill-btn" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Current Set Only (PUBLISHED)</span>
+              </button>
+              <div class="seg-tabs" role="tablist" aria-label="Sheet view layout">
+                <button type="button" class="seg-tab active" id="btnViewCards" data-view="cards" role="tab" aria-selected="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                  <span>Thumbnail Cards</span>
+                </button>
+                <button type="button" class="seg-tab" id="btnViewTable" data-view="table" role="tab" aria-selected="false">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  <span>Register Table</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="activeFilterTagsBar" aria-live="polite"></div>
+          </div>
+
+          <!-- Thumbnail Cards View (Default Archetype) -->
+          <div id="cardsViewWrap" class="sheet-card-grid"></div>
+
+          <!-- Differentiated Register Table View -->
+          <div id="tableViewWrap" class="table-wrap" style="display:none;">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th>Sheet &amp; Title Block</th>
+                  <th>Discipline &amp; Level</th>
+                  <th>Revision &amp; Slip-Sheet</th>
+                  <th>CDE Set Status</th>
+                  <th>Source Model &amp; 2D-3D Anchor</th>
+                  <th>Markups &amp; BCF Pins</th>
+                  <th>Revision Diff</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="sheetsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <h3 style="margin:0;font-size:16px;color:var(--ink);">No drawing sheets match your discipline, level, or Current Set filters</h3>
+            <p style="margin:0;font-size:13px;color:var(--muted);max-width:440px;">Clear active filters to inspect all slip-sheeted PDF sheets, or upload a new plan set to extract title blocks.</p>
+            <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" id="btnEmptyClearAll" class="btn">Clear all</button>
+              <button type="button" id="btnEmptySplit" class="btn primary" style="color: #ffffff !important;">+ Upload &amp; Split PDF Set</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Slip-Sheet Revision Lineage & Hyperlinked Callout / Submittal Cross-Check -->
+        <section class="sheet-lineage-grid" aria-label="Slip-sheet lineage and submittal consistency">
+          <div class="gov-card">
+            <div class="gov-card-head">
+              <div>
+                <span class="eyebrow" style="margin-bottom:2px;">ATOMIC SLIP-SHEETING · PIN MIGRATION</span>
+                <h2>Slip-Sheet Revision Lineage &amp; Carried-Forward Markups</h2>
+              </div>
+              <span class="tag tag-published">A1 Field Lock</span>
+            </div>
+            <div id="slipSheetLineageList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="gov-card">
+            <div class="gov-card-head">
+              <div>
+                <span class="eyebrow" style="margin-bottom:2px;">BIM-007 CALLOUTS · BIM-027 #142 SUBMITTAL CHECK</span>
+                <h2>Hyperlinked Detail Callouts &amp; Spec Cross-Check</h2>
+              </div>
+              <span class="tag tag-warning">1 Spec Mismatch</span>
+            </div>
+            <div id="calloutSubmittalList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Split Multi-Page PDF Set & Slip-Sheet Simulator Dialog (BIM-007 & BIM-024) -->
+  <dialog id="splitPdfDialog" aria-labelledby="splitPdfTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">OCR TITLE-BLOCK PARSER · WF-REA-BIM-DERIVATIVE-AND-SHEET-SPLITTER</div>
+        <h3 id="splitPdfTitle" style="margin:0;font-size:16px;">Split Multi-Page PDF Set &amp; Slip-Sheet Revision</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="splitPdfDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="splitPdfForm" data-save-form>
+      <div class="dialog-body">
+        <div class="callout-note">
+          <strong>AI Title-Block Extraction (BIM-024):</strong> Extracts <code>sheetNumber</code>, <code>sheetTitle</code>, <code>discipline</code>, and <code>revisionCode</code> from each PDF page. Publishing onto an existing <code>(containerId, sheetNumber)</code> atomically marks the prior <code>PUBLISHED</code> sheet <code>SUPERSEDED</code> while migrating active field pins.
+        </div>
+        <div class="field-grid">
+          <div class="field full">
+            <label for="splitContainerId">Target ISO 19650 CDE Container</label>
+            <select id="splitContainerId" required></select>
+          </div>
+          <div class="field">
+            <label for="splitPdfName">PDF Set File Name</label>
+            <input id="splitPdfName" type="text" value="PRJ14-ARC-ZZ-03-SH-SET_C4_42pp.pdf" required />
+          </div>
+          <div class="field">
+            <label for="splitTargetState">Target CDE State</label>
+            <select id="splitTargetState" required>
+              <option value="PUBLISHED">PUBLISHED (Current Set · Slip-Sheet Prior)</option>
+              <option value="SHARED">SHARED (S1 Coordination Drop)</option>
+              <option value="WIP">WIP (Private S0 Draft)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="splitSheetNumber">Extracted Sheet Number</label>
+            <input id="splitSheetNumber" type="text" value="A-101" required />
+          </div>
+          <div class="field">
+            <label for="splitRevisionCode">Extracted Revision Code</label>
+            <input id="splitRevisionCode" type="text" value="C4" required />
+          </div>
+          <div class="field full">
+            <label for="splitSheetTitle">Extracted Sheet Title</label>
+            <input id="splitSheetTitle" type="text" value="Level 03 — Architectural Floor Plan &amp; Partition Schedule (Rev C4)" required />
+          </div>
+          <div class="field">
+            <label for="splitDiscipline">Discipline</label>
+            <select id="splitDiscipline" required>
+              <option value="ARCH">ARCH</option>
+              <option value="STRUCT">STRUCT</option>
+              <option value="MEP_HVAC">MEP_HVAC</option>
+              <option value="MEP_PLUMB">MEP_PLUMB</option>
+              <option value="MEP_ELEC">MEP_ELEC</option>
+              <option value="FIRE">FIRE</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="splitLevelCode">Floor / Level Code</label>
+            <input id="splitLevelCode" type="text" value="L03" required />
+          </div>
+          <div class="field full">
+            <label class="check-row">
+              <input type="checkbox" id="splitCarryMarkups" checked />
+              <span>Carry forward active field markups &amp; BCF pins from prior revision onto slip-sheeted sheet</span>
+            </label>
+          </div>
+        </div>
+        <div id="splitSlipPreview" class="callout-note" style="background:var(--emerald-soft);border-color:#a7f3d0;"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="splitPdfDialog">Cancel</button>
+        <button type="submit" id="btnSplitSubmit" class="btn primary" style="color: #ffffff !important;">Extract &amp; Slip-Sheet Drawing</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Promote Sheet State Dialog (Guarded PromoteCdeState) -->
+  <dialog id="promoteSheetDialog" aria-labelledby="promoteSheetTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">ISO 19650 SUITABILITY · PROMOTECDESTATE</div>
+        <h3 id="promoteSheetTitle" style="margin:0;font-size:16px;">Promote Drawing Sheet State</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="promoteSheetDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="promoteSheetForm" data-save-form>
+      <div class="dialog-body">
+        <div id="promoteSheetSummary" class="callout-note"></div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="promoteTargetState">Target CDE State</label>
+            <select id="promoteTargetState" required></select>
+          </div>
+          <div class="field">
+            <label for="promoteIssueDate">Authorized Issue Date</label>
+            <input id="promoteIssueDate" type="date" required />
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="promoteSheetDialog">Cancel</button>
+        <button type="submit" id="btnPromoteSheetSubmit" class="btn primary" style="color: #ffffff !important;">Confirm State Promotion</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit Mutable Sheet Metadata Dialog -->
+  <dialog id="editSheetDialog" aria-labelledby="editSheetTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">TITLE-BLOCK METADATA &amp; 2D-3D ANCHOR</div>
+        <h3 id="editSheetTitle" style="margin:0;font-size:16px;">Edit Drawing Sheet Metadata</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="editSheetDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="editSheetForm" data-save-form>
+      <div class="dialog-body">
+        <div class="field-grid">
+          <div class="field">
+            <label for="editSheetNumber">Sheet Number</label>
+            <input id="editSheetNumber" type="text" required />
+          </div>
+          <div class="field">
+            <label for="editRevisionCode">Revision Code</label>
+            <input id="editRevisionCode" type="text" required />
+          </div>
+          <div class="field full">
+            <label for="editSheetTitleInput">Sheet Title</label>
+            <input id="editSheetTitleInput" type="text" required />
+          </div>
+          <div class="field">
+            <label for="editDiscipline">Discipline</label>
+            <select id="editDiscipline" required>
+              <option value="ARCH">ARCH</option>
+              <option value="STRUCT">STRUCT</option>
+              <option value="MEP_HVAC">MEP_HVAC</option>
+              <option value="MEP_PLUMB">MEP_PLUMB</option>
+              <option value="MEP_ELEC">MEP_ELEC</option>
+              <option value="FIRE">FIRE</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editLevelCode">Level Code</label>
+            <input id="editLevelCode" type="text" required />
+          </div>
+          <div class="field">
+            <label for="editIssueDate">Issue Date</label>
+            <input id="editIssueDate" type="date" required />
+          </div>
+          <div class="field">
+            <label for="editElevationMeters">2D-to-3D Anchor Elevation (m)</label>
+            <input id="editElevationMeters" type="number" step="0.1" required />
+          </div>
+          <div class="field full">
+            <label class="check-row">
+              <input type="checkbox" id="editCalibrated" />
+              <span>2D-to-3D Anchor Calibration Verified (enables sheet overlay in Federated 3D Explorer)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="editSheetDialog">Cancel</button>
+        <button type="submit" id="btnEditSheetSave" class="btn primary" style="color: #ffffff !important;">Save Sheet Metadata</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <dialog id="confirmDeleteDialog" aria-labelledby="confirmDeleteTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;color:var(--crimson);">DESTRUCTIVE ACTION</div>
+        <h3 id="confirmDeleteTitle" style="margin:0;font-size:16px;">Delete Drawing Sheet</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="confirmDeleteDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p id="confirmDeleteMessage" style="margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-dismiss="confirmDeleteDialog">Cancel</button>
+      <button type="button" id="rapiderConfirmOkBtn" class="btn danger" style="color: #ffffff !important;">Delete Sheet</button>
+    </div>
+  </dialog>
+
+  <!-- Ask Rapider Grounded AI Dialog -->
+  <dialog id="askRapiderDialog" aria-labelledby="askRapiderTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">GROUNDED BIM AI · DRAWING &amp; SPEC ASSISTANT (BIM-027)</div>
+        <h3 id="askRapiderTitle" style="margin:0;font-size:16px;">Ask Rapider — Current Set &amp; Spec Insights</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="askRapiderDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="prompt-chips" id="aiPromptChips">
+        <button type="button" class="prompt-chip" data-prompt="Compare A-101 Rev 3 (PUBLISHED) against superseded Rev 2">Compare A-101 Rev 3 vs superseded Rev 2</button>
+        <button type="button" class="prompt-chip" data-prompt="List all L03 Current Set sheets ready for field tablets">List all L03 Current Set sheets for field tablets</button>
+        <button type="button" class="prompt-chip" data-prompt="Summarize the SUB-08-042 door hardware mismatch on OR-301">Summarize SUB-08-042 door hardware mismatch</button>
+        <button type="button" class="prompt-chip" data-prompt="Audit 2D-to-3D anchor calibration across all sheets">Audit 2D-to-3D anchor calibration</button>
+      </div>
+      <div id="askRapiderOutput" class="ai-output">Select a prompt or ask about Current Set sheets, slip-sheeted revisions, 2D-to-3D anchor calibration, or #142 submittal mismatches.</div>
+      <form id="askRapiderForm" class="ai-form">
+        <input id="askRapiderInput" type="text" placeholder="Ask about A-101 Rev 3, L03 sheets, OR-301 HW-14..." />
+        <button type="submit" class="btn primary" style="color: #ffffff !important;">Analyze</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var STORAGE_KEY = "rapider_sidebar_collapsed";
+      function applyCollapsedState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell) shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell && window.innerWidth > 768) {
+          shell.style.gridTemplateColumns = collapsed ? "68px minmax(0, 1fr)" : "224px minmax(0, 1fr)";
+        }
+      }
+      function setCollapsed(val) {
+        try { localStorage.setItem(STORAGE_KEY, val ? "true" : "false"); } catch (_) {}
+        applyCollapsedState(Boolean(val));
+      }
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === "true") applyCollapsedState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (ev) {
+        var expandBtn = ev.target.closest("[data-action='expand-sidebar']");
+        if (expandBtn) {
+          var aside = document.getElementById("suiteSidebar");
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setCollapsed(false);
+          }
+          return;
+        }
+        var collapseBtn = ev.target.closest("[data-action='collapse-sidebar'], .sidebar-collapse-btn");
+        if (collapseBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var asideEl = document.getElementById("suiteSidebar");
+          setCollapsed(!(asideEl && asideEl.classList.contains("sidebar-collapsed")));
+          return;
+        }
+        var menuBtn = ev.target.closest("[data-action='menu']");
+        if (menuBtn) {
+          ev.preventDefault();
+          var s = document.getElementById("suiteSidebar");
+          var sh = document.querySelector(".shade");
+          if (s) s.classList.add("mobile-open");
+          if (sh) sh.classList.add("open");
+          return;
+        }
+        var closeMenu = ev.target.closest("[data-action='close-menu']");
+        if (closeMenu) {
+          var s2 = document.getElementById("suiteSidebar");
+          var sh2 = document.querySelector(".shade");
+          if (s2) s2.classList.remove("mobile-open");
+          if (sh2) sh2.classList.remove("open");
+        }
+      }, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, tone) {
+        if (window.rapiderApi && typeof window.rapiderApi.showNotification === "function") {
+          window.rapiderApi.showNotification({
+            type: tone === "error" ? "error" : (tone === "warning" ? "warning" : "success"),
+            message: String(message || "")
+          });
+        }
+        var stack = document.getElementById("toastStack");
+        if (!stack) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        if (tone === "error") el.style.borderColor = "#dc2626";
+        if (tone === "warning") el.style.borderColor = "#d97706";
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3600);
+      }
+      window.toast = showToast;
+
+      var FILTER_STORAGE_KEY = "rapider_drawing_sheets_filters";
+
+      var DISCIPLINE_META = {
+        ARCH: { label: "ARCH", color: "#64748b", title: "Architectural" },
+        STRUCT: { label: "STRUCT", color: "#dc2626", title: "Structural" },
+        MEP_HVAC: { label: "MEP_HVAC", color: "#0ea5e9", title: "Mechanical HVAC" },
+        MEP_PLUMB: { label: "MEP_PLUMB", color: "#10b981", title: "Plumbing" },
+        MEP_ELEC: { label: "MEP_ELEC", color: "#f59e0b", title: "Electrical" },
+        FIRE: { label: "FIRE", color: "#ef4444", title: "Fire Protection" }
+      };
+
+      var STATE_META = {
+        PUBLISHED: { label: "PUBLISHED", tagClass: "tag-published", note: "A1 Current Set" },
+        SHARED: { label: "SHARED", tagClass: "tag-shared", note: "S1 Coordination" },
+        WIP: { label: "WIP", tagClass: "tag-wip", note: "S0 Author Draft" },
+        SUPERSEDED: { label: "SUPERSEDED", tagClass: "tag-archived", note: "Archived Rev" }
+      };
+
+      var DETAIL_CALLOUTS = [
+        { from: "A-101", to: "A-302", label: "Corridor 3B Ceiling Datum & OR-301 Partition Details", tag: "4/A-302" },
+        { from: "M-301", to: "S-201", label: "900x450 Supply Trunk vs. W18x35 Girder Pass-Through", tag: "2/S-201" },
+        { from: "A-302", to: "P-204", label: "Grid B-5 Storm Pipe Slope & Plenum Drop Envelope", tag: "1/P-204" },
+        { from: "E-401", to: "S-201", label: "4000A Busway Riser Slab Penetration at Grid C-4", tag: "5/E-401" }
+      ];
+
+      // Preview snapshot aligned 100% with sample-data.json (non-zero preview IDs)
+      var INITIAL_SHEETS_SNAPSHOT = {
+        ReaCdeContainer: [
+          { id: "prv-cde-mmt", code: "CDE-PRJ14-MMT", name: "Meridian Medical Tower CDE", lodStandard: "LOD_350", status: "ACTIVE" },
+          { id: "prv-cde-hdc", code: "CDE-PRJ22-HDC", name: "Harborview Data Center B CDE", lodStandard: "LOD_400", status: "ACTIVE" },
+          { id: "prv-cde-ctc", code: "CDE-PRJ18-CTC", name: "Civic Transit Concourse As-Built CDE", lodStandard: "LOD_500", status: "ACTIVE" },
+          { id: "prv-cde-nlh", code: "CDE-PRJ09-NLH", name: "Northgate Logistics Phase I Archive", lodStandard: "LOD_300", status: "ARCHIVED" }
+        ],
+        ReaBimModel: [
+          { id: "prv-mdl-arc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", discipline: "ARCH", revisionNumber: 5, cdeState: "PUBLISHED" },
+          { id: "prv-mdl-str1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", discipline: "STRUCT", revisionNumber: 4, cdeState: "SHARED" },
+          { id: "prv-mdl-hvac1", containerId: "prv-cde-mmt", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", discipline: "MEP_HVAC", revisionNumber: 6, cdeState: "SHARED" },
+          { id: "prv-mdl-plm1", containerId: "prv-cde-mmt", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", discipline: "MEP_PLUMB", revisionNumber: 4, cdeState: "SHARED" },
+          { id: "prv-mdl-elc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", discipline: "MEP_ELEC", revisionNumber: 3, cdeState: "SHARED" },
+          { id: "prv-mdl-fir1", containerId: "prv-cde-mmt", modelCode: "PRJ14-FIR-ZZ-03-M3-F-0001", discipline: "FIRE", revisionNumber: 2, cdeState: "WIP" }
+        ],
+        ReaDrawingSheet: [
+          {
+            id: "prv-sht-a101-c3",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-arc1",
+            sheetNumber: "A-101",
+            sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule",
+            discipline: "ARCH",
+            levelCode: "L03",
+            revisionCode: "C3",
+            revisionNumber: 3,
+            issueDate: "2026-11-26",
+            cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 12.6, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-101", author: "Marcus Thorne", type: "CALLOUT", text: "Confirm 2-hr rated door HW-14 frame at OR-301", x: 0.42, y: 0.36, layer: "PUBLISHED" },
+              { id: "MK-102", author: "Claire Beaumont", type: "CLOUD", text: "Partition wall shifted 150mm North per Rev 3", x: 0.61, y: 0.54, layer: "PUBLISHED" },
+              { id: "MK-103", author: "Liam Chen", type: "DIMENSION", text: "Clear corridor width 2,440 mm verified", x: 0.28, y: 0.68, layer: "COORDINATION" }
+            ],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-ARC-ZZ-03-SH-A-0101_C3.pdf",
+            version: 3,
+            status: "PUBLISHED"
+          },
+          {
+            id: "prv-sht-a101-c2",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-arc1",
+            sheetNumber: "A-101",
+            sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule",
+            discipline: "ARCH",
+            levelCode: "L03",
+            revisionCode: "C2",
+            revisionNumber: 2,
+            issueDate: "2026-11-08",
+            cdeState: "SUPERSEDED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 12.6, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-091", author: "Marcus Thorne", type: "CLOUD", text: "Legacy partition centerline superseded by C3", x: 0.59, y: 0.54, layer: "ARCHIVED" }
+            ],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-ARC-ZZ-03-SH-A-0101_C2.pdf",
+            version: 2,
+            status: "SUPERSEDED"
+          },
+          {
+            id: "prv-sht-a302-c4",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-arc1",
+            sheetNumber: "A-302",
+            sheetTitle: "Level 03 — Reflected Ceiling Plan & Corridor 3B Sections",
+            discipline: "ARCH",
+            levelCode: "L03",
+            revisionCode: "C4",
+            revisionNumber: 4,
+            issueDate: "2026-11-26",
+            cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 15.5, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-204", author: "Liam Chen", type: "PIN", text: "BIM-0114 / RFI-0028: Plenum drop evaluation at Grid B-5", x: 0.52, y: 0.44, layer: "PUBLISHED" },
+              { id: "MK-205", author: "Claire Beaumont", type: "DIMENSION", text: "ACT ceiling datum 2,895 mm AFF", x: 0.48, y: 0.49, layer: "PUBLISHED" }
+            ],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-ARC-ZZ-03-SH-A-0302_C4.pdf",
+            version: 4,
+            status: "PUBLISHED"
+          },
+          {
+            id: "prv-sht-s201-s4",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-str1",
+            sheetNumber: "S-201",
+            sheetTitle: "Level 03 — Structural Steel Framing & W18x35 Girder Plan",
+            discipline: "STRUCT",
+            levelCode: "L03",
+            revisionCode: "S4",
+            revisionNumber: 4,
+            issueDate: "2026-11-24",
+            cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 16.2, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-301", author: "David Park", type: "CALLOUT", text: "Web stiffener required for duct pass-through at B-4", x: 0.35, y: 0.41, layer: "PUBLISHED" }
+            ],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-STR-ZZ-03-SH-S-0201_S4.pdf",
+            version: 4,
+            status: "PUBLISHED"
+          },
+          {
+            id: "prv-sht-m301-s6",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-hvac1",
+            sheetNumber: "M-301",
+            sheetTitle: "Level 03 — HVAC Supply Trunk & Return Ductwork Layout",
+            discipline: "MEP_HVAC",
+            levelCode: "L03",
+            revisionCode: "S6",
+            revisionNumber: 6,
+            issueDate: "2026-11-24",
+            cdeState: "SHARED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 15.8, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-401", author: "Carlos Mendez", type: "PIN", text: "BIM-0108: Transition 900x450 trunk to 1200x350 flat oval", x: 0.44, y: 0.42, layer: "COORDINATION" }
+            ],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-MEP-ZZ-03-SH-M-0301_S6.pdf",
+            version: 6,
+            status: "SHARED"
+          },
+          {
+            id: "prv-sht-p204-s3",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-plm1",
+            sheetNumber: "P-204",
+            sheetTitle: "Level 03 — Gravity Storm & Sanitary Piping Plan",
+            discipline: "MEP_PLUMB",
+            levelCode: "L03",
+            revisionCode: "S3",
+            revisionNumber: 3,
+            issueDate: "2026-11-22",
+            cdeState: "SHARED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 15.6, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-PLM-ZZ-03-SH-P-0204_S3.pdf",
+            version: 3,
+            status: "SHARED"
+          },
+          {
+            id: "prv-sht-e401-c2",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-elc1",
+            sheetNumber: "E-401",
+            sheetTitle: "Level 04 — Main Switchgear & Busway Riser Diagram",
+            discipline: "MEP_ELEC",
+            levelCode: "L04",
+            revisionCode: "C2",
+            revisionNumber: 2,
+            issueDate: "2026-11-25",
+            cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 19.4, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-501", author: "Priya Subramanian", type: "STAMP", text: "MSB-01 Feeder Verified 4000A", x: 0.72, y: 0.28, layer: "PUBLISHED" }
+            ],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-ELC-ZZ-04-SH-E-0401_C2.pdf",
+            version: 2,
+            status: "PUBLISHED"
+          },
+          {
+            id: "prv-sht-fp103-p1",
+            containerId: "prv-cde-mmt",
+            sourceModelId: "prv-mdl-fir1",
+            sheetNumber: "FP-103",
+            sheetTitle: "Level 03 — Automatic Fire Sprinkler Zoning & Risers",
+            discipline: "FIRE",
+            levelCode: "L03",
+            revisionCode: "P1",
+            revisionNumber: 1,
+            issueDate: "2026-11-27",
+            cdeState: "WIP",
+            anchorCalibration2d3d: { calibrated: false, elevationMeters: 15.4, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+            markups: [],
+            pdfDriveFileRef: "drive://cde/prj14/sheets/PRJ14-FIR-ZZ-03-SH-FP-0103_P1.pdf",
+            version: 1,
+            status: "WIP"
+          }
+        ],
+        ReaSubmittalItem: [
+          { id: "prv-sub-23014", submittalNumber: "SUB-23-014", revision: 1, title: "Trane Custom Air Handling Unit AHU-3B (24,000 CFM)", reviewStamp: "APPROVED", status: "APPROVED" },
+          { id: "prv-sub-08042", submittalNumber: "SUB-08-042", revision: 1, title: "Hollow Metal 2-Hour Fire-Rated Doors & Hardware Set HW-14", reviewStamp: "APPROVED_AS_NOTED", status: "APPROVED_AS_NOTED" },
+          { id: "prv-sub-26009", submittalNumber: "SUB-26-009", revision: 1, title: "Schneider 4000A Low-Voltage Main Switchgear MSB-01", reviewStamp: "APPROVED", status: "APPROVED" },
+          { id: "prv-sub-05021", submittalNumber: "SUB-05-021", revision: 2, title: "Structural Wide-Flange Steel W18x35 Girder Shop Drawings", reviewStamp: "REVISE_AND_RESUBMIT", status: "OPEN" }
+        ],
+        ReaBimCoordinationIssue: [
+          { id: "prv-iss-0108", sheetId: "prv-sht-m301-s6", issueNumber: "BIM-0108", title: "Supply Trunk Duct Clashes with W18x35 Girder along Corridor 3B", priority: "CRITICAL", status: "IN_PROGRESS" },
+          { id: "prv-iss-0114", sheetId: "prv-sht-a302-c4", issueNumber: "BIM-0114", title: "Corridor 3B Ceiling Plenum Clearance Conflict — Storm Pipe vs. Girder", priority: "CRITICAL", status: "OPEN" },
+          { id: "prv-iss-0117", sheetId: "prv-sht-a101-c3", issueNumber: "BIM-0117", title: "OR-301 2-Hour Fire Door Hardware Code Mismatch vs. SUB-08-042", priority: "HIGH", status: "OPEN" },
+          { id: "prv-iss-0119", sheetId: "prv-sht-s201-s4", issueNumber: "BIM-0119", title: "Level 4 Busway Riser Penetration Encroaches on Structural Column C-4", priority: "CRITICAL", status: "OPEN" },
+          { id: "prv-iss-0121", sheetId: "prv-sht-m301-s6", issueNumber: "BIM-0121", title: "AHU-3B Coil Pull Maintenance Clearance Blocked by Return Header", priority: "HIGH", status: "IN_PROGRESS" },
+          { id: "prv-iss-0123", sheetId: "prv-sht-e401-c2", issueNumber: "BIM-0123", title: "Cable Tray Elevation Adjusted Above Supply Branch — Verify 50mm Clearance", priority: "MEDIUM", status: "READY_FOR_REVIEW" },
+          { id: "prv-iss-0104", sheetId: "prv-sht-p204-s3", issueNumber: "BIM-0104", title: "Level 3 Sanitary Stack Offset Resolved in MEP_PLUMB v4", priority: "MEDIUM", status: "RESOLVED" },
+          { id: "prv-iss-0109", sheetId: "prv-sht-a101-c3", issueNumber: "BIM-0109", title: "Non-Structural Cable Tray Hanger Overlap with Gypsum Stud Track", priority: "LOW", status: "APPROVED_IGNORED" }
+        ]
+      };
+
+      var state = {
+        data: {
+          ReaCdeContainer: [],
+          ReaBimModel: [],
+          ReaDrawingSheet: [],
+          ReaSubmittalItem: [],
+          ReaBimCoordinationIssue: []
+        },
+        filters: {
+          discipline: "ALL",
+          level: "ALL",
+          containerId: "ALL",
+          currentSetOnly: false,
+          search: "",
+          viewMode: "cards"
+        },
+        pendingDeleteId: null,
+        activePromoteId: null,
+        activeEditId: null
+      };
+
+      function getEntityId(item) {
+        return item && (item.id || item._id) ? String(item.id || item._id) : "";
+      }
+
+      function cloneSnapshot() {
+        return JSON.parse(JSON.stringify(INITIAL_SHEETS_SNAPSHOT));
+      }
+
+      function clearSwrEntityCache(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.clearCache === "function") {
+          try { window.rapiderApi.clearCache(entityName); } catch (_) {}
+        }
+        try {
+          Object.keys(sessionStorage).forEach(function (k) {
+            if (k.indexOf("swr_find_" + entityName) === 0 || k.indexOf("swr_count_" + entityName) === 0) {
+              sessionStorage.removeItem(k);
+            }
+          });
+        } catch (_) {}
+      }
+
+      function persistFilters() {
+        try {
+          sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(state.filters));
+        } catch (_) {}
+      }
+
+      function restorePersistedFilters() {
+        try {
+          var raw = sessionStorage.getItem(FILTER_STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (parsed.discipline) state.filters.discipline = parsed.discipline;
+            if (parsed.level) state.filters.level = parsed.level;
+            if (parsed.containerId) state.filters.containerId = parsed.containerId;
+            if (typeof parsed.currentSetOnly === "boolean") state.filters.currentSetOnly = parsed.currentSetOnly;
+            if (typeof parsed.search === "string") state.filters.search = parsed.search;
+            if (parsed.viewMode === "cards" || parsed.viewMode === "table") state.filters.viewMode = parsed.viewMode;
+          }
+        } catch (_) {}
+      }
+
+      function navigateToRoute(routeSegments) {
+        var clean = (routeSegments || []).filter(Boolean);
+        if (clean.length === 0) return;
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate(clean);
+          return;
+        }
+        window.location.hash = "#/" + clean.map(encodeURIComponent).join("/");
+      }
+
+      function openSheetDetail(sheetId, compareDiffMode) {
+        persistFilters();
+        if (compareDiffMode) {
+          try {
+            sessionStorage.setItem("rapider_sheet_diff_mode", "compare");
+          } catch (_) {}
+        } else {
+          try {
+            sessionStorage.removeItem("rapider_sheet_diff_mode");
+          } catch (_) {}
+        }
+        navigateToRoute(["sheet-model-detail", sheetId]);
+      }
+
+      function openIssueDetail(issueId) {
+        persistFilters();
+        navigateToRoute(["clash-issue-detail", issueId]);
+      }
+
+      async function fetchEntityWithFallback(entityName, filter) {
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var res = await window.rapiderApi.findSWR(entityName, filter || {});
+            var arr = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []);
+            var cleaned = arr.filter(function (item) { return item && item.isDeleted !== true; });
+            if (cleaned.length > 0) return cleaned;
+          } catch (_) {}
+        }
+        return cloneSnapshot()[entityName] || [];
+      }
+
+      async function loadData() {
+        var results = await Promise.all([
+          fetchEntityWithFallback("ReaCdeContainer", { order: ["code ASC"] }),
+          fetchEntityWithFallback("ReaBimModel", { order: ["modelCode ASC"] }),
+          fetchEntityWithFallback("ReaDrawingSheet", { order: ["sheetNumber ASC", "revisionNumber DESC"] }),
+          fetchEntityWithFallback("ReaSubmittalItem", { order: ["submittalNumber ASC"] }),
+          fetchEntityWithFallback("ReaBimCoordinationIssue", { order: ["issueNumber ASC"] })
+        ]);
+        state.data.ReaCdeContainer = results[0];
+        state.data.ReaBimModel = results[1];
+        state.data.ReaDrawingSheet = results[2];
+        state.data.ReaSubmittalItem = results[3];
+        state.data.ReaBimCoordinationIssue = results[4];
+
+        populateDropdownOptions();
+        syncFilterControlsFromState();
+        renderAll();
+      }
+
+      function getMaps() {
+        var containerById = {};
+        var modelById = {};
+        var issuesBySheetId = {};
+        var priorBySheetKey = {};
+
+        (state.data.ReaCdeContainer || []).forEach(function (c) {
+          containerById[getEntityId(c)] = c;
+        });
+        (state.data.ReaBimModel || []).forEach(function (m) {
+          modelById[getEntityId(m)] = m;
+        });
+        (state.data.ReaBimCoordinationIssue || []).forEach(function (iss) {
+          var sid = iss.sheetId ? String(iss.sheetId) : "";
+          if (!sid) return;
+          if (!issuesBySheetId[sid]) issuesBySheetId[sid] = [];
+          issuesBySheetId[sid].push(iss);
+        });
+        (state.data.ReaDrawingSheet || []).forEach(function (s) {
+          var key = String(s.containerId || "") + "::" + String(s.sheetNumber || "");
+          if (!priorBySheetKey[key]) priorBySheetKey[key] = [];
+          priorBySheetKey[key].push(s);
+        });
+        Object.keys(priorBySheetKey).forEach(function (k) {
+          priorBySheetKey[k].sort(function (a, b) {
+            return Number(b.revisionNumber || 0) - Number(a.revisionNumber || 0);
+          });
+        });
+
+        return {
+          containerById: containerById,
+          modelById: modelById,
+          issuesBySheetId: issuesBySheetId,
+          priorBySheetKey: priorBySheetKey
+        };
+      }
+
+      function populateDropdownOptions() {
+        var levelSelect = document.getElementById("filterLevel");
+        if (levelSelect) {
+          var levels = [];
+          (state.data.ReaDrawingSheet || []).forEach(function (s) {
+            if (s.levelCode && levels.indexOf(s.levelCode) === -1) levels.push(s.levelCode);
+          });
+          levels.sort();
+          levelSelect.innerHTML = '<option value="ALL">All Levels</option>' +
+            levels.map(function (lvl) {
+              return '<option value="' + esc(lvl) + '">' + esc(lvl) + "</option>";
+            }).join("");
+        }
+
+        var containerSelect = document.getElementById("filterContainer");
+        var splitContainerSelect = document.getElementById("splitContainerId");
+        var containers = state.data.ReaCdeContainer || [];
+        if (containerSelect) {
+          containerSelect.innerHTML = '<option value="ALL">All CDE Containers</option>' +
+            containers.map(function (c) {
+              return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code + " — " + c.name) + "</option>";
+            }).join("");
+        }
+        if (splitContainerSelect) {
+          splitContainerSelect.innerHTML = containers.map(function (c) {
+            return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code + " — " + c.name + " (" + c.lodStandard + ")") + "</option>";
+          }).join("");
+        }
+      }
+
+      function syncFilterControlsFromState() {
+        var sInput = document.getElementById("search");
+        var lSel = document.getElementById("filterLevel");
+        var cSel = document.getElementById("filterContainer");
+        var curBtn = document.getElementById("btnCurrentSetToggle");
+        if (sInput) sInput.value = state.filters.search || "";
+        if (lSel) lSel.value = state.filters.level || "ALL";
+        if (cSel) cSel.value = state.filters.containerId || "ALL";
+        if (curBtn) {
+          curBtn.classList.toggle("active", Boolean(state.filters.currentSetOnly));
+          curBtn.setAttribute("aria-pressed", state.filters.currentSetOnly ? "true" : "false");
+        }
+        var cardsTab = document.getElementById("btnViewCards");
+        var tableTab = document.getElementById("btnViewTable");
+        var cardsWrap = document.getElementById("cardsViewWrap");
+        var tableWrap = document.getElementById("tableViewWrap");
+        var isCards = state.filters.viewMode !== "table";
+        if (cardsTab) {
+          cardsTab.classList.toggle("active", isCards);
+          cardsTab.setAttribute("aria-selected", isCards ? "true" : "false");
+        }
+        if (tableTab) {
+          tableTab.classList.toggle("active", !isCards);
+          tableTab.setAttribute("aria-selected", !isCards ? "true" : "false");
+        }
+        if (cardsWrap) cardsWrap.style.display = isCards ? "grid" : "none";
+        if (tableWrap) tableWrap.style.display = isCards ? "none" : "block";
+      }
+
+      function getFilteredSheets() {
+        var maps = getMaps();
+        var q = (state.filters.search || "").trim().toLowerCase();
+        return (state.data.ReaDrawingSheet || []).filter(function (sheet) {
+          if (state.filters.currentSetOnly && sheet.cdeState !== "PUBLISHED") return false;
+          if (state.filters.discipline !== "ALL" && sheet.discipline !== state.filters.discipline) return false;
+          if (state.filters.level !== "ALL" && sheet.levelCode !== state.filters.level) return false;
+          if (state.filters.containerId !== "ALL" && String(sheet.containerId) !== state.filters.containerId) return false;
+          if (q) {
+            var mdl = maps.modelById[String(sheet.sourceModelId)] || {};
+            var cde = maps.containerById[String(sheet.containerId)] || {};
+            var haystack = [
+              sheet.sheetNumber,
+              sheet.sheetTitle,
+              sheet.discipline,
+              sheet.levelCode,
+              sheet.revisionCode,
+              sheet.cdeState,
+              mdl.modelCode || "",
+              cde.code || ""
+            ].join(" ").toLowerCase();
+            if (haystack.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderReadinessRibbon() {
+        var el = document.getElementById("readinessRibbon");
+        if (!el) return;
+        var sheets = state.data.ReaDrawingSheet || [];
+        var pubSheets = sheets.filter(function (s) { return s.cdeState === "PUBLISHED"; });
+        var sharedSheets = sheets.filter(function (s) { return s.cdeState === "SHARED"; });
+        var wipSheets = sheets.filter(function (s) { return s.cdeState === "WIP"; });
+        var supSheets = sheets.filter(function (s) { return s.cdeState === "SUPERSEDED"; });
+
+        var calibratedCount = sheets.filter(function (s) {
+          return s.anchorCalibration2d3d && s.anchorCalibration2d3d.calibrated;
+        }).length;
+        var calPct = sheets.length > 0 ? Math.round((calibratedCount / sheets.length) * 1000) / 10 : 0;
+
+        var totalMarkups = sheets.reduce(function (acc, s) {
+          return acc + (Array.isArray(s.markups) ? s.markups.length : 0);
+        }, 0);
+        var uncalibratedNames = sheets
+          .filter(function (s) { return !(s.anchorCalibration2d3d && s.anchorCalibration2d3d.calibrated); })
+          .map(function (s) { return s.sheetNumber + " (" + s.cdeState + ")"; });
+
+        var openPins = (state.data.ReaBimCoordinationIssue || []).filter(function (i) {
+          return i.sheetId && i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED";
+        }).length;
+
+        var pubCodes = pubSheets.map(function (s) { return s.sheetNumber; }).join(", ") || "None";
+
+        el.innerHTML =
+          '<div class="hero-set-card">' +
+            '<div class="hero-set-top">' +
+              '<div>' +
+                '<div class="hero-eyebrow">ISSUED FOR CONSTRUCTION · A1 CURRENT SET</div>' +
+                '<div class="hero-big-num tabular">' +
+                  '<strong>' + pubSheets.length + ' PUBLISHED</strong>' +
+                  '<span>of ' + sheets.length + ' total sheets (' + esc(pubCodes) + ')</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="hero-scope-switch" role="group" aria-label="Sheet set scope">' +
+                '<button type="button" class="hero-scope-btn ' + (!state.filters.currentSetOnly ? "active" : "") + '" data-scope-mode="all">All Revisions</button>' +
+                '<button type="button" class="hero-scope-btn ' + (state.filters.currentSetOnly ? "active" : "") + '" data-scope-mode="published">Current Set Only</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="hero-set-bottom">' +
+              '<div class="hero-state-pills tabular">' +
+                '<span class="hero-stat-chip"><span class="hero-stat-dot" style="background:#10b981;"></span>' + pubSheets.length + ' Published (A1)</span>' +
+                '<span class="hero-stat-chip"><span class="hero-stat-dot" style="background:#8b5cf6;"></span>' + sharedSheets.length + ' Shared (S1)</span>' +
+                '<span class="hero-stat-chip"><span class="hero-stat-dot" style="background:#3b82f6;"></span>' + wipSheets.length + ' WIP (S0)</span>' +
+                '<span class="hero-stat-chip"><span class="hero-stat-dot" style="background:#94a3b8;"></span>' + supSheets.length + ' Superseded</span>' +
+              '</div>' +
+              '<span style="font-size:12px;color:#cbd2ea;">Field tablets default to <strong>PUBLISHED / A1</strong></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="readiness-stack">' +
+            '<div class="readiness-card">' +
+              '<div>' +
+                '<div class="readiness-label"><span>2D-to-3D Calibration (BIM-011)</span><span class="tag tag-published">' + calPct + '%</span></div>' +
+                '<div class="readiness-val tabular">' + calibratedCount + ' / ' + sheets.length + '</div>' +
+                '<div class="readiness-sub">' + (uncalibratedNames.length > 0 ? ("Pending anchor: " + esc(uncalibratedNames.join(", "))) : "All sheets aligned to 3D Z-datums") + '</div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="meter-track" style="margin-bottom:8px;"><div class="meter-fill" style="width:' + calPct + '%;"></div></div>' +
+                '<div class="readiness-foot">' +
+                  '<span style="color:var(--muted);">Level 03–04 Datums</span>' +
+                  '<a class="inline-route-link" href="#/federated-viewer" data-route="federated-viewer">3D Explorer &rarr;</a>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="readiness-card">' +
+              '<div>' +
+                '<div class="readiness-label"><span>Markups &amp; BCF Pins (BIM-009)</span><span class="tag tag-shared">Non-Destructive</span></div>' +
+                '<div class="readiness-val tabular">' + totalMarkups + ' Markups</div>' +
+                '<div class="readiness-sub tabular">' + openPins + ' active BCF issue pins anchored to 2D sheets</div>' +
+              '</div>' +
+              '<div class="readiness-foot">' +
+                '<span style="color:var(--muted);">Layered over PDFs</span>' +
+                '<a class="inline-route-link" href="#/coordination-issues" data-route="coordination-issues">BCF Board &rarr;</a>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderSpecConsistencyBanner() {
+        var el = document.getElementById("specConsistencyBanner");
+        if (!el) return;
+        var sheets = state.data.ReaDrawingSheet || [];
+        var submittals = state.data.ReaSubmittalItem || [];
+        var issues = state.data.ReaBimCoordinationIssue || [];
+
+        var doorSub = submittals.find(function (s) { return s.submittalNumber === "SUB-08-042"; });
+        var a101 = sheets.find(function (s) { return s.sheetNumber === "A-101" && s.cdeState === "PUBLISHED"; }) || sheets[0];
+        var issue0117 = issues.find(function (i) { return i.issueNumber === "BIM-0117"; });
+
+        if (!doorSub || !a101) {
+          el.innerHTML =
+            '<div class="spec-strip clear">' +
+              '<div class="spec-strip-left">' +
+                '<div class="spec-strip-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+                '<div><div class="spec-strip-title">BIM-027 Drawing-vs-Spec Consistency Clear</div><p class="spec-strip-desc">No active schedule mismatches detected against #142 approved submittals.</p></div>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        var a101Id = getEntityId(a101);
+        var issId = issue0117 ? getEntityId(issue0117) : "";
+
+        el.innerHTML =
+          '<div class="spec-strip">' +
+            '<div class="spec-strip-left">' +
+              '<div class="spec-strip-icon">' +
+                '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+              '</div>' +
+              '<div>' +
+                '<div class="spec-strip-title">' +
+                  '<span>Grounded AI Spec Check (BIM-027): 1 Door Schedule Mismatch Flagged</span>' +
+                  '<span class="tag tag-warning">' + esc(doorSub.submittalNumber) + ' · ' + esc(doorSub.reviewStamp) + '</span>' +
+                '</div>' +
+                '<p class="spec-strip-desc">Schedule on <strong>' + esc(a101.sheetNumber + " " + a101.revisionCode) + '</strong> (OR-301 2-hr door hardware) conflicts with #142 submittal <strong>' + esc(doorSub.submittalNumber) + '</strong> (Hardware Set HW-14). Tracked in <strong>' + esc(issue0117 ? issue0117.issueNumber : "BIM-0117") + '</strong>.</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="spec-strip-actions">' +
+              (issId ? '<a class="btn sm" href="#/clash-issue-detail/' + encodeURIComponent(issId) + '" data-issue-nav="' + esc(issId) + '">Inspect ' + esc(issue0117.issueNumber) + '</a>' : '') +
+              '<a class="btn sm" href="#/sheet-model-detail/' + encodeURIComponent(a101Id) + '" data-sheet-nav="' + esc(a101Id) + '">Open ' + esc(a101.sheetNumber + " " + a101.revisionCode) + '</a>' +
+              '<button type="button" class="btn sm primary" id="btnRunSpecCheck" style="color: #ffffff !important;">Run Spec Check</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderDisciplinePills() {
+        var el = document.getElementById("disciplinePills");
+        if (!el) return;
+        var sheets = state.data.ReaDrawingSheet || [];
+        var counts = { ALL: sheets.length };
+        Object.keys(DISCIPLINE_META).forEach(function (d) { counts[d] = 0; });
+        sheets.forEach(function (s) {
+          if (counts[s.discipline] != null) counts[s.discipline]++;
+        });
+
+        var order = ["ALL", "ARCH", "STRUCT", "MEP_HVAC", "MEP_PLUMB", "MEP_ELEC", "FIRE"];
+        el.innerHTML = order.map(function (key) {
+          var active = state.filters.discipline === key;
+          var dot = key !== "ALL"
+            ? '<span class="disc-dot" style="background:' + DISCIPLINE_META[key].color + ';"></span>'
+            : "";
+          var label = key === "ALL" ? "All Disciplines" : DISCIPLINE_META[key].label;
+          return '<button type="button" class="disc-pill ' + (active ? "active" : "") + '" data-disc="' + esc(key) + '" role="tab" aria-selected="' + (active ? "true" : "false") + '">' +
+            dot +
+            '<span>' + esc(label) + '</span>' +
+            '<span class="pill-count">' + counts[key] + '</span>' +
+          '</button>';
+        }).join("");
+      }
+
+      function renderActiveFilterTags() {
+        var bar = document.getElementById("activeFilterTagsBar");
+        if (!bar) return;
+        var maps = getMaps();
+        var chips = [];
+        if (state.filters.search.trim()) {
+          chips.push({ key: "search", label: 'Search: "' + state.filters.search.trim() + '"' });
+        }
+        if (state.filters.discipline !== "ALL") {
+          chips.push({ key: "discipline", label: 'Discipline: "' + state.filters.discipline + '"' });
+        }
+        if (state.filters.level !== "ALL") {
+          chips.push({ key: "level", label: 'Level: "' + state.filters.level + '"' });
+        }
+        if (state.filters.containerId !== "ALL") {
+          var c = maps.containerById[state.filters.containerId];
+          chips.push({ key: "containerId", label: 'Container: "' + (c ? c.code : "Selected") + '"' });
+        }
+        if (state.filters.currentSetOnly) {
+          chips.push({ key: "currentSetOnly", label: 'Set: "Current Set (PUBLISHED)"' });
+        }
+
+        if (chips.length === 0) {
+          bar.classList.remove("visible");
+          bar.innerHTML = "";
+          return;
+        }
+
+        bar.classList.add("visible");
+        bar.innerHTML =
+          '<span class="active-label">Active:</span>' +
+          chips.map(function (ch) {
+            return '<span class="filter-chip">' +
+              '<span>' + esc(ch.label) + '</span>' +
+              '<button type="button" data-clear-filter="' + esc(ch.key) + '" aria-label="Remove filter">&times;</button>' +
+            '</span>';
+          }).join("") +
+          '<button type="button" id="btnClearAllFilters" class="clear-all-btn">&times; Clear all</button>';
+      }
+
+      function buildBlueprintSvg(sheet, issueCount) {
+        var meta = DISCIPLINE_META[sheet.discipline] || { color: "#6854df" };
+        var accent = meta.color;
+        var isSup = sheet.cdeState === "SUPERSEDED";
+        var gridStroke = isSup ? "#e2e8f0" : "#dde5f4";
+        var geometry = "";
+
+        if (sheet.discipline === "ARCH") {
+          geometry =
+            '<rect x="34" y="28" width="160" height="106" fill="none" stroke="' + accent + '" stroke-width="2" />' +
+            '<line x1="94" y1="28" x2="94" y2="134" stroke="' + accent + '" stroke-width="1.5" />' +
+            '<line x1="34" y1="84" x2="194" y2="84" stroke="' + accent + '" stroke-width="1.4" stroke-dasharray="4 3" />' +
+            '<rect x="210" y="34" width="66" height="92" fill="rgba(100,116,139,0.08)" stroke="' + accent + '" stroke-width="1.4" />' +
+            '<path d="M94 60 A16 16 0 0 1 110 76" fill="none" stroke="#6854df" stroke-width="1.4" />';
+        } else if (sheet.discipline === "STRUCT") {
+          geometry =
+            '<line x1="28" y1="42" x2="278" y2="42" stroke="' + accent + '" stroke-width="2.4" />' +
+            '<line x1="28" y1="90" x2="278" y2="90" stroke="' + accent + '" stroke-width="2.4" />' +
+            '<line x1="28" y1="126" x2="278" y2="126" stroke="' + accent + '" stroke-width="1.6" />' +
+            '<rect x="64" y="37" width="10" height="10" fill="' + accent + '" />' +
+            '<rect x="148" y="37" width="10" height="10" fill="' + accent + '" />' +
+            '<rect x="232" y="37" width="10" height="10" fill="' + accent + '" />' +
+            '<rect x="64" y="85" width="10" height="10" fill="' + accent + '" />' +
+            '<rect x="148" y="85" width="10" height="10" fill="' + accent + '" />' +
+            '<rect x="232" y="85" width="10" height="10" fill="' + accent + '" />';
+        } else if (sheet.discipline === "MEP_HVAC") {
+          geometry =
+            '<rect x="34" y="52" width="236" height="22" rx="2" fill="rgba(14,165,233,0.14)" stroke="' + accent + '" stroke-width="1.8" />' +
+            '<path d="M92 74 V118 H134" fill="none" stroke="' + accent + '" stroke-width="2" />' +
+            '<path d="M196 74 V116 H244" fill="none" stroke="' + accent + '" stroke-width="2" />' +
+            '<rect x="134" y="106" width="26" height="20" fill="none" stroke="' + accent + '" stroke-width="1.5" />';
+        } else if (sheet.discipline === "MEP_PLUMB") {
+          geometry =
+            '<path d="M36 46 H260" fill="none" stroke="' + accent + '" stroke-width="2.2" />' +
+            '<path d="M84 46 L128 112 H256" fill="none" stroke="' + accent + '" stroke-width="1.8" stroke-dasharray="6 3" />' +
+            '<circle cx="84" cy="46" r="5" fill="#ffffff" stroke="' + accent + '" stroke-width="2" />' +
+            '<circle cx="172" cy="112" r="5" fill="#ffffff" stroke="' + accent + '" stroke-width="2" />';
+        } else if (sheet.discipline === "MEP_ELEC") {
+          geometry =
+            '<rect x="42" y="34" width="54" height="94" rx="3" fill="rgba(245,158,11,0.12)" stroke="' + accent + '" stroke-width="1.8" />' +
+            '<path d="M96 58 H258 M96 84 H232 M96 108 H258" fill="none" stroke="' + accent + '" stroke-width="2" />' +
+            '<polygon points="184,48 176,66 186,66 178,82" fill="' + accent + '" />';
+        } else {
+          geometry =
+            '<path d="M34 44 H266 M34 94 H266 M88 26 V132 M204 26 V132" fill="none" stroke="' + accent + '" stroke-width="1.5" />' +
+            '<circle cx="88" cy="44" r="5" fill="' + accent + '" />' +
+            '<circle cx="204" cy="44" r="5" fill="' + accent + '" />' +
+            '<circle cx="88" cy="94" r="5" fill="' + accent + '" />' +
+            '<circle cx="204" cy="94" r="5" fill="' + accent + '" />';
+        }
+
+        var pins = "";
+        (sheet.markups || []).slice(0, 4).forEach(function (mk, idx) {
+          var cx = Math.round((Number(mk.x || (0.28 + idx * 0.16))) * 300);
+          var cy = Math.round((Number(mk.y || 0.5)) * 150);
+          var pColor = mk.layer === "COORDINATION" ? "#6854df" : (mk.layer === "ARCHIVED" ? "#64748b" : "#dc2626");
+          pins += '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="' + pColor + '" stroke="#ffffff" stroke-width="1.6" />';
+        });
+        if (issueCount > 0 && (!sheet.markups || sheet.markups.length === 0)) {
+          pins += '<circle cx="152" cy="74" r="6" fill="#dc2626" stroke="#ffffff" stroke-width="1.6" />';
+        }
+
+        return '<svg class="blueprint-svg" viewBox="0 0 300 154" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+          '<defs><pattern id="g-' + esc(sheet.sheetNumber) + '" width="22" height="22" patternUnits="userSpaceOnUse">' +
+          '<path d="M 22 0 L 0 0 0 22" fill="none" stroke="' + gridStroke + '" stroke-width="0.8"/></pattern></defs>' +
+          '<rect width="300" height="154" fill="url(#g-' + esc(sheet.sheetNumber) + ')"/>' +
+          geometry +
+          pins +
+        '</svg>';
+      }
+
+      function renderCardsView(filtered, maps) {
+        var wrap = document.getElementById("cardsViewWrap");
+        if (!wrap) return;
+
+        if (filtered.length === 0) {
+          wrap.innerHTML = "";
+          return;
+        }
+
+        wrap.innerHTML = filtered.map(function (sheet) {
+          var sid = getEntityId(sheet);
+          var stMeta = STATE_META[sheet.cdeState] || { label: sheet.cdeState, tagClass: "tag-archived" };
+          var dMeta = DISCIPLINE_META[sheet.discipline] || { label: sheet.discipline, color: "#64748b" };
+          var mdl = maps.modelById[String(sheet.sourceModelId)];
+          var cde = maps.containerById[String(sheet.containerId)];
+          var linkedIssues = maps.issuesBySheetId[sid] || [];
+          var markupCount = Array.isArray(sheet.markups) ? sheet.markups.length : 0;
+          var cal = sheet.anchorCalibration2d3d || {};
+          var isImmutable = sheet.cdeState === "PUBLISHED" || sheet.cdeState === "SUPERSEDED";
+          var chain = maps.priorBySheetKey[String(sheet.containerId || "") + "::" + String(sheet.sheetNumber || "")] || [];
+          var hasPrior = chain.length > 1 && chain[0] && getEntityId(chain[0]) === sid;
+          var priorRev = hasPrior ? chain[1] : null;
+          var callout = DETAIL_CALLOUTS.find(function (c) { return c.from === sheet.sheetNumber; });
+
+          var issueBadgesHtml = linkedIssues.map(function (iss) {
+            var iid = getEntityId(iss);
+            var isDone = iss.status === "RESOLVED" || iss.status === "APPROVED_IGNORED";
+            return '<a class="bcf-pin-link ' + (isDone ? "resolved" : "") + '" href="#/clash-issue-detail/' + encodeURIComponent(iid) + '" data-issue-nav="' + esc(iid) + '">' +
+              esc(iss.issueNumber) +
+            '</a>';
+          }).join("");
+
+          var promoteBtn = !isImmutable
+            ? '<button type="button" class="btn xs" data-action="promote" data-id="' + esc(sid) + '">Promote</button>'
+            : "";
+
+          return '<article class="sheet-card ' + (sheet.cdeState === "SUPERSEDED" ? "is-superseded" : "") + '" data-record-code="' + esc(sheet.sheetNumber) + '">' +
+            '<div class="sheet-preview" data-sheet-nav="' + esc(sid) + '">' +
+              buildBlueprintSvg(sheet, linkedIssues.length) +
+              '<div class="sheet-preview-top">' +
+                '<span class="tag ' + esc(stMeta.tagClass) + '">' + esc(stMeta.label) + '</span>' +
+                '<span class="anchor-badge ' + (cal.calibrated ? "" : "uncal") + '">' +
+                  (cal.calibrated ? ("2D-3D · " + Number(cal.elevationMeters || 0).toFixed(1) + "m") : "Uncalibrated") +
+                '</span>' +
+              '</div>' +
+              '<div class="sheet-preview-bottom">' +
+                '<span class="titleblock-stamp">' + esc(sheet.sheetNumber + " · " + sheet.revisionCode) + '</span>' +
+                (callout ? '<span class="callout-chip">Callout ' + esc(callout.tag) + '</span>' : '<span class="callout-chip">' + esc(sheet.levelCode) + '</span>') +
+              '</div>' +
+            '</div>' +
+            '<div class="sheet-card-body">' +
+              '<div class="sheet-card-head">' +
+                '<a class="primary-id-link" href="#/sheet-model-detail/' + encodeURIComponent(sid) + '" data-sheet-nav="' + esc(sid) + '" data-record-code="' + esc(sheet.sheetNumber) + '">' +
+                  esc(sheet.sheetNumber) +
+                '</a>' +
+                '<div class="sheet-rev-group">' +
+                  '<span class="rev-pill">Rev ' + esc(sheet.revisionNumber) + ' · ' + esc(sheet.revisionCode) + '</span>' +
+                  (priorRev ? '<button type="button" class="superseded-link" data-diff-id="' + esc(sid) + '" title="Compare against superseded ' + esc(priorRev.revisionCode) + '">SUPERSEDED: ' + esc(priorRev.revisionCode) + '</button>' : '') +
+                '</div>' +
+              '</div>' +
+              '<h3 class="sheet-card-title">' + esc(sheet.sheetTitle) + '</h3>' +
+              '<div class="sheet-meta-row">' +
+                '<span style="display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink);"><span class="disc-dot" style="background:' + dMeta.color + ';"></span>' + esc(dMeta.label) + '</span>' +
+                '<span>&middot;</span>' +
+                '<span>' + esc(sheet.levelCode) + '</span>' +
+                '<span>&middot;</span>' +
+                '<span class="tabular">' + esc(sheet.issueDate || "") + '</span>' +
+              '</div>' +
+              '<div class="sub-line">' +
+                (mdl ? ('Model: <a class="inline-route-link biz-code" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(mdl)) + '" data-sheet-nav="' + esc(getEntityId(mdl)) + '">' + esc(mdl.modelCode) + '</a>') : esc(cde ? cde.code : "")) +
+              '</div>' +
+              '<div class="sheet-pins-row">' +
+                '<span class="tag tag-archived tabular">' + markupCount + ' markup' + (markupCount === 1 ? "" : "s") + '</span>' +
+                issueBadgesHtml +
+              '</div>' +
+            '</div>' +
+            '<div class="sheet-card-foot">' +
+              '<button type="button" class="btn xs" data-diff-id="' + esc(sid) + '">' +
+                'Compare v' + esc(sheet.revisionNumber) + ' vs v' + Math.max(1, Number(sheet.revisionNumber || 1) - 1) +
+              '</button>' +
+              '<div class="row-actions">' +
+                promoteBtn +
+                '<button type="button" class="btn xs ' + (isImmutable ? "muted-lock" : "") + '" data-action="edit" data-id="' + esc(sid) + '" ' + (isImmutable ? 'disabled title="Immutable CDE sheet revision"' : "") + '>' +
+                  '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+                  '<span>Edit</span>' +
+                '</button>' +
+                '<button type="button" class="btn icon-only ' + (isImmutable ? "muted-lock" : "danger-outline") + '" style="width:28px;height:28px;" data-action="delete" data-id="' + esc(sid) + '" title="' + (isImmutable ? "Immutable CDE revision cannot be deleted" : "Delete") + '" aria-label="Delete">' +
+                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+      }
+
+      function renderTableView(filtered, maps) {
+        var tbody = document.getElementById("sheetsTableBody");
+        if (!tbody) return;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = "";
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(function (sheet) {
+          var sid = getEntityId(sheet);
+          var stMeta = STATE_META[sheet.cdeState] || { label: sheet.cdeState, tagClass: "tag-archived", note: "" };
+          var dMeta = DISCIPLINE_META[sheet.discipline] || { label: sheet.discipline, color: "#64748b" };
+          var mdl = maps.modelById[String(sheet.sourceModelId)];
+          var cde = maps.containerById[String(sheet.containerId)];
+          var linkedIssues = maps.issuesBySheetId[sid] || [];
+          var markupCount = Array.isArray(sheet.markups) ? sheet.markups.length : 0;
+          var cal = sheet.anchorCalibration2d3d || {};
+          var isImmutable = sheet.cdeState === "PUBLISHED" || sheet.cdeState === "SUPERSEDED";
+          var chain = maps.priorBySheetKey[String(sheet.containerId || "") + "::" + String(sheet.sheetNumber || "")] || [];
+          var hasPrior = chain.length > 1 && chain[0] && getEntityId(chain[0]) === sid;
+          var priorRev = hasPrior ? chain[1] : null;
+
+          var bcfHtml = linkedIssues.map(function (iss) {
+            var iid = getEntityId(iss);
+            var isDone = iss.status === "RESOLVED" || iss.status === "APPROVED_IGNORED";
+            return '<a class="bcf-pin-link ' + (isDone ? "resolved" : "") + '" href="#/clash-issue-detail/' + encodeURIComponent(iid) + '" data-issue-nav="' + esc(iid) + '">' + esc(iss.issueNumber) + "</a>";
+          }).join(" ");
+
+          return '<tr class="' + (sheet.cdeState === "SUPERSEDED" ? "row-superseded" : "") + '" data-record-code="' + esc(sheet.sheetNumber) + '">' +
+            '<td>' +
+              '<a class="primary-id-link" href="#/sheet-model-detail/' + encodeURIComponent(sid) + '" data-sheet-nav="' + esc(sid) + '" data-record-code="' + esc(sheet.sheetNumber) + '">' + esc(sheet.sheetNumber) + '</a>' +
+              '<div class="sub-line" style="color:var(--ink);font-weight:500;">' + esc(sheet.sheetTitle) + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div style="display:flex;align-items:center;gap:6px;font-weight:600;"><span class="disc-dot" style="background:' + dMeta.color + ';"></span><span>' + esc(dMeta.label) + '</span></div>' +
+              '<div class="sub-line">' + esc(sheet.levelCode) + (cde ? " · " + esc(cde.code) : "") + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div class="sheet-rev-group" style="justify-content:flex-start;">' +
+                '<span class="rev-pill">Rev ' + esc(sheet.revisionNumber) + ' · ' + esc(sheet.revisionCode) + '</span>' +
+                (priorRev ? '<span class="tag tag-archived">Slip over ' + esc(priorRev.revisionCode) + '</span>' : '') +
+              '</div>' +
+              '<div class="sub-line tabular">Issued ' + esc(sheet.issueDate || "") + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<span class="tag ' + esc(stMeta.tagClass) + '">' + esc(stMeta.label) + '</span>' +
+              '<div class="sub-line">' + esc(stMeta.note) + '</div>' +
+            '</td>' +
+            '<td>' +
+              (mdl ? '<a class="inline-route-link biz-code" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(mdl)) + '" data-sheet-nav="' + esc(getEntityId(mdl)) + '">' + esc(mdl.modelCode) + '</a>' : '<span class="sub-line">Standalone PDF</span>') +
+              '<div class="sub-line">' + (cal.calibrated ? ('<span style="color:var(--emerald);font-weight:600;">2D-3D Calibrated (' + Number(cal.elevationMeters || 0).toFixed(1) + 'm)</span>') : '<span style="color:var(--amber);font-weight:600;">Uncalibrated</span>') + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<span class="tag tag-archived tabular">' + markupCount + ' markup' + (markupCount === 1 ? "" : "s") + '</span>' +
+                bcfHtml +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<button type="button" class="btn xs" data-diff-id="' + esc(sid) + '">Compare v' + esc(sheet.revisionNumber) + ' vs v' + Math.max(1, Number(sheet.revisionNumber || 1) - 1) + '</button>' +
+            '</td>' +
+            '<td style="text-align:right;">' +
+              '<div class="row-actions">' +
+                (!isImmutable ? '<button type="button" class="btn xs" data-action="promote" data-id="' + esc(sid) + '">Promote</button>' : "") +
+                '<button type="button" class="btn sm ' + (isImmutable ? "muted-lock" : "") + '" data-action="edit" data-id="' + esc(sid) + '" ' + (isImmutable ? 'disabled title="Immutable CDE sheet revision"' : "") + '>' +
+                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+                  '<span>Edit</span>' +
+                '</button>' +
+                '<button type="button" class="btn icon-only ' + (isImmutable ? "muted-lock" : "danger-outline") + '" data-action="delete" data-id="' + esc(sid) + '" title="' + (isImmutable ? "Immutable CDE revision cannot be deleted" : "Delete") + '" aria-label="Delete">' +
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</td>' +
+          '</tr>';
+        }).join("");
+      }
+
+      function renderBottomGovernanceCards(maps) {
+        var lineageEl = document.getElementById("slipSheetLineageList");
+        if (lineageEl) {
+          var chains = Object.keys(maps.priorBySheetKey).map(function (k) { return maps.priorBySheetKey[k]; })
+            .filter(function (arr) { return arr.length > 1; });
+          if (chains.length === 0) {
+            lineageEl.innerHTML = '<div class="sub-line">No superseded revisions recorded yet. Promote or slip-sheet a newer revision to create an audit chain.</div>';
+          } else {
+            lineageEl.innerHTML = chains.map(function (arr) {
+              var current = arr[0];
+              var prev = arr[1];
+              var curId = getEntityId(current);
+              var mCount = Array.isArray(current.markups) ? current.markups.length : 0;
+              return '<div class="lineage-row">' +
+                '<div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    '<a class="primary-id-link" href="#/sheet-model-detail/' + encodeURIComponent(curId) + '" data-sheet-nav="' + esc(curId) + '">' + esc(current.sheetNumber) + '</a>' +
+                    '<span class="tag tag-archived">' + esc(prev.revisionCode) + ' SUPERSEDED</span>' +
+                    '<span style="color:var(--muted);">&rarr;</span>' +
+                    '<span class="tag tag-published">' + esc(current.revisionCode) + ' ' + esc(current.cdeState) + '</span>' +
+                  '</div>' +
+                  '<div class="sub-line">' + esc(current.sheetTitle) + ' · ' + mCount + ' field markups preserved across slip-sheet</div>' +
+                '</div>' +
+                '<button type="button" class="btn xs primary" style="color: #ffffff !important;" data-diff-id="' + esc(curId) + '">Launch v' + esc(current.revisionNumber) + ' vs v' + esc(prev.revisionNumber) + ' Diff</button>' +
+              '</div>';
+            }).join("");
+          }
+        }
+
+        var calloutEl = document.getElementById("calloutSubmittalList");
+        if (calloutEl) {
+          var sheetByNum = {};
+          (state.data.ReaDrawingSheet || []).forEach(function (s) {
+            if (!sheetByNum[s.sheetNumber] || s.cdeState === "PUBLISHED") sheetByNum[s.sheetNumber] = s;
+          });
+          var rows = DETAIL_CALLOUTS.map(function (c) {
+            var target = sheetByNum[c.to];
+            var targetId = target ? getEntityId(target) : "";
+            return '<div class="lineage-row">' +
+              '<div>' +
+                '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+                  '<span class="biz-code">' + esc(c.from) + ' &rarr; ' + esc(c.to) + '</span>' +
+                  '<span class="tag tag-shared">Detail ' + esc(c.tag) + '</span>' +
+                '</div>' +
+                '<div class="sub-line">' + esc(c.label) + '</div>' +
+              '</div>' +
+              (targetId ? '<a class="btn xs" href="#/sheet-model-detail/' + encodeURIComponent(targetId) + '" data-sheet-nav="' + esc(targetId) + '">Open ' + esc(c.to) + '</a>' : '') +
+            '</div>';
+          }).join("");
+
+          var subRows = (state.data.ReaSubmittalItem || []).slice(0, 2).map(function (sub) {
+            var isWarn = sub.reviewStamp !== "APPROVED";
+            return '<div class="lineage-row">' +
+              '<div>' +
+                '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+                  '<span class="biz-code">' + esc(sub.submittalNumber) + ' (Rev ' + esc(sub.revision) + ')</span>' +
+                  '<span class="tag ' + (isWarn ? "tag-warning" : "tag-published") + '">' + esc(sub.reviewStamp) + '</span>' +
+                '</div>' +
+                '<div class="sub-line">' + esc(sub.title) + '</div>' +
+              '</div>' +
+            '</div>';
+          }).join("");
+
+          calloutEl.innerHTML = rows + subRows;
+        }
+      }
+
+      function renderAll() {
+        var maps = getMaps();
+        var filtered = getFilteredSheets();
+        renderReadinessRibbon();
+        renderSpecConsistencyBanner();
+        renderDisciplinePills();
+        renderActiveFilterTags();
+        syncFilterControlsFromState();
+
+        var emptyEl = document.getElementById("emptyState");
+        var cardsWrap = document.getElementById("cardsViewWrap");
+        var tableWrap = document.getElementById("tableViewWrap");
+        if (filtered.length === 0) {
+          if (cardsWrap) cardsWrap.style.display = "none";
+          if (tableWrap) tableWrap.style.display = "none";
+          if (emptyEl) emptyEl.classList.add("visible");
+        } else {
+          if (emptyEl) emptyEl.classList.remove("visible");
+          renderCardsView(filtered, maps);
+          renderTableView(filtered, maps);
+        }
+        renderBottomGovernanceCards(maps);
+      }
+
+      function clearAllFilters() {
+        state.filters.discipline = "ALL";
+        state.filters.level = "ALL";
+        state.filters.containerId = "ALL";
+        state.filters.currentSetOnly = false;
+        state.filters.search = "";
+        persistFilters();
+        syncFilterControlsFromState();
+        renderAll();
+      }
+      window.clearAllFilters = clearAllFilters;
+
+      function openDialog(id) {
+        var d = document.getElementById(id);
+        if (d && typeof d.showModal === "function" && !d.open) d.showModal();
+      }
+
+      function closeDialog(id) {
+        var d = document.getElementById(id);
+        if (d && d.open) d.close();
+      }
+
+      function updateSplitSlipPreview() {
+        var previewEl = document.getElementById("splitSlipPreview");
+        if (!previewEl) return;
+        var containerId = document.getElementById("splitContainerId").value;
+        var sheetNumber = document.getElementById("splitSheetNumber").value.trim().toUpperCase();
+        var targetState = document.getElementById("splitTargetState").value;
+        var existingPub = (state.data.ReaDrawingSheet || []).find(function (s) {
+          return String(s.containerId) === String(containerId) &&
+            String(s.sheetNumber || "").toUpperCase() === sheetNumber &&
+            s.cdeState === "PUBLISHED";
+        });
+        if (targetState === "PUBLISHED" && existingPub) {
+          var mCount = Array.isArray(existingPub.markups) ? existingPub.markups.length : 0;
+          previewEl.style.background = "var(--emerald-soft)";
+          previewEl.style.borderColor = "#a7f3d0";
+          previewEl.innerHTML = '<strong>Atomic Slip-Sheet Match:</strong> Will promote new revision to <code>PUBLISHED (A1)</code>, transition existing <strong>' + esc(existingPub.sheetNumber + " " + existingPub.revisionCode) + '</strong> to <code>SUPERSEDED</code>, and migrate <strong>' + mCount + '</strong> active markup pin(s).';
+        } else {
+          previewEl.style.background = "var(--primary-soft)";
+          previewEl.style.borderColor = "#dcd5f8";
+          previewEl.innerHTML = '<strong>New Sheet Extraction:</strong> Creates a standalone <code>' + esc(targetState) + '</code> drawing record linked to the selected CDE container.';
+        }
+      }
+
+      function openPromoteDialog(sheetId) {
+        var sheet = (state.data.ReaDrawingSheet || []).find(function (s) { return getEntityId(s) === sheetId; });
+        if (!sheet) return;
+        state.activePromoteId = sheetId;
+        var sel = document.getElementById("promoteTargetState");
+        if (sheet.cdeState === "WIP") {
+          sel.innerHTML = '<option value="SHARED">SHARED (S1 Coordination Set)</option><option value="PUBLISHED">PUBLISHED (A1 Current Set · Slip-Sheet Prior)</option>';
+        } else {
+          sel.innerHTML = '<option value="PUBLISHED">PUBLISHED (A1 Current Set · Slip-Sheet Prior)</option>';
+        }
+        document.getElementById("promoteIssueDate").value = new Date().toISOString().slice(0, 10);
+        var existingPub = (state.data.ReaDrawingSheet || []).find(function (s) {
+          return getEntityId(s) !== sheetId &&
+            String(s.containerId) === String(sheet.containerId) &&
+            s.sheetNumber === sheet.sheetNumber &&
+            s.cdeState === "PUBLISHED";
+        });
+        document.getElementById("promoteSheetSummary").innerHTML =
+          'Promoting <strong>' + esc(sheet.sheetNumber + " · " + sheet.revisionCode) + '</strong> (' + esc(sheet.sheetTitle) + '). ' +
+          (existingPub ? ('Promoting to <code>PUBLISHED</code> will atomically supersede prior revision <strong>' + esc(existingPub.revisionCode) + '</strong>.') : 'Ready for suitability state advancement.');
+        openDialog("promoteSheetDialog");
+      }
+
+      function openEditDialog(sheetId) {
+        var sheet = (state.data.ReaDrawingSheet || []).find(function (s) { return getEntityId(s) === sheetId; });
+        if (!sheet) return;
+        if (sheet.cdeState === "PUBLISHED" || sheet.cdeState === "SUPERSEDED") {
+          showToast("409 IMMUTABLE_CDE_RECORD: Published and superseded sheets are append-only.", "warning");
+          return;
+        }
+        state.activeEditId = sheetId;
+        document.getElementById("editSheetNumber").value = sheet.sheetNumber || "";
+        document.getElementById("editRevisionCode").value = sheet.revisionCode || "";
+        document.getElementById("editSheetTitleInput").value = sheet.sheetTitle || "";
+        document.getElementById("editDiscipline").value = sheet.discipline || "ARCH";
+        document.getElementById("editLevelCode").value = sheet.levelCode || "L03";
+        document.getElementById("editIssueDate").value = sheet.issueDate || "2026-11-26";
+        var cal = sheet.anchorCalibration2d3d || {};
+        document.getElementById("editElevationMeters").value = cal.elevationMeters != null ? cal.elevationMeters : 12.6;
+        document.getElementById("editCalibrated").checked = Boolean(cal.calibrated);
+        openDialog("editSheetDialog");
+      }
+
+      function openDeleteDialog(sheetId) {
+        var sheet = (state.data.ReaDrawingSheet || []).find(function (s) { return getEntityId(s) === sheetId; });
+        if (!sheet) return;
+        if (sheet.cdeState === "PUBLISHED" || sheet.cdeState === "SUPERSEDED") {
+          showToast("409 IMMUTABLE_CDE_RECORD: Published and superseded drawing sheets cannot be deleted.", "warning");
+          return;
+        }
+        state.pendingDeleteId = sheetId;
+        document.getElementById("confirmDeleteMessage").textContent =
+          'Are you sure you want to delete "' + sheet.sheetNumber + ' (' + sheet.revisionCode + ')" from the active sheet register? This action cannot be undone.';
+        openDialog("confirmDeleteDialog");
+      }
+
+      function answerGroundedAi(promptText) {
+        var q = String(promptText || "").toLowerCase();
+        var sheets = state.data.ReaDrawingSheet || [];
+        var pubL03 = sheets.filter(function (s) { return s.cdeState === "PUBLISHED" && s.levelCode === "L03"; });
+        var uncal = sheets.filter(function (s) { return !(s.anchorCalibration2d3d && s.anchorCalibration2d3d.calibrated); });
+        var a101C3 = sheets.find(function (s) { return s.sheetNumber === "A-101" && s.cdeState === "PUBLISHED"; });
+        var a101C2 = sheets.find(function (s) { return s.sheetNumber === "A-101" && s.cdeState === "SUPERSEDED"; });
+
+        if (q.indexOf("compare") !== -1 || q.indexOf("rev 3") !== -1 || q.indexOf("a-101") !== -1) {
+          return "<strong>A-101 Slip-Sheet Diff (C3 vs. C2):</strong> " +
+            (a101C3 ? a101C3.sheetNumber + " " + a101C3.revisionCode + " (PUBLISHED, 2026-11-26)" : "A-101 C3") +
+            " superseded " + (a101C2 ? a101C2.revisionCode + " (2026-11-08)" : "C2") +
+            ". Partition walls at Level 03 shifted 150mm North (MK-102), corridor width 2,440mm verified (MK-103), and open OR-301 door hardware callout MK-101 carried forward for BIM-0117 resolution.";
+        }
+        if (q.indexOf("sub-08-042") !== -1 || q.indexOf("hardware") !== -1 || q.indexOf("or-301") !== -1) {
+          return "<strong>BIM-027 Spec Check — OR-301 Hardware Mismatch:</strong> Sheet <code>A-101 (C3)</code> specifies 2-hour rated door schedule entries at OR-301 that disagree with #142 submittal <code>SUB-08-042</code> (<code>APPROVED_AS_NOTED</code>, Hardware Set HW-14). Open issue <code>BIM-0117</code> tracks the resolution.";
+        }
+        if (q.indexOf("calibrat") !== -1 || q.indexOf("anchor") !== -1 || q.indexOf("3d") !== -1) {
+          return "<strong>2D-to-3D Calibration Audit:</strong> " + (sheets.length - uncal.length) + " of " + sheets.length + " sheets carry verified 3D elevation anchors (L03 at 12.6m–16.2m, L04 E-401 at 19.4m). " +
+            (uncal.length > 0 ? ("Pending calibration: " + uncal.map(function (s) { return "<code>" + esc(s.sheetNumber) + "</code> (" + esc(s.cdeState) + ")"; }).join(", ") + ".") : "All sheets are 100% calibrated.");
+        }
+        return "<strong>L03 Field-Ready Current Set (" + pubL03.length + " PUBLISHED sheets):</strong> " +
+          pubL03.map(function (s) { return "<code>" + esc(s.sheetNumber) + " " + esc(s.revisionCode) + "</code> (" + esc(s.discipline) + ")"; }).join(", ") +
+          ". Total Current Set sheets across all levels: <strong>" + sheets.filter(function (s) { return s.cdeState === "PUBLISHED"; }).length + "</strong>.";
+      }
+
+      function openAskRapider(initialPrompt) {
+        var out = document.getElementById("askRapiderOutput");
+        var inp = document.getElementById("askRapiderInput");
+        var q = initialPrompt || "Compare A-101 Rev 3 (PUBLISHED) against superseded Rev 2";
+        if (inp) inp.value = q;
+        if (out) out.innerHTML = answerGroundedAi(q);
+        if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+          window.rapiderApi.broadcast("RAPIDER_AI_ASSISTANT_QUERY", {
+            appSlug: "building-information-modeling-bim-collaboration",
+            route: "drawing-sheets",
+            prompt: q
+          });
+        }
+        openDialog("askRapiderDialog");
+      }
+
+      function bindEvents() {
+        document.addEventListener("click", function (ev) {
+          var routeLink = ev.target.closest("a[data-route]");
+          if (routeLink) {
+            var targetRoute = routeLink.getAttribute("data-route");
+            if (targetRoute) {
+              ev.preventDefault();
+              persistFilters();
+              navigateToRoute([targetRoute]);
+            }
+            return;
+          }
+
+          var sheetNav = ev.target.closest("[data-sheet-nav]");
+          if (sheetNav) {
+            ev.preventDefault();
+            openSheetDetail(sheetNav.getAttribute("data-sheet-nav"), false);
+            return;
+          }
+
+          var issueNav = ev.target.closest("[data-issue-nav]");
+          if (issueNav) {
+            ev.preventDefault();
+            openIssueDetail(issueNav.getAttribute("data-issue-nav"));
+            return;
+          }
+
+          var diffBtn = ev.target.closest("[data-diff-id]");
+          if (diffBtn) {
+            ev.preventDefault();
+            openSheetDetail(diffBtn.getAttribute("data-diff-id"), true);
+            return;
+          }
+
+          var scopeBtn = ev.target.closest("[data-scope-mode]");
+          if (scopeBtn) {
+            state.filters.currentSetOnly = scopeBtn.getAttribute("data-scope-mode") === "published";
+            persistFilters();
+            renderAll();
+            return;
+          }
+
+          var discPill = ev.target.closest("[data-disc]");
+          if (discPill) {
+            state.filters.discipline = discPill.getAttribute("data-disc") || "ALL";
+            persistFilters();
+            renderAll();
+            return;
+          }
+
+          var viewBtn = ev.target.closest("[data-view]");
+          if (viewBtn) {
+            state.filters.viewMode = viewBtn.getAttribute("data-view") || "cards";
+            persistFilters();
+            renderAll();
+            return;
+          }
+
+          var clearOne = ev.target.closest("[data-clear-filter]");
+          if (clearOne) {
+            var k = clearOne.getAttribute("data-clear-filter");
+            if (k === "search") state.filters.search = "";
+            if (k === "discipline") state.filters.discipline = "ALL";
+            if (k === "level") state.filters.level = "ALL";
+            if (k === "containerId") state.filters.containerId = "ALL";
+            if (k === "currentSetOnly") state.filters.currentSetOnly = false;
+            persistFilters();
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnClearAllFilters") || ev.target.closest("#btnEmptyClearAll")) {
+            clearAllFilters();
+            return;
+          }
+
+          var actionBtn = ev.target.closest("[data-action]");
+          if (actionBtn) {
+            var act = actionBtn.getAttribute("data-action");
+            var recId = actionBtn.getAttribute("data-id");
+            if (act === "ai") {
+              openAskRapider();
+            } else if (act === "promote" && recId) {
+              openPromoteDialog(recId);
+            } else if (act === "edit" && recId) {
+              openEditDialog(recId);
+            } else if (act === "delete" && recId) {
+              openDeleteDialog(recId);
+            }
+            return;
+          }
+
+          if (ev.target.closest("#btnRunSpecCheck")) {
+            openAskRapider("Summarize the SUB-08-042 door hardware mismatch on OR-301");
+            return;
+          }
+
+          var dismissEl = ev.target.closest("[data-dismiss]");
+          if (dismissEl) {
+            closeDialog(dismissEl.getAttribute("data-dismiss"));
+            return;
+          }
+
+          var chipBtn = ev.target.closest(".prompt-chip[data-prompt]");
+          if (chipBtn) {
+            openAskRapider(chipBtn.getAttribute("data-prompt"));
+          }
+        });
+
+        var searchEl = document.getElementById("search");
+        if (searchEl) {
+          searchEl.addEventListener("input", function () {
+            state.filters.search = searchEl.value;
+            persistFilters();
+            renderAll();
+          });
+        }
+
+        var levelEl = document.getElementById("filterLevel");
+        if (levelEl) {
+          levelEl.addEventListener("change", function () {
+            state.filters.level = levelEl.value;
+            persistFilters();
+            renderAll();
+          });
+        }
+
+        var contEl = document.getElementById("filterContainer");
+        if (contEl) {
+          contEl.addEventListener("change", function () {
+            state.filters.containerId = contEl.value;
+            persistFilters();
+            renderAll();
+          });
+        }
+
+        var curToggle = document.getElementById("btnCurrentSetToggle");
+        if (curToggle) {
+          curToggle.addEventListener("click", function () {
+            state.filters.currentSetOnly = !state.filters.currentSetOnly;
+            persistFilters();
+            renderAll();
+          });
+        }
+
+        var uploadBtn = document.getElementById("btnUploadPdfSet");
+        if (uploadBtn) {
+          uploadBtn.addEventListener("click", function () {
+            persistFilters();
+            navigateToRoute(["upload-transmittal-drawer"]);
+          });
+        }
+
+        var emptySplitBtn = document.getElementById("btnEmptySplit");
+        if (emptySplitBtn) {
+          emptySplitBtn.addEventListener("click", function () {
+            updateSplitSlipPreview();
+            openDialog("splitPdfDialog");
+          });
+        }
+
+        var splitOpenBtn = document.getElementById("btnSplitPdfModal");
+        if (splitOpenBtn) {
+          splitOpenBtn.addEventListener("click", function () {
+            updateSplitSlipPreview();
+            openDialog("splitPdfDialog");
+          });
+        }
+
+        ["splitContainerId", "splitSheetNumber", "splitTargetState"].forEach(function (id) {
+          var node = document.getElementById(id);
+          if (node) {
+            node.addEventListener("input", updateSplitSlipPreview);
+            node.addEventListener("change", updateSplitSlipPreview);
+          }
+        });
+
+        // Split PDF & Atomic Slip-Sheet Submit
+        var splitForm = document.getElementById("splitPdfForm");
+        if (splitForm) {
+          splitForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var btn = document.getElementById("btnSplitSubmit");
+            var origHtml = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Splitting PDF...";
+            }
+            try {
+              var containerId = document.getElementById("splitContainerId").value;
+              var sheetNumber = document.getElementById("splitSheetNumber").value.trim().toUpperCase();
+              var revisionCode = document.getElementById("splitRevisionCode").value.trim().toUpperCase();
+              var sheetTitle = document.getElementById("splitSheetTitle").value.trim();
+              var discipline = document.getElementById("splitDiscipline").value;
+              var levelCode = document.getElementById("splitLevelCode").value.trim().toUpperCase();
+              var targetState = document.getElementById("splitTargetState").value;
+              var carryMarkups = document.getElementById("splitCarryMarkups").checked;
+              var pdfName = document.getElementById("splitPdfName").value.trim();
+
+              var priorPublished = (state.data.ReaDrawingSheet || []).find(function (s) {
+                return String(s.containerId) === String(containerId) &&
+                  String(s.sheetNumber || "").toUpperCase() === sheetNumber &&
+                  s.cdeState === "PUBLISHED";
+              });
+              var nextRevNum = priorPublished ? Number(priorPublished.revisionNumber || 1) + 1 : 1;
+              var migratedMarkups = (carryMarkups && priorPublished && Array.isArray(priorPublished.markups))
+                ? priorPublished.markups.map(function (mk) { return Object.assign({}, mk); })
+                : [];
+
+              var newSheetPayload = {
+                containerId: containerId,
+                sourceModelId: priorPublished ? priorPublished.sourceModelId : null,
+                sheetNumber: sheetNumber,
+                sheetTitle: sheetTitle,
+                discipline: discipline,
+                levelCode: levelCode,
+                revisionCode: revisionCode,
+                revisionNumber: nextRevNum,
+                issueDate: new Date().toISOString().slice(0, 10),
+                cdeState: targetState,
+                anchorCalibration2d3d: { calibrated: true, elevationMeters: 12.6, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+                markups: migratedMarkups,
+                pdfDriveFileRef: "drive://cde/sheets/" + pdfName.replace(/[^A-Za-z0-9_.-]/g, "_") + "_" + sheetNumber + "_" + revisionCode + ".pdf",
+                version: nextRevNum,
+                status: targetState
+              };
+
+              var createdId = "prv-sht-" + Date.now();
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                var createdRec = await window.rapiderApi.create("ReaDrawingSheet", newSheetPayload);
+                if (createdRec && (createdRec.id || createdRec._id)) createdId = String(createdRec.id || createdRec._id);
+              }
+
+              if (targetState === "PUBLISHED" && priorPublished) {
+                var priorId = getEntityId(priorPublished);
+                state.data.ReaDrawingSheet = (state.data.ReaDrawingSheet || []).map(function (item) {
+                  return getEntityId(item) === priorId ? Object.assign({}, item, { cdeState: "SUPERSEDED", status: "SUPERSEDED" }) : item;
+                });
+                if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                  await window.rapiderApi.updateById("ReaDrawingSheet", priorId, { cdeState: "SUPERSEDED", status: "SUPERSEDED" });
+                }
+              }
+
+              state.data.ReaDrawingSheet.unshift(Object.assign({ id: createdId }, newSheetPayload));
+              clearSwrEntityCache("ReaDrawingSheet");
+              renderAll();
+              closeDialog("splitPdfDialog");
+              showToast(
+                targetState === "PUBLISHED" && priorPublished
+                  ? ("Slip-sheeted " + sheetNumber + " " + revisionCode + " (" + migratedMarkups.length + " pins carried forward; " + priorPublished.revisionCode + " SUPERSEDED).")
+                  : ("Extracted " + sheetNumber + " " + revisionCode + " into " + targetState + "."),
+                "success"
+              );
+            } catch (err) {
+              showToast("Failed to split PDF set: " + (err && err.message ? err.message : "Error"), "error");
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+              }
+            }
+          });
+        }
+
+        // Promote Sheet State Submit
+        var promoteForm = document.getElementById("promoteSheetForm");
+        if (promoteForm) {
+          promoteForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var sheetId = state.activePromoteId;
+            var sheet = (state.data.ReaDrawingSheet || []).find(function (s) { return getEntityId(s) === sheetId; });
+            if (!sheet) return;
+            var targetState = document.getElementById("promoteTargetState").value;
+            var issueDate = document.getElementById("promoteIssueDate").value;
+            var btn = document.getElementById("btnPromoteSheetSubmit");
+            var origHtml = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Promoting...";
+            }
+            try {
+              var priorPub = targetState === "PUBLISHED"
+                ? (state.data.ReaDrawingSheet || []).find(function (s) {
+                    return getEntityId(s) !== sheetId &&
+                      String(s.containerId) === String(sheet.containerId) &&
+                      s.sheetNumber === sheet.sheetNumber &&
+                      s.cdeState === "PUBLISHED";
+                  })
+                : null;
+
+              state.data.ReaDrawingSheet = (state.data.ReaDrawingSheet || []).map(function (item) {
+                var id = getEntityId(item);
+                if (id === sheetId) return Object.assign({}, item, { cdeState: targetState, status: targetState, issueDate: issueDate });
+                if (priorPub && id === getEntityId(priorPub)) return Object.assign({}, item, { cdeState: "SUPERSEDED", status: "SUPERSEDED" });
+                return item;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaDrawingSheet", sheetId, { cdeState: targetState, status: targetState, issueDate: issueDate });
+                if (priorPub) {
+                  await window.rapiderApi.updateById("ReaDrawingSheet", getEntityId(priorPub), { cdeState: "SUPERSEDED", status: "SUPERSEDED" });
+                }
+                clearSwrEntityCache("ReaDrawingSheet");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaDrawingSheet", id: sheetId });
+                }
+              }
+              closeDialog("promoteSheetDialog");
+              showToast("Promoted " + sheet.sheetNumber + " to " + targetState + ".", "success");
+            } catch (err) {
+              showToast("Failed to promote drawing sheet.", "error");
+              await loadData();
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+              }
+            }
+          });
+        }
+
+        // Edit Sheet Submit
+        var editForm = document.getElementById("editSheetForm");
+        if (editForm) {
+          editForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var sheetId = state.activeEditId;
+            if (!sheetId) return;
+            var btn = document.getElementById("btnEditSheetSave");
+            var origHtml = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Saving...";
+            }
+            try {
+              var patch = {
+                sheetNumber: document.getElementById("editSheetNumber").value.trim().toUpperCase(),
+                revisionCode: document.getElementById("editRevisionCode").value.trim().toUpperCase(),
+                sheetTitle: document.getElementById("editSheetTitleInput").value.trim(),
+                discipline: document.getElementById("editDiscipline").value,
+                levelCode: document.getElementById("editLevelCode").value.trim().toUpperCase(),
+                issueDate: document.getElementById("editIssueDate").value,
+                anchorCalibration2d3d: {
+                  calibrated: document.getElementById("editCalibrated").checked,
+                  elevationMeters: Number(document.getElementById("editElevationMeters").value || 0),
+                  originX: 0,
+                  originY: 0,
+                  scaleFactor: 1,
+                  rotationDeg: 0
+                }
+              };
+              state.data.ReaDrawingSheet = (state.data.ReaDrawingSheet || []).map(function (item) {
+                return getEntityId(item) === sheetId ? Object.assign({}, item, patch) : item;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaDrawingSheet", sheetId, patch);
+                clearSwrEntityCache("ReaDrawingSheet");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaDrawingSheet", id: sheetId });
+                }
+              }
+              closeDialog("editSheetDialog");
+              showToast("Updated drawing sheet " + patch.sheetNumber + ".", "success");
+            } catch (err) {
+              showToast("Failed to save sheet metadata.", "error");
+              await loadData();
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+              }
+            }
+          });
+        }
+
+        // Delete Confirmation Handler
+        var confirmOk = document.getElementById("rapiderConfirmOkBtn");
+        if (confirmOk) {
+          confirmOk.addEventListener("click", async function () {
+            var sheetId = state.pendingDeleteId;
+            if (!sheetId) return;
+            var origText = confirmOk.textContent;
+            confirmOk.disabled = true;
+            confirmOk.textContent = "Deleting...";
+            try {
+              state.data.ReaDrawingSheet = (state.data.ReaDrawingSheet || []).filter(function (item) {
+                return getEntityId(item) !== sheetId;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.deleteById === "function") {
+                await window.rapiderApi.deleteById("ReaDrawingSheet", sheetId);
+                clearSwrEntityCache("ReaDrawingSheet");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaDrawingSheet", id: sheetId });
+                }
+              }
+              closeDialog("confirmDeleteDialog");
+              showToast("Drawing sheet removed from active register.", "success");
+            } catch (err) {
+              showToast("Failed to delete sheet: " + (err && err.message ? err.message : "Error"), "error");
+              await loadData();
+            } finally {
+              confirmOk.disabled = false;
+              confirmOk.textContent = origText;
+              state.pendingDeleteId = null;
+            }
+          });
+        }
+
+        // Ask Rapider Form + Modal Backdrop/Escape Dismissal
+        var aiForm = document.getElementById("askRapiderForm");
+        if (aiForm) {
+          aiForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var inp = document.getElementById("askRapiderInput");
+            var q = inp ? inp.value.trim() : "";
+            if (!q) {
+              showToast("Enter a question about Current Set sheets or submittals.", "error");
+              return;
+            }
+            openAskRapider(q);
+          });
+        }
+
+        ["splitPdfDialog", "promoteSheetDialog", "editSheetDialog", "confirmDeleteDialog", "askRapiderDialog"].forEach(function (id) {
+          var d = document.getElementById(id);
+          if (d) {
+            d.addEventListener("click", function (e) {
+              if (e.target === d) d.close();
+            });
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            ["splitPdfDialog", "promoteSheetDialog", "editSheetDialog", "confirmDeleteDialog", "askRapiderDialog"].forEach(closeDialog);
+          }
+        });
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        restorePersistedFilters();
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>

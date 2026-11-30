@@ -1,0 +1,3699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Upload &amp; Transmittal Drawer — Rapider BIM Collaboration</title>
+  <script src="/assets/js/rapider-components.js" defer></script>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 26px 28px 48px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.danger {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff !important;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn.danger-outline {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover:not(:disabled) {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    .mobile-menu {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Semantic 5px Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    /* Mode Switcher & Drawer Shell */
+    .drawer-top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .mode-tab:hover {
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .mode-tab.active {
+      background: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .drawer-context-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate);
+    }
+
+    /* Quarantine Quick Remediation Banner */
+    .quarantine-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      border-radius: var(--radius-panel);
+      background: var(--crimson-soft);
+      border: 1px solid #fecaca;
+      color: #7f1d1d;
+    }
+
+    .quarantine-banner-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .quarantine-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #fee2e2;
+      color: var(--crimson);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Empty Container State */
+    .empty-container-box {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-panel);
+      padding: 40px 24px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .empty-container-box.visible {
+      display: flex;
+    }
+
+    /* Split Composer Grid */
+    .composer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 364px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 720;
+      letter-spacing: -0.25px;
+      color: var(--ink);
+    }
+
+    .panel-body {
+      padding: 20px 22px 24px;
+    }
+
+    fieldset.form-section {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px 18px;
+      margin: 0 0 18px;
+      background: var(--surface-subtle);
+      min-width: 0;
+    }
+
+    fieldset.form-section:last-of-type {
+      margin-bottom: 0;
+    }
+
+    fieldset.form-section legend {
+      padding: 0 8px;
+      font-size: 11.5px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+    }
+
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .req-star {
+      color: var(--crimson);
+      margin-left: 2px;
+    }
+
+    .hint {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    .control {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13.5px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    textarea.control {
+      min-height: 68px;
+      resize: vertical;
+    }
+
+    .error-msg {
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--crimson);
+      margin-top: 2px;
+    }
+
+    .error-msg.force-show {
+      display: block;
+    }
+
+    .control:is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .control:is(:user-invalid, .user-invalid-fallback) + .error-msg {
+      display: block;
+    }
+
+    .control:is(:user-valid, .user-valid-fallback) {
+      border-color: #6ee7b7;
+    }
+
+    /* Dropzone & Sample Fill Chips */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 11px;
+      background: var(--surface);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      margin-bottom: 12px;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-info {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .dropzone-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sample-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .sample-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--slate);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sample-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Live ISO 19650 7-Token Breakdown */
+    .iso-token-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .iso-token-cell {
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      min-width: 0;
+    }
+
+    .iso-token-cell.valid {
+      border-color: #a7f3d0;
+      background: var(--emerald-soft);
+    }
+
+    .iso-token-cell.invalid {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+    }
+
+    .iso-token-label {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .iso-token-val {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* AI Naming Inspector Box */
+    .ai-naming-box {
+      margin-top: 12px;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .ai-naming-box.quarantine {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+    }
+
+    .ai-naming-box.pass {
+      border-color: #a7f3d0;
+      background: var(--emerald-soft);
+    }
+
+    .ai-naming-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ai-suggestion-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+    }
+
+    /* Visible Radio Card Selectors */
+    .radio-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+    }
+
+    .radio-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .radio-card:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .radio-card input {
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .radio-card-title {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .radio-card-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* PDF Split Preview List */
+    .pdf-split-box {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .pdf-split-box.visible {
+      display: block;
+    }
+
+    .pdf-sheet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .pdf-sheet-row:last-child {
+      border-bottom: 0;
+    }
+
+    /* Transmittal Deliverables & Recipients Checklists */
+    .checklist-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 270px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .check-item.locked {
+      opacity: 0.72;
+      background: var(--slate-soft);
+      cursor: not-allowed;
+    }
+
+    .check-item-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .check-item-left input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Composer Actions Footer */
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .composer-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* Sticky Right Validation Rail */
+    .sticky-rail {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rail-hero {
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      border-radius: var(--radius-panel);
+      padding: 18px 18px 16px;
+      color: #ffffff;
+    }
+
+    .rail-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .rail-hero-eyebrow {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #a5b4fc;
+    }
+
+    .rail-verdict {
+      font-size: 20px;
+      font-weight: 750;
+      letter-spacing: -0.4px;
+      margin: 0 0 4px;
+      color: #ffffff;
+    }
+
+    .rail-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin: 0 0 14px;
+    }
+
+    .rail-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .rail-kpi {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .rail-kpi-label {
+      display: block;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      margin-bottom: 3px;
+    }
+
+    .rail-kpi-val {
+      display: block;
+      font-size: 15px;
+      font-weight: 750;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 15px 16px;
+    }
+
+    .rail-card-title {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pattern-code {
+      display: block;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--ink);
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+
+    .gate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gate-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .gate-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .gate-dot.ok {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .gate-dot.warn {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .gate-dot.bad {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .session-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .session-item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .primary-id-link {
+      font-weight: 650;
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .primary-id-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Native Modal Dialogs */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      margin: auto;
+      width: min(640px, calc(100vw - 28px));
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+    }
+
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      max-height: 88vh;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(23, 33, 55, 0.45);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .ai-output {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font: inherit;
+    }
+
+    /* Toast Stack */
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--emerald);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(23, 33, 55, 0.12);
+      max-width: 380px;
+    }
+
+    @media (max-width: 1060px) {
+      .composer-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .sticky-rail {
+        position: static;
+      }
+      .iso-token-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        width: 224px;
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 18px 16px 36px;
+      }
+      .field-grid-2,
+      .field-grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .iso-token-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Stage 1 Dual-Mode Host Width Compatibility (Builder Preview + Live Develop External Sidebar) */
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+  <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · ISO 19650 INGESTION &amp; TRANSMITTAL COMPOSER</span>
+              <h1 class="page-title">Model Upload &amp; Transmittal Drawer</h1>
+              <p class="subtitle">Validate OpenBIM model and 2D PDF sheet names against container ISO 19650 regex policies, auto-correct Holding Area quarantines, or seal immutable cross-firm design transmittals.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnCloseDrawer" class="btn" data-action="close-drawer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span>Close Drawer</span>
+            </button>
+            <a href="#/bim-models" class="btn" data-route="bim-models">BIM Models</a>
+            <a href="#/design-transmittals" class="btn" data-route="design-transmittals">Transmittals</a>
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="drawer-top-strip">
+          <div class="mode-tabs" role="tablist" aria-label="Composer mode">
+            <button type="button" id="tabModeUpload" class="mode-tab active" role="tab" aria-selected="true" aria-controls="panelUploadMode" data-mode="upload">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Upload BIM Model / PDF Plan Set</span>
+            </button>
+            <button type="button" id="tabModeTransmittal" class="mode-tab" role="tab" aria-selected="false" aria-controls="panelTransmittalMode" data-mode="transmittal">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Issue Design Package Transmittal</span>
+            </button>
+          </div>
+          <div class="drawer-context-pill" id="drawerContextPill">
+            <span>Command:</span>
+            <code class="mono" id="activeCommandCode">IngestAndValidateCdeDeliverable</code>
+          </div>
+        </div>
+
+        <section id="emptyContainersState" class="empty-container-box" aria-live="polite">
+          <h2 style="margin:0;font-size:17px;">No ACTIVE ISO 19650 CDE Containers Available</h2>
+          <p style="margin:0;color:var(--muted);max-width:480px;">Initialize an active CDE container with an ISO 19650 naming regex and target LOD standard before ingesting models or issuing design transmittals.</p>
+          <a href="#/bep-lod-standards" class="btn primary" data-route="bep-lod-standards" style="color: #ffffff !important;">Configure CDE Container in BEP Standards</a>
+        </section>
+
+        <div id="quarantineQuickBanner" aria-live="polite"></div>
+
+        <div class="composer-grid" id="composerMainGrid">
+          <!-- Left: Guided Multi-Step Drawer Composer -->
+          <div class="composer-main">
+            <!-- Mode A: BIM Model & PDF Sheet Upload -->
+            <section class="panel" id="panelUploadMode" role="tabpanel" aria-labelledby="tabModeUpload">
+              <div class="panel-head">
+                <div>
+                  <h2 id="uploadFormHeading">Ingest OpenBIM Model or 2D PDF Plan Set</h2>
+                  <span class="hint">Files failing the container's ISO 19650 pattern are routed to <strong class="mono">HOLDING_AREA</strong> quarantine automatically.</span>
+                </div>
+                <span class="tag tag-wip" id="uploadSessionModeTag">New Deliverable Drop</span>
+              </div>
+              <div class="panel-body">
+                <form id="uploadModelForm" data-save-form aria-labelledby="uploadFormHeading" novalidate>
+                  <fieldset class="form-section">
+                    <legend>1. CDE Container &amp; ISO 19650 Filename Validation</legend>
+                    <div class="field-grid-2">
+                      <div class="field">
+                        <label for="uploadContainerId">Target CDE Container <span class="req-star" aria-hidden="true">*</span></label>
+                        <select id="uploadContainerId" name="containerId" class="control" required data-error="uploadContainerError"></select>
+                        <div id="uploadContainerError" class="error-msg">Select an active ISO 19650 CDE container.</div>
+                      </div>
+                      <div class="field">
+                        <label for="uploadModelCode">Derived Deliverable Code</label>
+                        <input id="uploadModelCode" name="modelCode" type="text" class="control mono" readonly tabindex="-1" />
+                      </div>
+                    </div>
+
+                    <div id="fileDropZone" class="dropzone" role="button" tabindex="0" aria-label="Attach IFC, glTF, Point Cloud, or PDF deliverable file">
+                      <div class="dropzone-info">
+                        <span class="dropzone-icon" aria-hidden="true">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+                        </span>
+                        <div>
+                          <strong style="display:block;font-size:13px;" id="dropzoneFileLabel">Drop `.ifc`, `.glb`, `.e57`, or multi-page `.pdf` plan set</strong>
+                          <span class="hint" id="dropzoneFileMeta">Or click to browse local workstation · Rapider Drive encrypted upload</span>
+                        </div>
+                      </div>
+                      <button type="button" id="btnBrowseFile" class="btn sm">Choose File</button>
+                      <input type="file" id="nativeFileInput" accept=".ifc,.glb,.gltf,.pdf,.e57" class="visually-hidden" />
+                    </div>
+
+                    <div class="sample-chips" aria-label="Quick naming validation presets">
+                      <span class="hint" style="margin-right:4px;">Test presets:</span>
+                      <button type="button" class="sample-chip" data-preset-file="Struct_Level3.ifc" data-preset-disc="STRUCT">
+                        <span>Struct_Level3.ifc (Quarantine Test)</span>
+                      </button>
+                      <button type="button" class="sample-chip" data-preset-file="PRJ14-STR-ZZ-03-M3-S-0002.ifc" data-preset-disc="STRUCT">
+                        <span>PRJ14-STR-ZZ-03-M3-S-0002.ifc (Compliant)</span>
+                      </button>
+                      <button type="button" class="sample-chip" data-preset-file="PRJ14-ARC-ZZ-03-SH-A-0101.pdf" data-preset-disc="ARCH">
+                        <span>PRJ14-ARC-ZZ-03-SH-A-0101.pdf (PDF Split)</span>
+                      </button>
+                    </div>
+
+                    <div class="field">
+                      <label for="uploadFileName">Deliverable Filename (ISO 19650-2) <span class="req-star" aria-hidden="true">*</span></label>
+                      <span id="uploadPatternHint" class="hint mono">Format: Project-Originator-Volume-Level-(M3|DR|SH)-Discipline-0000.(ifc|pdf|glb)</span>
+                      <input
+                        id="uploadFileName"
+                        name="fileName"
+                        type="text"
+                        class="control mono"
+                        required
+                        autocorrect="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        aria-describedby="uploadPatternHint"
+                        data-error="uploadFileNameError"
+                        placeholder="PRJ14-STR-ZZ-03-M3-S-0002.ifc"
+                      />
+                      <div id="uploadFileNameError" class="error-msg">Enter a deliverable filename with extension (.ifc, .glb, .pdf, or .e57).</div>
+                    </div>
+
+                    <div class="iso-token-grid" id="isoTokenGrid" aria-live="polite"></div>
+
+                    <div class="ai-naming-box" id="aiNamingInspector" aria-live="polite"></div>
+                  </fieldset>
+
+                  <fieldset class="form-section">
+                    <legend>2. Discipline, Format, Revision &amp; Suitability</legend>
+                    <div class="field-grid-2">
+                      <div class="field">
+                        <label for="uploadDiscipline">Discipline <span class="req-star" aria-hidden="true">*</span></label>
+                        <select id="uploadDiscipline" name="discipline" class="control" required>
+                          <option value="ARCH">ARCH — Architectural</option>
+                          <option value="STRUCT" selected>STRUCT — Structural</option>
+                          <option value="MEP_HVAC">MEP_HVAC — Mechanical HVAC</option>
+                          <option value="MEP_PLUMB">MEP_PLUMB — Plumbing &amp; Piping</option>
+                          <option value="MEP_ELEC">MEP_ELEC — Electrical Power</option>
+                          <option value="FIRE">FIRE — Fire Protection</option>
+                          <option value="CIVIL">CIVIL — Site &amp; Civil</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="uploadLevelCode">Level / Zone Code</label>
+                        <input id="uploadLevelCode" name="levelCode" type="text" class="control mono" value="03" autocorrect="off" autocapitalize="none" spellcheck="false" />
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label>Model / Deliverable Format <span class="req-star" aria-hidden="true">*</span></label>
+                      <div class="radio-cards" id="uploadFormatRadios">
+                        <label class="radio-card">
+                          <input type="radio" name="format" value="IFC_4_3" checked />
+                          <span>
+                            <span class="radio-card-title">IFC 4.3</span>
+                            <span class="radio-card-sub">OpenBIM Schema</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="format" value="IFC_2X3" />
+                          <span>
+                            <span class="radio-card-title">IFC 2x3</span>
+                            <span class="radio-card-sub">Coordination View 2.0</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="format" value="GLTF_DERIVATIVE" />
+                          <span>
+                            <span class="radio-card-title">glTF Derivative</span>
+                            <span class="radio-card-sub">WebGL Stream</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="format" value="POINT_CLOUD" />
+                          <span>
+                            <span class="radio-card-title">Point Cloud</span>
+                            <span class="radio-card-sub">.e57 As-Built Scan</span>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="field-grid-3">
+                      <div class="field">
+                        <label for="uploadSuitability">Suitability Code</label>
+                        <select id="uploadSuitability" name="suitabilityCode" class="control">
+                          <option value="S0">S0 — Work in Progress</option>
+                          <option value="S1">S1 — Coordination</option>
+                          <option value="S2">S2 — Information</option>
+                          <option value="S3">S3 — Review &amp; Comment</option>
+                          <option value="S4">S4 — Stage Approval</option>
+                          <option value="A1">A1 — Authorized Construction</option>
+                          <option value="B1">B1 — As-Built Handover</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="uploadRevision">Revision #</label>
+                        <input id="uploadRevision" name="revisionNumber" type="number" min="1" step="1" value="1" class="control tabular" />
+                      </div>
+                      <div class="field">
+                        <label for="uploadPrefabRef">PLM Prefab Link (Optional)</label>
+                        <select id="uploadPrefabRef" name="prefabRevisionRef" class="control">
+                          <option value="">None (Standard Site Build)</option>
+                        </select>
+                      </div>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="form-section">
+                    <legend>3. Multi-Page PDF Sheet Splitting &amp; Slip-Sheeting (BIM-007)</legend>
+                    <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink);">
+                      <input type="checkbox" id="chkEnablePdfSplit" style="margin-top:3px;accent-color:var(--primary);" />
+                      <span>Run <code class="mono">wf-rea-bim-derivative-and-sheet-splitter</code> to OCR title blocks, extract individual <code class="mono">ReaDrawingSheet</code> records, and carry forward active field markups</span>
+                    </label>
+                    <div id="pdfSplitPreviewBox" class="pdf-split-box" aria-live="polite"></div>
+                  </fieldset>
+
+                  <fieldset class="form-section">
+                    <legend>4. Authoring Consultant &amp; Phone Escalation</legend>
+                    <div class="field-grid-2">
+                      <div class="field">
+                        <label for="uploadAuthorRef">Authoring Lead / Uploader</label>
+                        <select id="uploadAuthorRef" name="uploadedByRef" class="control"></select>
+                      </div>
+                      <div class="field">
+                        <label for="uploadConsultantPhone">Consultant Escalation Phone (E.164)</label>
+                        <span class="hint">Used for Holding Area quarantine alerts &amp; ballot SLA reminders</span>
+                        <rapider-phone-input id="uploadConsultantPhone" default-country="US"></rapider-phone-input>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="uploadNotes">Submission Notes / Title-Block Context</label>
+                      <textarea id="uploadNotes" name="notes" class="control" placeholder="e.g. Level 03 W18x35 girder web penetrations updated per Corridor 3B plenum review."></textarea>
+                    </div>
+                  </fieldset>
+
+                  <div class="composer-actions">
+                    <span class="hint" id="uploadLifecycleHint">Submit resets button cleanly in <code class="mono">finally</code>, clears SWR cache, and closes drawer.</span>
+                    <div class="composer-actions-right">
+                      <button type="button" id="btnCancelUpload" class="btn" data-action="cancel-drawer">Cancel</button>
+                      <button type="submit" id="btnSubmitUpload" class="btn primary" style="color: #ffffff !important;">Ingest to WIP &amp; Stream Derivative</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </section>
+
+            <!-- Mode B: Design Package Transmittal Composer -->
+            <section class="panel" id="panelTransmittalMode" role="tabpanel" aria-labelledby="tabModeTransmittal" hidden>
+              <div class="panel-head">
+                <div>
+                  <h2 id="trnFormHeading">Compose ISO 19650 Design Package Transmittal</h2>
+                  <span class="hint">Issued transmittals stamp <code class="mono">issuedAt</code> UTC and lock append-only under <code class="mono">409 IMMUTABLE_CDE_RECORD</code>.</span>
+                </div>
+                <span class="tag tag-shared">Non-Repudiation Ledger</span>
+              </div>
+              <div class="panel-body">
+                <form id="transmittalForm" data-save-form aria-labelledby="trnFormHeading" novalidate>
+                  <fieldset class="form-section">
+                    <legend>1. Container, Purpose &amp; Suitability Code</legend>
+                    <div class="field-grid-2">
+                      <div class="field">
+                        <label for="trnContainerId">CDE Container <span class="req-star" aria-hidden="true">*</span></label>
+                        <select id="trnContainerId" name="containerId" class="control" required></select>
+                      </div>
+                      <div class="field">
+                        <label for="trnNumberInput">Transmittal Number <span class="req-star" aria-hidden="true">*</span></label>
+                        <input id="trnNumberInput" name="transmittalNumber" type="text" class="control mono" required autocorrect="off" autocapitalize="none" spellcheck="false" data-error="trnNumberError" />
+                        <div id="trnNumberError" class="error-msg">Provide a unique transmittal reference (e.g., TRN-2026-0044).</div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="trnPackageTitle">Package Title <span class="req-star" aria-hidden="true">*</span></label>
+                      <span id="trnTitleHint" class="hint">Include level/zone scope and milestone (e.g., Level 3 Structural &amp; MEP Coordination Drop #15).</span>
+                      <input id="trnPackageTitle" name="packageTitle" type="text" class="control" required aria-describedby="trnTitleHint" data-error="trnTitleError" placeholder="Level 3 Structural & MEP Coordination Drop #15" />
+                      <div id="trnTitleError" class="error-msg">Enter a descriptive package title before issuing or starting a ballot.</div>
+                    </div>
+
+                    <div class="field">
+                      <label>Transmittal Purpose <span class="req-star" aria-hidden="true">*</span></label>
+                      <div class="radio-cards" id="trnPurposeRadios">
+                        <label class="radio-card">
+                          <input type="radio" name="purpose" value="FOR_COORDINATION" checked />
+                          <span>
+                            <span class="radio-card-title">For Coordination</span>
+                            <span class="radio-card-sub">S1 · Trade Drop</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="purpose" value="FOR_REVIEW" />
+                          <span>
+                            <span class="radio-card-title">For Review</span>
+                            <span class="radio-card-sub">S3 · Ballot Gate</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="purpose" value="FOR_TENDER" />
+                          <span>
+                            <span class="radio-card-title">For Tender</span>
+                            <span class="radio-card-sub">S4 · Bid Package</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="purpose" value="FOR_CONSTRUCTION" />
+                          <span>
+                            <span class="radio-card-title">For Construction</span>
+                            <span class="radio-card-sub">A1 · IFC Release</span>
+                          </span>
+                        </label>
+                        <label class="radio-card">
+                          <input type="radio" name="purpose" value="AS_BUILT_HANDOVER" />
+                          <span>
+                            <span class="radio-card-title">As-Built Handover</span>
+                            <span class="radio-card-sub">B1 · COBie Twin</span>
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="trnSuitability">ISO 19650 Suitability Code</label>
+                      <select id="trnSuitability" name="suitabilityCode" class="control">
+                        <option value="S1" selected>S1 — Suitable for Coordination</option>
+                        <option value="S2">S2 — Suitable for Information</option>
+                        <option value="S3">S3 — Suitable for Review &amp; Comment</option>
+                        <option value="S4">S4 — Suitable for Stage Approval</option>
+                        <option value="A1">A1 — Authorized for Construction</option>
+                        <option value="B1">B1 — As-Built Digital Twin Handover</option>
+                      </select>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="form-section">
+                    <legend>2. Bundled Models &amp; 2D Drawing Sheets (WIP / Quarantine Excluded)</legend>
+                    <div class="field-grid-2">
+                      <div class="field">
+                        <label>Eligible BIM Models (<span id="trnModelCountLabel" class="tabular">0</span> selected)</label>
+                        <div id="trnModelsChecklist" class="checklist-grid"></div>
+                      </div>
+                      <div class="field">
+                        <label>Drawing Sheets (<span id="trnSheetCountLabel" class="tabular">0</span> selected)</label>
+                        <div id="trnSheetsChecklist" class="checklist-grid"></div>
+                      </div>
+                    </div>
+                    <div id="trnDeliverablesError" class="error-msg">Select at least one SHARED/PUBLISHED BIM model or drawing sheet.</div>
+                  </fieldset>
+
+                  <fieldset class="form-section">
+                    <legend>3. Sender Firm, Recipients &amp; Consultant SMS Phone</legend>
+                    <div class="field-grid-2">
+                      <div class="field">
+                        <label for="trnSenderAccountRef">Originating Organization <span class="req-star" aria-hidden="true">*</span></label>
+                        <select id="trnSenderAccountRef" name="senderAccountRef" class="control" required></select>
+                      </div>
+                      <div class="field">
+                        <label for="trnConsultantPhone">Lead Consultant SMS Escalation Phone</label>
+                        <rapider-phone-input id="trnConsultantPhone" default-country="US"></rapider-phone-input>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>Recipient Distribution List (<span id="trnRecipientCountLabel" class="tabular">0</span> selected) <span class="req-star" aria-hidden="true">*</span></label>
+                      <div id="trnRecipientsChecklist" class="checklist-grid"></div>
+                      <div id="trnRecipientsError" class="error-msg">Select at least one recipient contact for transmittal delivery receipt tracking.</div>
+                    </div>
+                  </fieldset>
+
+                  <fieldset class="form-section">
+                    <legend>4. Release Governance &amp; Review Ballot (BIM-004 / BIM-005)</legend>
+                    <div class="radio-cards" id="trnReleaseRadios">
+                      <label class="radio-card">
+                        <input type="radio" name="releaseMode" value="ISSUE_IMMEDIATELY" checked />
+                        <span>
+                          <span class="radio-card-title">Issue Immediately (Immutable Seal)</span>
+                          <span class="radio-card-sub">Sets <code class="mono">issuedAt</code> UTC, status <code class="mono">ISSUED</code>, tracks download acks</span>
+                        </span>
+                      </label>
+                      <label class="radio-card">
+                        <input type="radio" name="releaseMode" value="START_BALLOT" />
+                        <span>
+                          <span class="radio-card-title">Route via Home WorkItem Review Ballot</span>
+                          <span class="radio-card-sub">Creates <code class="mono">IN_BALLOT</code> package awaiting reviewer sign-off</span>
+                        </span>
+                      </label>
+                    </div>
+                  </fieldset>
+
+                  <div class="composer-actions">
+                    <span class="hint">Acks and WorkItem ballots sync live with <a href="#/design-transmittals" data-route="design-transmittals" class="primary-id-link">Design Packages &amp; Transmittals</a>.</span>
+                    <div class="composer-actions-right">
+                      <button type="button" id="btnCancelTransmittal" class="btn" data-action="cancel-drawer">Cancel</button>
+                      <button type="submit" id="btnSubmitTransmittal" class="btn primary" style="color: #ffffff !important;">Seal &amp; Issue Immutable Transmittal</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right: Sticky Live Validation & Preflight Rail -->
+          <aside class="sticky-rail" aria-label="Live ISO 19650 validation summary">
+            <section class="rail-hero" id="railHeroCard">
+              <div class="rail-hero-top">
+                <span class="rail-hero-eyebrow" id="railEyebrow">ISO 19650 NAMING GATE</span>
+                <span class="tag tag-published" id="railVerdictTag">PASS &rarr; WIP</span>
+              </div>
+              <h2 class="rail-verdict" id="railVerdictTitle">Ready for WIP Ingestion</h2>
+              <p class="rail-sub" id="railVerdictSub">Filename matches active container naming policy.</p>
+              <div class="rail-kpis">
+                <div class="rail-kpi">
+                  <span class="rail-kpi-label" id="kpiLabel1">Container Rule</span>
+                  <span class="rail-kpi-val" id="kpiVal1">PASS</span>
+                </div>
+                <div class="rail-kpi">
+                  <span class="rail-kpi-label" id="kpiLabel2">Target Suitability</span>
+                  <span class="rail-kpi-val" id="kpiVal2">S0 · WIP</span>
+                </div>
+                <div class="rail-kpi">
+                  <span class="rail-kpi-label" id="kpiLabel3">Deliverables</span>
+                  <span class="rail-kpi-val" id="kpiVal3">1 Model</span>
+                </div>
+                <div class="rail-kpi">
+                  <span class="rail-kpi-label" id="kpiLabel4">Recipients / Tokens</span>
+                  <span class="rail-kpi-val" id="kpiVal4">7 / 7</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="rail-card" aria-label="Active container policy">
+              <h3 class="rail-card-title">
+                <span>Active Container Policy</span>
+                <span class="tag tag-shared" id="railLodBadge">LOD_350</span>
+              </h3>
+              <div style="font-size:12.5px;font-weight:650;margin-bottom:6px;" id="railContainerName">Meridian Medical Tower CDE</div>
+              <code class="mono pattern-code" id="railRegexPattern">^PRJ14-[A-Z]{3}-...</code>
+              <div class="gate-list" id="railPreflightGates"></div>
+            </section>
+
+            <section class="rail-card" aria-label="Session activity and recent drops">
+              <h3 class="rail-card-title">
+                <span>Session Drops &amp; Quick Navigation</span>
+                <span class="tag tag-archived tabular" id="sessionDropCount">0</span>
+              </h3>
+              <div id="sessionActivityList">
+                <p class="hint" style="margin:0;">Submissions created in this drawer session appear here with direct drill-down links.</p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Ask Rapider Contextual Drawer Assistant -->
+  <dialog id="askRapiderDialog" aria-labelledby="askRapiderTitle" closedby="any">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">GROUNDED BIM NAMING &amp; TRANSMITTAL COPILOT</div>
+        <h1 class="dialog-title" id="askRapiderTitle">Ask Rapider — ISO 19650 Naming &amp; Transmittals</h1>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="askRapiderDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-ai-prompt="Validate Struct_Level3.ifc against CDE-PRJ14-MMT's ISO 19650 naming rule, auto-correct to the compliant structural token format, and prepare a FOR_COORDINATION (S1) transmittal to Helios Architecture and Apex MEP.">Validate Struct_Level3.ifc &amp; Prepare S1 Drop</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Explain how WIP isolation blocks unshared models from cross-discipline Design Transmittals and Federated Views.">Verify ISO 19650 WIP Isolation Gate</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Summarize multi-page PDF sheet splitting and slip-sheeting for A-101 Rev 3 and A-302 Rev 4.">Summarize PDF Slip-Sheeting Rules</button>
+      </div>
+      <div id="askRapiderResponse" class="ai-output"></div>
+      <form id="askRapiderForm" class="ai-form" data-ai-form>
+        <input id="askRapiderInput" type="text" autofocus placeholder="Ask about ISO 19650 tokens, Struct_Level3.ifc quarantine, or S1 transmittal bundles..." />
+        <button type="submit" class="btn primary" style="color: #ffffff !important;">Analyze</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var STORAGE_KEY = "rapider_sidebar_collapsed";
+      function applyCollapsedState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell) shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell && window.innerWidth > 768) {
+          shell.style.gridTemplateColumns = collapsed ? "68px minmax(0,1fr)" : "224px minmax(0,1fr)";
+        }
+      }
+      function setCollapsed(val) {
+        try { localStorage.setItem(STORAGE_KEY, val ? "true" : "false"); } catch (_) {}
+        applyCollapsedState(Boolean(val));
+      }
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === "true") applyCollapsedState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (ev) {
+        var collapseBtn = ev.target.closest("[data-action='collapse-sidebar'], .sidebar-collapse-btn");
+        if (collapseBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var asideEl = document.getElementById("suiteSidebar");
+          setCollapsed(!(asideEl && asideEl.classList.contains("sidebar-collapsed")));
+          return;
+        }
+        var expandBtn = ev.target.closest("[data-action='expand-sidebar']");
+        if (expandBtn) {
+          var aside = document.getElementById("suiteSidebar");
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setCollapsed(false);
+          }
+        }
+      }, true);
+
+      window.addEventListener("click", function (ev) {
+        var menuBtn = ev.target.closest("[data-action='menu']");
+        if (menuBtn) {
+          ev.preventDefault();
+          var s = document.getElementById("suiteSidebar");
+          var sh = document.querySelector(".shade");
+          if (s) s.classList.add("mobile-open");
+          if (sh) sh.classList.add("open");
+          return;
+        }
+        var closeMenu = ev.target.closest("[data-action='close-menu']");
+        if (closeMenu) {
+          var s2 = document.getElementById("suiteSidebar");
+          var sh2 = document.querySelector(".shade");
+          if (s2) s2.classList.remove("mobile-open");
+          if (sh2) sh2.classList.remove("open");
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, tone) {
+        if (window.rapiderApi && typeof window.rapiderApi.showNotification === "function") {
+          window.rapiderApi.showNotification({
+            type: tone === "error" ? "error" : (tone === "warning" ? "warning" : "success"),
+            message: String(message || "")
+          });
+        }
+        var stack = document.getElementById("toastStack");
+        if (!stack) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        if (tone === "error") el.style.borderLeftColor = "#dc2626";
+        if (tone === "warning") el.style.borderLeftColor = "#d97706";
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3800);
+      }
+      window.toast = showToast;
+
+      function ensurePhoneInputFallback() {
+        if (typeof customElements === "undefined") return;
+        setTimeout(function () {
+          if (customElements.get("rapider-phone-input")) return;
+          customElements.define("rapider-phone-input", class extends HTMLElement {
+            connectedCallback() {
+              if (this._ready) return;
+              this._ready = true;
+              var preVal = this._pendingVal || (Object.prototype.hasOwnProperty.call(this, "value") ? this.value : "");
+              if (Object.prototype.hasOwnProperty.call(this, "value")) {
+                delete this.value;
+              }
+              var defCode = this.getAttribute("default-country") === "GB" ? "+44" : "+1";
+              this.style.display = "flex";
+              this.style.gap = "6px";
+              this.style.width = "100%";
+              var sel = document.createElement("select");
+              sel.style.cssText = "width:92px;height:40px;border:1px solid #d7dce8;border-radius:9px;padding:0 8px;background:#fff;color:#172137;font-size:12.5px;";
+              sel.setAttribute("aria-label", "Country dial code");
+              [
+                ["+1", "+1 US"],
+                ["+44", "+44 UK"],
+                ["+49", "+49 DE"],
+                ["+90", "+90 TR"],
+                ["", "Custom"]
+              ].forEach(function (pair) {
+                var o = document.createElement("option");
+                o.value = pair[0];
+                o.textContent = pair[1];
+                if (pair[0] === defCode) o.selected = true;
+                sel.appendChild(o);
+              });
+              var inp = document.createElement("input");
+              inp.type = "tel";
+              inp.placeholder = "(415) 555-0156";
+              inp.style.cssText = "flex:1;min-width:0;height:40px;border:1px solid #d7dce8;border-radius:9px;padding:0 11px;background:#fff;color:#172137;font-size:13.5px;";
+              inp.setAttribute("aria-label", "Consultant phone number");
+              this._sel = sel;
+              this._inp = inp;
+              this.appendChild(sel);
+              this.appendChild(inp);
+              if (preVal) {
+                this.value = preVal;
+              }
+            }
+            get value() {
+              var num = this._inp ? this._inp.value.trim() : "";
+              var code = this._sel ? this._sel.value : "";
+              if (!num) return "";
+              if (!code || num.charAt(0) === "+") return num;
+              return code + " " + num;
+            }
+            set value(val) {
+              if (!this._inp) {
+                this._pendingVal = String(val || "");
+                return;
+              }
+              var raw = String(val || "").trim();
+              if (raw.indexOf("+44") === 0 && this._sel) this._sel.value = "+44";
+              else if (raw.indexOf("+49") === 0 && this._sel) this._sel.value = "+49";
+              else if (raw.indexOf("+90") === 0 && this._sel) this._sel.value = "+90";
+              else if (raw.indexOf("+1") === 0 && this._sel) this._sel.value = "+1";
+              this._inp.value = raw.replace(/^\+\d+\s*/, "");
+            }
+          });
+        }, 300);
+      }
+
+      var DISCIPLINE_ORIGINATOR = {
+        ARCH: { org: "ARC", discCode: "A" },
+        STRUCT: { org: "STR", discCode: "S" },
+        MEP_HVAC: { org: "MEP", discCode: "M" },
+        MEP_PLUMB: { org: "PLM", discCode: "P" },
+        MEP_ELEC: { org: "ELC", discCode: "E" },
+        FIRE: { org: "FIR", discCode: "F" },
+        CIVIL: { org: "CVL", discCode: "C" }
+      };
+
+      var PURPOSE_DEFAULT_SUITABILITY = {
+        FOR_COORDINATION: "S1",
+        FOR_REVIEW: "S3",
+        FOR_TENDER: "S4",
+        FOR_CONSTRUCTION: "A1",
+        AS_BUILT_HANDOVER: "B1"
+      };
+
+      var SUITABILITY_LABELS = {
+        S0: "S0 · WIP",
+        S1: "S1 · Coordination",
+        S2: "S2 · Information",
+        S3: "S3 · Review",
+        S4: "S4 · Stage Approval",
+        A1: "A1 · Construction",
+        B1: "B1 · As-Built"
+      };
+
+      // Authentic domain preview fallback aligned with sample-data.json (zero 00000000- literals)
+      var PREVIEW_SNAPSHOT = {
+        ReaCdeContainer: [
+          {
+            id: "prv-cde-mmt",
+            code: "CDE-PRJ14-MMT",
+            name: "Meridian Medical Tower CDE",
+            isoNamingPattern: "^PRJ14-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|glb)$",
+            defaultSuitability: "S1",
+            lodStandard: "LOD_350",
+            status: "ACTIVE"
+          },
+          {
+            id: "prv-cde-hdc",
+            code: "CDE-PRJ22-HDC",
+            name: "Harborview Data Center B CDE",
+            isoNamingPattern: "^PRJ22-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|glb)$",
+            defaultSuitability: "S2",
+            lodStandard: "LOD_400",
+            status: "ACTIVE"
+          },
+          {
+            id: "prv-cde-ctc",
+            code: "CDE-PRJ18-CTC",
+            name: "Civic Transit Concourse As-Built CDE",
+            isoNamingPattern: "^PRJ18-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|e57)$",
+            defaultSuitability: "B1",
+            lodStandard: "LOD_500",
+            status: "ACTIVE"
+          },
+          {
+            id: "prv-cde-nlh",
+            code: "CDE-PRJ09-NLH",
+            name: "Northgate Logistics Phase I Archive",
+            isoNamingPattern: "^PRJ09-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf)$",
+            defaultSuitability: "B1",
+            lodStandard: "LOD_300",
+            status: "ARCHIVED"
+          }
+        ],
+        ReaBimModel: [
+          { id: "prv-mdl-arc", containerId: "prv-cde-mmt", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", fileName: "PRJ14-ARC-ZZ-XX-M3-A-0001.ifc", discipline: "ARCH", format: "IFC_4_3", revisionNumber: 5, cdeState: "PUBLISHED", suitabilityCode: "A1", elementCount: 48620, uploadedByRef: "prv-cnt-claire" },
+          { id: "prv-mdl-str", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", fileName: "PRJ14-STR-ZZ-03-M3-S-0001.ifc", discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 21840, uploadedByRef: "prv-cnt-david" },
+          { id: "prv-mdl-mep", containerId: "prv-cde-mmt", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", fileName: "PRJ14-MEP-ZZ-03-M3-M-0001.ifc", discipline: "MEP_HVAC", format: "IFC_4_3", revisionNumber: 6, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 32410, uploadedByRef: "prv-cnt-carlos" },
+          { id: "prv-mdl-plm", containerId: "prv-cde-mmt", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", fileName: "PRJ14-PLM-ZZ-03-M3-P-0002.ifc", discipline: "MEP_PLUMB", format: "IFC_2X3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 19105, uploadedByRef: "prv-cnt-carlos" },
+          { id: "prv-mdl-elc", containerId: "prv-cde-mmt", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", fileName: "PRJ14-ELC-ZZ-XX-M3-E-0001.glb", discipline: "MEP_ELEC", format: "GLTF_DERIVATIVE", revisionNumber: 3, cdeState: "SHARED", suitabilityCode: "S2", elementCount: 16740, uploadedByRef: "prv-cnt-priya" },
+          { id: "prv-mdl-fir", containerId: "prv-cde-mmt", modelCode: "PRJ14-FIR-ZZ-03-M3-F-0001", fileName: "PRJ14-FIR-ZZ-03-M3-F-0001.ifc", discipline: "FIRE", format: "IFC_4_3", revisionNumber: 2, cdeState: "WIP", suitabilityCode: "S0", elementCount: 8920, uploadedByRef: "prv-cnt-priya" },
+          { id: "prv-mdl-hold", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-HOLD-001", fileName: "Struct_Level3.ifc", discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 1, cdeState: "HOLDING_AREA", suitabilityCode: "S0", elementCount: 5410, uploadedByRef: "prv-cnt-david", diffSummary: { suggestedFileName: "PRJ14-STR-ZZ-03-M3-S-0002.ifc" } },
+          { id: "prv-mdl-cvl", containerId: "prv-cde-ctc", modelCode: "PRJ18-CVL-ZZ-00-M3-C-0001", fileName: "PRJ18-CVL-ZZ-00-M3-C-0001.e57", discipline: "CIVIL", format: "POINT_CLOUD", revisionNumber: 2, cdeState: "PUBLISHED", suitabilityCode: "B1", elementCount: 142500, uploadedByRef: "prv-emp-noah" }
+        ],
+        ReaDrawingSheet: [
+          { id: "prv-sht-a101-c3", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc", sheetNumber: "A-101", sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule", discipline: "ARCH", levelCode: "L03", revisionCode: "C3", revisionNumber: 3, cdeState: "PUBLISHED", markups: [{ id: "MK-101" }, { id: "MK-102" }, { id: "MK-103" }] },
+          { id: "prv-sht-a101-c2", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc", sheetNumber: "A-101", sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule", discipline: "ARCH", levelCode: "L03", revisionCode: "C2", revisionNumber: 2, cdeState: "SUPERSEDED", markups: [{ id: "MK-091" }] },
+          { id: "prv-sht-a302", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc", sheetNumber: "A-302", sheetTitle: "Level 03 — Reflected Ceiling Plan & Corridor 3B Sections", discipline: "ARCH", levelCode: "L03", revisionCode: "C4", revisionNumber: 4, cdeState: "PUBLISHED", markups: [{ id: "MK-204" }, { id: "MK-205" }] },
+          { id: "prv-sht-s201", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-str", sheetNumber: "S-201", sheetTitle: "Level 03 — Structural Steel Framing & W18x35 Girder Plan", discipline: "STRUCT", levelCode: "L03", revisionCode: "S4", revisionNumber: 4, cdeState: "PUBLISHED", markups: [{ id: "MK-301" }] },
+          { id: "prv-sht-m301", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-mep", sheetNumber: "M-301", sheetTitle: "Level 03 — HVAC Supply Trunk & Return Ductwork Layout", discipline: "MEP_HVAC", levelCode: "L03", revisionCode: "S6", revisionNumber: 6, cdeState: "SHARED", markups: [{ id: "MK-401" }] },
+          { id: "prv-sht-p204", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-plm", sheetNumber: "P-204", sheetTitle: "Level 03 — Gravity Storm & Sanitary Piping Plan", discipline: "MEP_PLUMB", levelCode: "L03", revisionCode: "S3", revisionNumber: 3, cdeState: "SHARED", markups: [] },
+          { id: "prv-sht-e401", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-elc", sheetNumber: "E-401", sheetTitle: "Level 04 — Main Switchgear & Busway Riser Diagram", discipline: "MEP_ELEC", levelCode: "L04", revisionCode: "C2", revisionNumber: 2, cdeState: "PUBLISHED", markups: [{ id: "MK-501" }] },
+          { id: "prv-sht-fp103", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-fir", sheetNumber: "FP-103", sheetTitle: "Level 03 — Automatic Fire Sprinkler Zoning & Risers", discipline: "FIRE", levelCode: "L03", revisionCode: "P1", revisionNumber: 1, cdeState: "WIP", markups: [] }
+        ],
+        ReaDesignPackageTransmittal: [
+          { id: "prv-trn-41", transmittalNumber: "TRN-2026-0041", status: "ISSUED" },
+          { id: "prv-trn-42", transmittalNumber: "TRN-2026-0042", status: "ISSUED" },
+          { id: "prv-trn-43", transmittalNumber: "TRN-2026-0043", status: "IN_BALLOT" },
+          { id: "prv-trn-38", transmittalNumber: "TRN-2026-0038", status: "ISSUED" },
+          { id: "prv-trn-35", transmittalNumber: "TRN-2026-0035", status: "ISSUED" }
+        ],
+        CrmAccount: [
+          { id: "prv-acc-helios", accountCode: "ACC-AEC-001", name: "Helios Architecture & Urbanism LLP" },
+          { id: "prv-acc-vanguard", accountCode: "ACC-AEC-002", name: "Vanguard Structural Engineering PC" },
+          { id: "prv-acc-apex", accountCode: "ACC-AEC-003", name: "Apex Mechanical & MEP Systems Inc." },
+          { id: "prv-acc-summit", accountCode: "ACC-AEC-004", name: "Summit General Contracting Corp." },
+          { id: "prv-acc-reit", accountCode: "ACC-AEC-005", name: "Meridian Healthcare Properties REIT" }
+        ],
+        CrmContact: [
+          { id: "prv-cnt-claire", accountId: "prv-acc-helios", fullName: "Claire Beaumont", email: "c.beaumont@heliosarch.com", phone: "+14155550142", title: "Principal Architect, AIA", company: "Helios Architecture & Urbanism LLP" },
+          { id: "prv-cnt-david", accountId: "prv-acc-vanguard", fullName: "David Park", email: "d.park@vanguardstruct.com", phone: "+14155550156", title: "Structural Lead Engineer, PE", company: "Vanguard Structural Engineering PC" },
+          { id: "prv-cnt-carlos", accountId: "prv-acc-apex", fullName: "Carlos Mendez", email: "c.mendez@apexmep.com", phone: "+14155550171", title: "Senior MEP / HVAC Coordinator", company: "Apex Mechanical & MEP Systems Inc." },
+          { id: "prv-cnt-priya", accountId: "prv-acc-apex", fullName: "Priya Subramanian", email: "p.subramanian@apexmep.com", phone: "+14155550184", title: "Electrical & Fire Protection Lead", company: "Apex Mechanical & MEP Systems Inc." },
+          { id: "prv-cnt-marcus", accountId: "prv-acc-summit", fullName: "Marcus Thorne", email: "m.thorne@summitgc.com", phone: "+14155550193", title: "Senior Field Superintendent", company: "Summit General Contracting Corp." },
+          { id: "prv-cnt-hannah", accountId: "prv-acc-reit", fullName: "Hannah Lindstrom", email: "h.lindstrom@meridianreit.com", phone: "+14155550208", title: "VP Digital Twin & Facilities Engineering", company: "Meridian Healthcare Properties REIT" }
+        ],
+        HrEmployee: [
+          { id: "prv-emp-elena", employeeNumber: "EMP-401", firstName: "Elena", lastName: "Rostova", jobTitle: "Director of VDC & BIM Management", phone: "+14155550110" },
+          { id: "prv-emp-liam", employeeNumber: "EMP-402", firstName: "Liam", lastName: "Chen", jobTitle: "Lead BIM / Clash Coordination Manager", phone: "+14155550112" },
+          { id: "prv-emp-amira", employeeNumber: "EMP-403", firstName: "Amira", lastName: "Al-Mansoor", jobTitle: "ISO 19650 Document Controller", phone: "+14155550114" },
+          { id: "prv-emp-noah", employeeNumber: "EMP-404", firstName: "Noah", lastName: "Kowalski", jobTitle: "MEP Fabrication & COBie Specialist", phone: "+14155550116" }
+        ],
+        MfgProductRevision: [
+          { id: "prv-mfg-cw", productId: "PREFAB-CW-P14", revisionCode: "REV-C", lifecycleStage: "PRODUCTION_RELEASED" },
+          { id: "prv-mfg-skid", productId: "PREFAB-MEP-SKID-03", revisionCode: "REV-B", lifecycleStage: "PRODUCTION_RELEASED" },
+          { id: "prv-mfg-hw", productId: "PREFAB-HEADWALL-OR", revisionCode: "REV-A", lifecycleStage: "PROTOTYPE" }
+        ]
+      };
+
+      var state = {
+        mode: "upload",
+        remediatingModelId: null,
+        selectedUploadFileSize: "18.4 MB",
+        sessionDrops: [],
+        data: {
+          ReaCdeContainer: [],
+          ReaBimModel: [],
+          ReaDrawingSheet: [],
+          ReaDesignPackageTransmittal: [],
+          CrmAccount: [],
+          CrmContact: [],
+          HrEmployee: [],
+          MfgProductRevision: []
+        }
+      };
+
+      function getEntityId(rec) {
+        return rec ? (rec.id || rec._id || "") : "";
+      }
+
+      function filterNonDeleted(rows) {
+        return (Array.isArray(rows) ? rows : []).filter(function (r) {
+          return r && r.isDeleted !== true;
+        });
+      }
+
+      function clearSwrEntityCache(entityName) {
+        try {
+          if (window.rapiderApi && typeof window.rapiderApi.clearCache === "function") {
+            window.rapiderApi.clearCache(entityName);
+          }
+        } catch (_) {}
+        try {
+          for (var i = sessionStorage.length - 1; i >= 0; i--) {
+            var k = sessionStorage.key(i);
+            if (!k) continue;
+            if (k.indexOf("swr_find_" + entityName) !== -1 || k.indexOf("swr_count_" + entityName) !== -1) {
+              sessionStorage.removeItem(k);
+            }
+          }
+        } catch (_) {}
+      }
+
+      function navigateRoute(segs) {
+        var arr = Array.isArray(segs) ? segs.filter(Boolean) : [String(segs || "bim-models")];
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate(arr);
+          return;
+        }
+        window.location.hash = "#/" + arr.map(encodeURIComponent).join("/");
+      }
+
+      function closeDrawerHost(explicitCancel) {
+        try {
+          if (window.rapiderApi && typeof window.rapiderApi.closePageDrawer === "function") {
+            window.rapiderApi.closePageDrawer();
+          }
+        } catch (_) {}
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "RAPIDER_UI_ACTION", action: { type: "closePageDrawer" } }, "*");
+          }
+        } catch (_) {}
+        if (explicitCancel && (!window.parent || window.parent === window)) {
+          navigateRoute([state.mode === "transmittal" ? "design-transmittals" : "bim-models"]);
+        }
+      }
+
+      function resolveRouteContext() {
+        var paramId = "";
+        try {
+          if (window.rapiderApi && typeof window.rapiderApi.getRouteParam === "function") {
+            paramId = window.rapiderApi.getRouteParam("id") || "";
+          }
+        } catch (_) {}
+        var hash = String(window.location.hash || "");
+        var cleanHash = hash.replace(/^#\/?/, "");
+        var qIdx = cleanHash.indexOf("?");
+        var pathPart = qIdx >= 0 ? cleanHash.slice(0, qIdx) : cleanHash;
+        var queryPart = qIdx >= 0 ? cleanHash.slice(qIdx + 1) : "";
+        var segs = pathPart.split("/").filter(Boolean);
+        if (!paramId && segs.length > 1 && segs[0] === "upload-transmittal-drawer") {
+          paramId = decodeURIComponent(segs[1]);
+        }
+        var sp = new URLSearchParams(queryPart || window.location.search || "");
+        return {
+          entityId: paramId || sp.get("id") || "",
+          mode: sp.get("mode") || "",
+          containerCode: sp.get("container") || ""
+        };
+      }
+
+      function buildLookup(rows) {
+        var map = {};
+        (rows || []).forEach(function (r) {
+          var id = getEntityId(r);
+          if (id) map[id] = r;
+        });
+        return map;
+      }
+
+      function getContainerById(id) {
+        return (state.data.ReaCdeContainer || []).find(function (c) {
+          return getEntityId(c) === id;
+        }) || null;
+      }
+
+      function getActiveContainers() {
+        return (state.data.ReaCdeContainer || []).filter(function (c) {
+          return !c.status || c.status === "ACTIVE";
+        });
+      }
+
+      function getProjectPrefix(container) {
+        if (!container || !container.code) return "PRJ14";
+        var m = String(container.code).match(/PRJ[0-9]+/i);
+        return m ? m[0].toUpperCase() : "PRJ14";
+      }
+
+      function validateFilenameAgainstContainer(fileName, container) {
+        var cleanName = String(fileName || "").trim();
+        var patternStr = (container && container.isoNamingPattern) || "^PRJ14-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|glb)$";
+        var regex = null;
+        try {
+          regex = new RegExp(patternStr);
+        } catch (_) {
+          regex = /^PRJ14-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\.(ifc|pdf|glb)$/;
+        }
+        var passes = Boolean(cleanName) && regex.test(cleanName);
+        var dotIdx = cleanName.lastIndexOf(".");
+        var stem = dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName;
+        var ext = dotIdx > 0 ? cleanName.slice(dotIdx + 1).toLowerCase() : "";
+        var parts = stem ? stem.split("-") : [];
+        var projPrefix = getProjectPrefix(container);
+
+        var tokens = [
+          { label: "Project", val: parts[0] || "—", ok: parts[0] === projPrefix },
+          { label: "Originator", val: parts[1] || "—", ok: /^[A-Z]{3}$/.test(parts[1] || "") },
+          { label: "Volume", val: parts[2] || "—", ok: /^[A-Z0-9]{2}$/.test(parts[2] || "") },
+          { label: "Level", val: parts[3] || "—", ok: /^[A-Z0-9]{2}$/.test(parts[3] || "") },
+          { label: "Type", val: parts[4] || "—", ok: /^(M3|DR|SH)$/.test(parts[4] || "") },
+          { label: "Discipline", val: parts[5] || "—", ok: /^[A-Z]$/.test(parts[5] || "") },
+          { label: "Number", val: (parts[6] || "—") + (ext ? "." + ext : ""), ok: /^[0-9]{4}$/.test(parts[6] || "") && passes }
+        ];
+
+        return {
+          cleanName: cleanName,
+          stem: stem,
+          ext: ext,
+          passes: passes,
+          patternStr: patternStr,
+          tokens: tokens,
+          validTokenCount: tokens.filter(function (t) { return t.ok; }).length
+        };
+      }
+
+      function computeSuggestedIsoFilename(rawName, discipline, levelCode, container) {
+        var projPrefix = getProjectPrefix(container);
+        var discInfo = DISCIPLINE_ORIGINATOR[discipline] || { org: "STR", discCode: "S" };
+        var lower = String(rawName || "").toLowerCase();
+        if (lower.indexOf("arch") !== -1) discInfo = DISCIPLINE_ORIGINATOR.ARCH;
+        else if (lower.indexOf("hvac") !== -1 || lower.indexOf("mep") !== -1) discInfo = DISCIPLINE_ORIGINATOR.MEP_HVAC;
+        else if (lower.indexOf("plumb") !== -1) discInfo = DISCIPLINE_ORIGINATOR.MEP_PLUMB;
+        else if (lower.indexOf("elec") !== -1) discInfo = DISCIPLINE_ORIGINATOR.MEP_ELEC;
+        else if (lower.indexOf("fire") !== -1) discInfo = DISCIPLINE_ORIGINATOR.FIRE;
+        else if (lower.indexOf("struct") !== -1) discInfo = DISCIPLINE_ORIGINATOR.STRUCT;
+
+        var extMatch = lower.match(/\.(ifc|pdf|glb|e57)$/);
+        var ext = extMatch ? extMatch[1] : "ifc";
+        var typeCode = ext === "pdf" ? "SH" : "M3";
+        var lvlRaw = String(levelCode || "03").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (lower.indexOf("level3") !== -1 || lower.indexOf("lvl3") !== -1 || lower.indexOf("l03") !== -1) lvlRaw = "03";
+        if (lvlRaw.length === 1) lvlRaw = "0" + lvlRaw;
+        if (lvlRaw.length !== 2) lvlRaw = "03";
+        var seq = (lower.indexOf("struct_level3") !== -1) ? "0002" : String(Math.min(9999, ((state.data.ReaBimModel || []).length + 2))).padStart(4, "0");
+        return projPrefix + "-" + discInfo.org + "-ZZ-" + lvlRaw + "-" + typeCode + "-" + discInfo.discCode + "-" + seq + "." + ext;
+      }
+
+      function renderQuarantineBanner() {
+        var bannerEl = document.getElementById("quarantineQuickBanner");
+        if (!bannerEl) return;
+        if (state.mode !== "upload") {
+          bannerEl.innerHTML = "";
+          return;
+        }
+        var quarantined = (state.data.ReaBimModel || []).filter(function (m) {
+          return m.cdeState === "HOLDING_AREA";
+        });
+        if (quarantined.length === 0) {
+          bannerEl.innerHTML = "";
+          return;
+        }
+        var q = quarantined[0];
+        var suggestion = (q.diffSummary && q.diffSummary.suggestedFileName) || computeSuggestedIsoFilename(q.fileName, q.discipline, "03", getContainerById(q.containerId));
+        bannerEl.innerHTML =
+          '<div class="quarantine-banner">' +
+            '<div class="quarantine-banner-left">' +
+              '<span class="quarantine-icon" aria-hidden="true">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+              '</span>' +
+              '<div>' +
+                '<strong style="display:block;font-size:13px;">Holding Area Quarantine Detected (' + esc(q.modelCode || q.fileName) + ')</strong>' +
+                '<span style="font-size:12px;">File <code class="mono">' + esc(q.fileName) + '</code> violates container ISO 19650 pattern. Grounded AI suggests <code class="mono">' + esc(suggestion) + '</code>.</span>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="btn sm danger" data-action="load-quarantined" data-model-id="' + esc(getEntityId(q)) + '" style="color: #ffffff !important;">Load &amp; Remediate in Drawer</button>' +
+          '</div>';
+      }
+
+      function populateDropdowns() {
+        var activeContainers = getActiveContainers();
+        var emptyBox = document.getElementById("emptyContainersState");
+        var grid = document.getElementById("composerMainGrid");
+        if (activeContainers.length === 0) {
+          if (emptyBox) emptyBox.classList.add("visible");
+          if (grid) grid.style.display = "none";
+          return;
+        }
+        if (emptyBox) emptyBox.classList.remove("visible");
+        if (grid) grid.style.display = "";
+
+        var upC = document.getElementById("uploadContainerId");
+        var trnC = document.getElementById("trnContainerId");
+        [upC, trnC].forEach(function (sel) {
+          if (!sel) return;
+          var prev = sel.value;
+          sel.innerHTML = activeContainers.map(function (c) {
+            return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code) + ' — ' + esc(c.name) + ' (' + esc(c.lodStandard || "LOD_350") + ')</option>';
+          }).join("");
+          if (prev && activeContainers.some(function (c) { return getEntityId(c) === prev; })) {
+            sel.value = prev;
+          }
+        });
+
+        var prefabSel = document.getElementById("uploadPrefabRef");
+        if (prefabSel) {
+          var prevP = prefabSel.value;
+          prefabSel.innerHTML = '<option value="">None (Standard Site Build)</option>' +
+            (state.data.MfgProductRevision || []).map(function (p) {
+              return '<option value="' + esc(getEntityId(p)) + '">' + esc(p.productId) + ' (' + esc(p.revisionCode) + ' · ' + esc(p.lifecycleStage || "RELEASED") + ')</option>';
+            }).join("");
+          if (prevP) prefabSel.value = prevP;
+        }
+
+        var authorSel = document.getElementById("uploadAuthorRef");
+        if (authorSel) {
+          var prevA = authorSel.value;
+          var opts = [];
+          (state.data.CrmContact || []).forEach(function (c) {
+            opts.push('<option value="' + esc(getEntityId(c)) + '" data-phone="' + esc(c.phoneE164 || c.phone || "") + '">' + esc(c.fullName || c.name) + ' — ' + esc(c.title || c.company || "Consultant") + '</option>');
+          });
+          (state.data.HrEmployee || []).forEach(function (e) {
+            var nm = [e.firstName, e.lastName].filter(Boolean).join(" ") || e.preferredName;
+            opts.push('<option value="' + esc(getEntityId(e)) + '" data-phone="' + esc(e.phone || "") + '">' + esc(nm) + ' — ' + esc(e.jobTitle || "VDC Team") + '</option>');
+          });
+          authorSel.innerHTML = opts.join("");
+          if (prevA) authorSel.value = prevA;
+          syncAuthorPhone();
+        }
+
+        var senderSel = document.getElementById("trnSenderAccountRef");
+        if (senderSel) {
+          var prevS = senderSel.value;
+          senderSel.innerHTML = (state.data.CrmAccount || []).map(function (a) {
+            return '<option value="' + esc(getEntityId(a)) + '">' + esc(a.name) + ' (' + esc(a.accountCode || "Partner") + ')</option>';
+          }).join("");
+          if (prevS) senderSel.value = prevS;
+        }
+
+        var trnNum = document.getElementById("trnNumberInput");
+        if (trnNum && !trnNum.value.trim()) {
+          var nextIdx = 40 + (state.data.ReaDesignPackageTransmittal || []).length;
+          trnNum.value = "TRN-2026-" + String(nextIdx).padStart(4, "0");
+        }
+      }
+
+      function syncAuthorPhone() {
+        var authorSel = document.getElementById("uploadAuthorRef");
+        var phoneEl = document.getElementById("uploadConsultantPhone");
+        if (!authorSel || !phoneEl) return;
+        var opt = authorSel.options[authorSel.selectedIndex];
+        var p = opt ? opt.getAttribute("data-phone") : "";
+        if (p) {
+          try { phoneEl.value = p; } catch (_) {}
+        }
+      }
+
+      function renderPdfSplitPreview() {
+        var chk = document.getElementById("chkEnablePdfSplit");
+        var box = document.getElementById("pdfSplitPreviewBox");
+        if (!chk || !box) return;
+        if (!chk.checked) {
+          box.classList.remove("visible");
+          box.innerHTML = "";
+          return;
+        }
+        box.classList.add("visible");
+        var containerId = (document.getElementById("uploadContainerId") || {}).value;
+        var disc = (document.getElementById("uploadDiscipline") || {}).value || "ARCH";
+        var lvl = (document.getElementById("uploadLevelCode") || {}).value || "03";
+        var existingSheets = (state.data.ReaDrawingSheet || []).filter(function (s) {
+          return (!containerId || s.containerId === containerId) && s.cdeState !== "SUPERSEDED";
+        });
+        var matchingDisc = existingSheets.filter(function (s) { return s.discipline === disc; });
+        var previewRows = matchingDisc.length > 0 ? matchingDisc.slice(0, 3) : [
+          { id: "new-1", sheetNumber: disc === "STRUCT" ? "S-201" : "A-101", sheetTitle: "Level " + lvl + " — Plan & Coordination Schedule", revisionCode: "C3", revisionNumber: 3, markups: [{ id: "1" }, { id: "2" }] },
+          { id: "new-2", sheetNumber: disc === "STRUCT" ? "S-202" : "A-302", sheetTitle: "Level " + lvl + " — Sections & Plenum Details", revisionCode: "C4", revisionNumber: 4, markups: [{ id: "1" }] }
+        ];
+
+        box.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+            '<strong style="font-size:12.5px;">OCR Title-Block Extraction Preview (' + previewRows.length + ' sheets)</strong>' +
+            '<span class="tag tag-wip">Auto Slip-Sheet Active</span>' +
+          '</div>' +
+          previewRows.map(function (s, idx) {
+            var nextRev = (Number(s.revisionNumber) || 1) + 1;
+            var mCount = Array.isArray(s.markups) ? s.markups.length : 0;
+            return '<label class="pdf-sheet-row">' +
+              '<span style="display:flex;align-items:center;gap:8px;">' +
+                '<input type="checkbox" class="pdf-split-chk" data-sheet-num="' + esc(s.sheetNumber) + '" data-sheet-title="' + esc(s.sheetTitle) + '" data-next-rev="' + nextRev + '" checked style="accent-color:var(--primary);" />' +
+                '<strong class="mono">' + esc(s.sheetNumber) + '</strong>' +
+                '<span>' + esc(s.sheetTitle) + '</span>' +
+              '</span>' +
+              '<span class="tag tag-shared">Rev ' + nextRev + ' · +' + mCount + ' markups</span>' +
+            '</label>';
+          }).join("");
+      }
+
+      function renderTransmittalChecklists() {
+        var containerId = (document.getElementById("trnContainerId") || {}).value;
+        var mList = document.getElementById("trnModelsChecklist");
+        var sList = document.getElementById("trnSheetsChecklist");
+        var rList = document.getElementById("trnRecipientsChecklist");
+        var accountMap = buildLookup(state.data.CrmAccount);
+
+        if (mList) {
+          var models = (state.data.ReaBimModel || []).filter(function (m) {
+            return !containerId || m.containerId === containerId;
+          });
+          mList.innerHTML = models.map(function (m) {
+            var eligible = m.cdeState === "SHARED" || m.cdeState === "PUBLISHED";
+            var checked = eligible && m.cdeState === "SHARED" ? " checked" : "";
+            var badgeClass = m.cdeState === "PUBLISHED" ? "tag-published" : (m.cdeState === "SHARED" ? "tag-shared" : (m.cdeState === "HOLDING_AREA" ? "tag-quarantine" : "tag-wip"));
+            return '<label class="check-item' + (eligible ? "" : " locked") + '">' +
+              '<span class="check-item-left">' +
+                '<input type="checkbox" class="trn-model-chk" value="' + esc(getEntityId(m)) + '"' + (eligible ? checked : " disabled") + ' />' +
+                '<span>' +
+                  '<strong class="mono" style="display:block;font-size:12px;">' + esc(m.modelCode) + ' (v' + esc(m.revisionNumber || 1) + ')</strong>' +
+                  '<span class="hint">' + esc(m.discipline) + ' · ' + esc(m.fileName) + (eligible ? "" : " · Blocked by ISO 19650 gate") + '</span>' +
+                '</span>' +
+              '</span>' +
+              '<span class="tag ' + badgeClass + '">' + esc(m.cdeState) + ' · ' + esc(m.suitabilityCode || "S0") + '</span>' +
+            '</label>';
+          }).join("") || '<p class="hint">No models inside selected container.</p>';
+        }
+
+        if (sList) {
+          var sheets = (state.data.ReaDrawingSheet || []).filter(function (s) {
+            return (!containerId || s.containerId === containerId) && s.cdeState !== "WIP";
+          });
+          sList.innerHTML = sheets.map(function (s) {
+            var eligible = s.cdeState === "PUBLISHED" || s.cdeState === "SHARED";
+            var checked = eligible && s.cdeState === "PUBLISHED" ? " checked" : "";
+            var badgeClass = s.cdeState === "PUBLISHED" ? "tag-published" : (s.cdeState === "SHARED" ? "tag-shared" : "tag-archived");
+            return '<label class="check-item' + (eligible ? "" : " locked") + '">' +
+              '<span class="check-item-left">' +
+                '<input type="checkbox" class="trn-sheet-chk" value="' + esc(getEntityId(s)) + '"' + (eligible ? checked : " disabled") + ' />' +
+                '<span>' +
+                  '<strong class="mono" style="display:block;font-size:12px;">' + esc(s.sheetNumber) + ' (' + esc(s.revisionCode || ("R" + (s.revisionNumber || 1))) + ')</strong>' +
+                  '<span class="hint">' + esc(s.sheetTitle) + '</span>' +
+                '</span>' +
+              '</span>' +
+              '<span class="tag ' + badgeClass + '">' + esc(s.cdeState) + '</span>' +
+            '</label>';
+          }).join("") || '<p class="hint">No drawing sheets inside selected container.</p>';
+        }
+
+        if (rList) {
+          rList.innerHTML = (state.data.CrmContact || []).map(function (c, idx) {
+            var org = (accountMap[c.accountId] && accountMap[c.accountId].name) || c.company || "Consultant";
+            var preChecked = idx < 3 ? " checked" : "";
+            return '<label class="check-item">' +
+              '<span class="check-item-left">' +
+                '<input type="checkbox" class="trn-recipient-chk" value="' + esc(getEntityId(c)) + '" data-phone="' + esc(c.phoneE164 || c.phone || "") + '"' + preChecked + ' />' +
+                '<span>' +
+                  '<strong style="display:block;font-size:12.5px;">' + esc(c.fullName || c.name) + ' <span style="font-weight:500;color:var(--muted);">· ' + esc(c.title || "") + '</span></strong>' +
+                  '<span class="hint">' + esc(org) + ' · ' + esc(c.email || "") + '</span>' +
+                '</span>' +
+              '</span>' +
+              '<span class="tag tag-archived mono">' + esc(c.phoneE164 || c.phone || "No SMS") + '</span>' +
+            '</label>';
+          }).join("");
+        }
+
+        updateTransmittalSelectionCounts();
+      }
+
+      function updateTransmittalSelectionCounts() {
+        var mCount = document.querySelectorAll(".trn-model-chk:checked").length;
+        var sCount = document.querySelectorAll(".trn-sheet-chk:checked").length;
+        var rChecked = Array.from(document.querySelectorAll(".trn-recipient-chk:checked"));
+        var rCount = rChecked.length;
+
+        var mLbl = document.getElementById("trnModelCountLabel");
+        var sLbl = document.getElementById("trnSheetCountLabel");
+        var rLbl = document.getElementById("trnRecipientCountLabel");
+        if (mLbl) mLbl.textContent = String(mCount);
+        if (sLbl) sLbl.textContent = String(sCount);
+        if (rLbl) rLbl.textContent = String(rCount);
+
+        var trnPhone = document.getElementById("trnConsultantPhone");
+        if (trnPhone && rChecked.length > 0 && !trnPhone.value) {
+          var firstPhone = rChecked[0].getAttribute("data-phone");
+          if (firstPhone) {
+            try { trnPhone.value = firstPhone; } catch (_) {}
+          }
+        }
+        updateLiveValidationRail();
+      }
+
+      function updateUploadValidation() {
+        var containerId = (document.getElementById("uploadContainerId") || {}).value;
+        var container = getContainerById(containerId);
+        var fileInput = document.getElementById("uploadFileName");
+        var discSel = document.getElementById("uploadDiscipline");
+        var lvlInput = document.getElementById("uploadLevelCode");
+        var codeInput = document.getElementById("uploadModelCode");
+        var submitBtn = document.getElementById("btnSubmitUpload");
+
+        var rawName = fileInput ? fileInput.value.trim() : "";
+        var disc = discSel ? discSel.value : "STRUCT";
+        var lvl = lvlInput ? lvlInput.value.trim() : "03";
+        var res = validateFilenameAgainstContainer(rawName, container);
+
+        if (codeInput) {
+          codeInput.value = res.stem || (getProjectPrefix(container) + "-" + (DISCIPLINE_ORIGINATOR[disc] || { org: "STR" }).org + "-HOLD-001");
+        }
+
+        // Token grid
+        var grid = document.getElementById("isoTokenGrid");
+        if (grid) {
+          grid.innerHTML = res.tokens.map(function (t) {
+            var cls = rawName ? (t.ok ? "valid" : "invalid") : "";
+            return '<div class="iso-token-cell ' + cls + '">' +
+              '<span class="iso-token-label">' + esc(t.label) + '</span>' +
+              '<span class="iso-token-val mono">' + esc(t.val) + '</span>' +
+            '</div>';
+          }).join("");
+        }
+
+        // AI Naming Inspector
+        var aiBox = document.getElementById("aiNamingInspector");
+        if (aiBox) {
+          if (!rawName) {
+            aiBox.className = "ai-naming-box";
+            aiBox.innerHTML = '<div class="ai-naming-head"><strong style="font-size:12.5px;">Grounded AI Naming Inspector (BIM-024)</strong><span class="tag tag-archived">Awaiting Filename</span></div>' +
+              '<span class="hint">Enter or drop a deliverable filename above to validate against <code class="mono">' + esc(container ? container.code : "CDE") + '</code> ISO 19650 tokens in real time.</span>';
+          } else if (res.passes) {
+            aiBox.className = "ai-naming-box pass";
+            aiBox.innerHTML = '<div class="ai-naming-head">' +
+              '<strong style="font-size:12.5px;color:#065f46;">ISO 19650 Naming Check Passed &rarr; Target State: WIP</strong>' +
+              '<span class="tag tag-published">7 / 7 Tokens Compliant</span>' +
+            '</div>' +
+            '<span style="font-size:12px;color:#065f46;">Filename <code class="mono">' + esc(res.cleanName) + '</code> satisfies <code class="mono">' + esc(container ? container.code : "CDE") + '</code> regex and is cleared for derivative streaming.</span>';
+          } else {
+            var suggested = computeSuggestedIsoFilename(rawName, disc, lvl, container);
+            aiBox.className = "ai-naming-box quarantine";
+            aiBox.innerHTML = '<div class="ai-naming-head">' +
+              '<strong style="font-size:12.5px;color:#991b1b;">Non-Compliant &rarr; Will Quarantine in HOLDING_AREA</strong>' +
+              '<span class="tag tag-quarantine">' + res.validTokenCount + ' / 7 Tokens Valid</span>' +
+            '</div>' +
+            '<span style="font-size:12px;color:#7f1d1d;">Promotion to <code class="mono">SHARED</code> or <code class="mono">PUBLISHED</code> is blocked until renamed or waived via Home <code class="mono">WorkItem</code>.</span>' +
+            '<div class="ai-suggestion-row">' +
+              '<div><span class="hint" style="display:block;">Grounded AI Suggested Filename (BIM-024):</span><strong class="mono" style="font-size:13px;">' + esc(suggested) + '</strong></div>' +
+              '<button type="button" id="btnApplyAiRename" class="btn sm primary" data-suggested="' + esc(suggested) + '" style="color: #ffffff !important;">Apply AI Suggested Name</button>' +
+            '</div>' +
+            '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#7f1d1d;cursor:pointer;">' +
+              '<input type="checkbox" id="chkRequestNamingWaiver" style="accent-color:var(--crimson);" />' +
+              '<span>Also submit a Home <code class="mono">WorkItem</code> Naming Exception Waiver request if uploaded as-is</span>' +
+            '</label>';
+          }
+        }
+
+        if (submitBtn) {
+          if (state.remediatingModelId && res.passes) {
+            submitBtn.textContent = "Apply ISO Rename & Move to WIP";
+          } else if (rawName && !res.passes) {
+            submitBtn.textContent = "Ingest into HOLDING_AREA Quarantine";
+          } else {
+            submitBtn.textContent = "Ingest to WIP & Stream Derivative";
+          }
+        }
+
+        updateLiveValidationRail();
+        return res;
+      }
+
+      function updateLiveValidationRail() {
+        var isTransmittal = state.mode === "transmittal";
+        var containerSel = document.getElementById(isTransmittal ? "trnContainerId" : "uploadContainerId");
+        var container = getContainerById(containerSel ? containerSel.value : "");
+
+        var railEyebrow = document.getElementById("railEyebrow");
+        var railTag = document.getElementById("railVerdictTag");
+        var railTitle = document.getElementById("railVerdictTitle");
+        var railSub = document.getElementById("railVerdictSub");
+        var k1L = document.getElementById("kpiLabel1"), k1V = document.getElementById("kpiVal1");
+        var k2L = document.getElementById("kpiLabel2"), k2V = document.getElementById("kpiVal2");
+        var k3L = document.getElementById("kpiLabel3"), k3V = document.getElementById("kpiVal3");
+        var k4L = document.getElementById("kpiLabel4"), k4V = document.getElementById("kpiVal4");
+        var railCName = document.getElementById("railContainerName");
+        var railLod = document.getElementById("railLodBadge");
+        var railRegex = document.getElementById("railRegexPattern");
+        var gatesEl = document.getElementById("railPreflightGates");
+
+        if (railCName) railCName.textContent = container ? (container.code + " · " + container.name) : "No container selected";
+        if (railLod) railLod.textContent = container ? (container.lodStandard || "LOD_350") : "LOD_350";
+        if (railRegex) railRegex.textContent = container ? container.isoNamingPattern : "^PRJ14-...";
+
+        if (!isTransmittal) {
+          var fileVal = (document.getElementById("uploadFileName") || {}).value || "";
+          var res = validateFilenameAgainstContainer(fileVal, container);
+          var suit = (document.getElementById("uploadSuitability") || {}).value || "S0";
+          var splitEnabled = Boolean((document.getElementById("chkEnablePdfSplit") || {}).checked);
+          var splitCount = splitEnabled ? document.querySelectorAll(".pdf-split-chk:checked").length : 0;
+          var phoneEl = document.getElementById("uploadConsultantPhone");
+          var phoneVal = phoneEl && phoneEl.value ? String(phoneEl.value).trim() : "";
+
+          if (railEyebrow) railEyebrow.textContent = "ISO 19650 INGESTION GATE";
+          if (!fileVal.trim()) {
+            if (railTag) { railTag.className = "tag tag-wip"; railTag.textContent = "PENDING FILE"; }
+            if (railTitle) railTitle.textContent = "Awaiting Deliverable";
+            if (railSub) railSub.textContent = "Attach or type a filename to evaluate ISO 19650 compliance.";
+          } else if (res.passes) {
+            if (railTag) { railTag.className = "tag tag-published"; railTag.textContent = "PASS → WIP"; }
+            if (railTitle) railTitle.textContent = "Cleared for WIP Ingestion";
+            if (railSub) railSub.textContent = "All 7 ISO 19650-2 filename tokens match " + (container ? container.code : "container") + ".";
+          } else {
+            if (railTag) { railTag.className = "tag tag-quarantine"; railTag.textContent = "FAIL → HOLDING_AREA"; }
+            if (railTitle) railTitle.textContent = "Quarantine Warning";
+            if (railSub) railSub.textContent = "Non-compliant filename will land in HOLDING_AREA until renamed.";
+          }
+
+          if (k1L) k1L.textContent = "Container Rule";
+          if (k1V) k1V.textContent = !fileVal.trim() ? "—" : (res.passes ? "PASS → WIP" : "HOLDING_AREA");
+          if (k2L) k2L.textContent = "Target Suitability";
+          if (k2V) k2V.textContent = SUITABILITY_LABELS[suit] || suit;
+          if (k3L) k3L.textContent = "Deliverables";
+          if (k3V) k3V.textContent = "1 Model" + (splitCount > 0 ? " + " + splitCount + " Sheets" : "");
+          if (k4L) k4L.textContent = "ISO Tokens";
+          if (k4V) k4V.textContent = res.validTokenCount + " / 7";
+
+          if (gatesEl) {
+            gatesEl.innerHTML = [
+              { ok: Boolean(container), text: "Active CDE container selected (" + esc(container ? container.code : "None") + ")" },
+              { ok: res.passes, bad: Boolean(fileVal.trim() && !res.passes), text: res.passes ? "ISO 19650 regex validated" : "ISO 19650 regex mismatch (quarantine or apply AI fix)" },
+              { ok: Boolean(phoneVal), warn: !phoneVal, text: phoneVal ? "Consultant escalation phone set (" + esc(phoneVal) + ")" : "Optional consultant SMS phone not entered" }
+            ].map(function (g) {
+              var cls = g.ok ? "ok" : (g.bad ? "bad" : "warn");
+              var sym = g.ok ? "✓" : (g.bad ? "!" : "•");
+              return '<div class="gate-step"><span class="gate-dot ' + cls + '">' + sym + '</span><span>' + g.text + '</span></div>';
+            }).join("");
+          }
+        } else {
+          var mCount = document.querySelectorAll(".trn-model-chk:checked").length;
+          var sCount = document.querySelectorAll(".trn-sheet-chk:checked").length;
+          var rCount = document.querySelectorAll(".trn-recipient-chk:checked").length;
+          var trnSuit = (document.getElementById("trnSuitability") || {}).value || "S1";
+          var releaseMode = (document.querySelector("input[name='releaseMode']:checked") || {}).value || "ISSUE_IMMEDIATELY";
+          var totalDeliv = mCount + sCount;
+          var ready = totalDeliv > 0 && rCount > 0;
+
+          if (railEyebrow) railEyebrow.textContent = "NON-REPUDIATION TRANSMITTAL GATE";
+          if (ready) {
+            if (railTag) { railTag.className = releaseMode === "START_BALLOT" ? "tag tag-wip" : "tag tag-published"; railTag.textContent = releaseMode === "START_BALLOT" ? "IN_BALLOT" : "SEAL & ISSUE"; }
+            if (railTitle) railTitle.textContent = releaseMode === "START_BALLOT" ? "Ready for Ballot Routing" : "Ready for Immutable Issue";
+            if (railSub) railSub.textContent = releaseMode === "START_BALLOT" ? "Will create Home WorkItem review ballot." : "Will lock append-only on issuedAt timestamp.";
+          } else {
+            if (railTag) { railTag.className = "tag tag-warning"; railTag.textContent = "INCOMPLETE"; }
+            if (railTitle) railTitle.textContent = "Select Bundle & Recipients";
+            if (railSub) railSub.textContent = "Pick at least 1 SHARED/PUBLISHED deliverable and 1 recipient.";
+          }
+
+          if (k1L) k1L.textContent = "Release Gate";
+          if (k1V) k1V.textContent = releaseMode === "START_BALLOT" ? "IN_BALLOT" : "ISSUED (Lock)";
+          if (k2L) k2L.textContent = "Target Suitability";
+          if (k2V) k2V.textContent = SUITABILITY_LABELS[trnSuit] || trnSuit;
+          if (k3L) k3L.textContent = "Included Bundle";
+          if (k3V) k3V.textContent = mCount + " Mod · " + sCount + " Sht";
+          if (k4L) k4L.textContent = "Recipients";
+          if (k4V) k4V.textContent = rCount + " Contacts";
+
+          if (gatesEl) {
+            gatesEl.innerHTML = [
+              { ok: totalDeliv > 0, bad: totalDeliv === 0, text: totalDeliv > 0 ? totalDeliv + " SHARED/PUBLISHED deliverables bundled" : "Select >= 1 SHARED or PUBLISHED deliverable" },
+              { ok: rCount > 0, bad: rCount === 0, text: rCount > 0 ? rCount + " recipient contacts for ack receipts" : "Select >= 1 recipient contact" },
+              { ok: true, text: "Private WIP & HOLDING_AREA models excluded automatically" }
+            ].map(function (g) {
+              var cls = g.ok ? "ok" : (g.bad ? "bad" : "warn");
+              var sym = g.ok ? "✓" : (g.bad ? "!" : "•");
+              return '<div class="gate-step"><span class="gate-dot ' + cls + '">' + sym + '</span><span>' + g.text + '</span></div>';
+            }).join("");
+          }
+        }
+      }
+
+      function renderSessionActivity() {
+        var list = document.getElementById("sessionActivityList");
+        var countEl = document.getElementById("sessionDropCount");
+        if (countEl) countEl.textContent = String(state.sessionDrops.length);
+        if (!list) return;
+        if (state.sessionDrops.length === 0) {
+          list.innerHTML = '<p class="hint" style="margin:0;">Submissions created in this drawer session appear here with direct drill-down links.</p>';
+          return;
+        }
+        list.innerHTML = state.sessionDrops.map(function (d) {
+          var badgeCls = d.state === "HOLDING_AREA" ? "tag-quarantine" : (d.state === "ISSUED" ? "tag-published" : "tag-wip");
+          var targetRoute = d.kind === "transmittal" ? "design-transmittals" : "sheet-model-detail";
+          var href = d.kind === "transmittal" ? "#/design-transmittals" : ("#/sheet-model-detail/" + encodeURIComponent(d.id));
+          return '<div class="session-item">' +
+            '<div>' +
+              '<a href="' + href + '" class="primary-id-link mono" data-nav-route="' + targetRoute + '" data-nav-id="' + (d.kind === "transmittal" ? "" : esc(d.id)) + '">' + esc(d.code) + '</a>' +
+              '<div class="hint">' + esc(d.sub) + '</div>' +
+            '</div>' +
+            '<span class="tag ' + badgeCls + '">' + esc(d.state) + '</span>' +
+          '</div>';
+        }).join("");
+      }
+
+      function switchMode(newMode) {
+        state.mode = newMode === "transmittal" ? "transmittal" : "upload";
+        var isTrn = state.mode === "transmittal";
+        var tUp = document.getElementById("tabModeUpload");
+        var tTrn = document.getElementById("tabModeTransmittal");
+        var pUp = document.getElementById("panelUploadMode");
+        var pTrn = document.getElementById("panelTransmittalMode");
+        var cmdCode = document.getElementById("activeCommandCode");
+
+        if (tUp) { tUp.classList.toggle("active", !isTrn); tUp.setAttribute("aria-selected", String(!isTrn)); }
+        if (tTrn) { tTrn.classList.toggle("active", isTrn); tTrn.setAttribute("aria-selected", String(isTrn)); }
+        if (pUp) pUp.hidden = isTrn;
+        if (pTrn) pTrn.hidden = !isTrn;
+        if (cmdCode) cmdCode.textContent = isTrn ? "IssueDesignPackageTransmittal" : "IngestAndValidateCdeDeliverable";
+
+        renderQuarantineBanner();
+        updateLiveValidationRail();
+      }
+
+      function loadQuarantinedModelIntoComposer(modelId) {
+        var m = (state.data.ReaBimModel || []).find(function (item) {
+          return getEntityId(item) === modelId;
+        });
+        if (!m) return;
+        switchMode("upload");
+        state.remediatingModelId = getEntityId(m);
+        var upC = document.getElementById("uploadContainerId");
+        var upF = document.getElementById("uploadFileName");
+        var upD = document.getElementById("uploadDiscipline");
+        var upS = document.getElementById("uploadSuitability");
+        var upR = document.getElementById("uploadRevision");
+        var upA = document.getElementById("uploadAuthorRef");
+        var tag = document.getElementById("uploadSessionModeTag");
+        if (upC && m.containerId) upC.value = m.containerId;
+        if (upF) upF.value = m.fileName || "Struct_Level3.ifc";
+        if (upD && m.discipline) upD.value = m.discipline;
+        if (upS && m.suitabilityCode) upS.value = m.suitabilityCode;
+        if (upR && m.revisionNumber) upR.value = String(m.revisionNumber);
+        if (upA && m.uploadedByRef) { upA.value = m.uploadedByRef; syncAuthorPhone(); }
+        if (tag) { tag.className = "tag tag-quarantine"; tag.textContent = "Remediating Quarantine"; }
+        updateUploadValidation();
+        if (upF) upF.focus();
+      }
+
+      async function loadData() {
+        var snapshot = JSON.parse(JSON.stringify(PREVIEW_SNAPSHOT));
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var resList = await Promise.all([
+              window.rapiderApi.findSWR("ReaCdeContainer", { order: ["code ASC"] }),
+              window.rapiderApi.findSWR("ReaBimModel", { order: ["modelCode ASC"] }),
+              window.rapiderApi.findSWR("ReaDrawingSheet", { order: ["sheetNumber ASC"] }),
+              window.rapiderApi.findSWR("ReaDesignPackageTransmittal", { order: ["transmittalNumber DESC"] }),
+              window.rapiderApi.findSWR("CrmAccount", { order: ["name ASC"] }),
+              window.rapiderApi.findSWR("CrmContact", { order: ["fullName ASC"] }),
+              window.rapiderApi.findSWR("HrEmployee", { order: ["firstName ASC"] }),
+              window.rapiderApi.findSWR("MfgProductRevision", { order: ["productId ASC"] })
+            ]);
+            var keys = [
+              "ReaCdeContainer",
+              "ReaBimModel",
+              "ReaDrawingSheet",
+              "ReaDesignPackageTransmittal",
+              "CrmAccount",
+              "CrmContact",
+              "HrEmployee",
+              "MfgProductRevision"
+            ];
+            keys.forEach(function (k, idx) {
+              var rows = filterNonDeleted(resList[idx]);
+              state.data[k] = rows.length > 0 ? rows : snapshot[k];
+            });
+          } catch (_) {
+            state.data = snapshot;
+          }
+        } else {
+          state.data = snapshot;
+        }
+
+        populateDropdowns();
+        renderTransmittalChecklists();
+
+        var ctx = resolveRouteContext();
+        if (ctx.containerCode) {
+          var matchedC = (state.data.ReaCdeContainer || []).find(function (c) {
+            return String(c.code || "").toLowerCase() === ctx.containerCode.toLowerCase();
+          });
+          if (matchedC) {
+            var upC = document.getElementById("uploadContainerId");
+            var trnC = document.getElementById("trnContainerId");
+            if (upC) upC.value = getEntityId(matchedC);
+            if (trnC) trnC.value = getEntityId(matchedC);
+          }
+        }
+        if (ctx.mode === "transmittal") {
+          switchMode("transmittal");
+        } else if (ctx.entityId) {
+          var matchModel = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === ctx.entityId; });
+          if (matchModel) {
+            loadQuarantinedModelIntoComposer(ctx.entityId);
+          }
+        } else {
+          var fnEl = document.getElementById("uploadFileName");
+          if (fnEl && !fnEl.value.trim()) {
+            fnEl.value = "PRJ14-STR-ZZ-03-M3-S-0002.ifc";
+          }
+        }
+
+        updateUploadValidation();
+        renderPdfSplitPreview();
+        renderQuarantineBanner();
+        renderSessionActivity();
+      }
+
+      async function handleUploadSubmit(ev) {
+        ev.preventDefault();
+        var form = ev.currentTarget;
+        var fileInput = document.getElementById("uploadFileName");
+        var containerSel = document.getElementById("uploadContainerId");
+
+        if (!form.checkValidity()) {
+          var firstBad = form.querySelector(":invalid");
+          if (firstBad) {
+            firstBad.classList.add("user-invalid-fallback");
+            firstBad.setAttribute("aria-invalid", "true");
+            firstBad.focus();
+          }
+          showToast("Please complete required container and filename fields.", "warning");
+          return;
+        }
+
+        var containerId = containerSel ? containerSel.value : "";
+        var container = getContainerById(containerId);
+        var fileName = fileInput ? fileInput.value.trim() : "";
+        var validation = validateFilenameAgainstContainer(fileName, container);
+        var disc = (document.getElementById("uploadDiscipline") || {}).value || "STRUCT";
+        var format = (document.querySelector("input[name='format']:checked") || {}).value || "IFC_4_3";
+        var suit = (document.getElementById("uploadSuitability") || {}).value || "S0";
+        var revNum = Math.max(1, parseInt((document.getElementById("uploadRevision") || {}).value, 10) || 1);
+        var authorRef = (document.getElementById("uploadAuthorRef") || {}).value || "";
+        var prefabRef = (document.getElementById("uploadPrefabRef") || {}).value || "";
+        var phoneEl = document.getElementById("uploadConsultantPhone");
+        var consultantPhone = phoneEl && phoneEl.value ? String(phoneEl.value).trim() : "";
+        var waiverChecked = Boolean((document.getElementById("chkRequestNamingWaiver") || {}).checked);
+        var pdfSplitChecked = Boolean((document.getElementById("chkEnablePdfSplit") || {}).checked);
+
+        var uploadNotes = ((document.getElementById("uploadNotes") || {}).value || "").trim();
+        var targetState = validation.passes ? "WIP" : "HOLDING_AREA";
+        var modelCode = validation.passes
+          ? validation.stem
+          : (getProjectPrefix(container) + "-" + (DISCIPLINE_ORIGINATOR[disc] || { org: "STR" }).org + "-HOLD-" + String((state.data.ReaBimModel || []).length + 1).padStart(3, "0"));
+
+        var sourceDriveFileRef = "drive://cde/" + getProjectPrefix(container).toLowerCase() + "/" + targetState.toLowerCase() + "/" + fileName;
+        var webStreamFileRef = targetState === "WIP" ? ("drive://cde/" + getProjectPrefix(container).toLowerCase() + "/stream/" + validation.stem + ".glb") : "";
+        var diffSummary = {
+          added: 24,
+          modified: 11,
+          removed: 2,
+          containerId: containerId,
+          uploadedByRef: authorRef || null,
+          prefabRevisionRef: prefabRef || null,
+          sourceDriveFileRef: sourceDriveFileRef,
+          webStreamFileRef: webStreamFileRef,
+          notes: uploadNotes || null,
+          consultantEscalationPhone: consultantPhone || null,
+          waiverWorkItemRequested: !validation.passes && waiverChecked,
+          suggestedFileName: validation.passes ? null : computeSuggestedIsoFilename(fileName, disc, (document.getElementById("uploadLevelCode") || {}).value, container)
+        };
+
+        var apiPayload = {
+          modelCode: modelCode,
+          fileName: fileName,
+          discipline: disc,
+          format: format,
+          revisionNumber: revNum,
+          cdeState: targetState,
+          suitabilityCode: targetState === "HOLDING_AREA" ? "S0" : suit,
+          elementCount: 14280,
+          diffSummary: diffSummary,
+          version: revNum,
+          status: targetState
+        };
+
+        var btn = document.getElementById("btnSubmitUpload");
+        var origHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = "Saving...";
+        }
+
+        try {
+          var savedRecord = Object.assign(
+            {
+              id: state.remediatingModelId || ("prv-mdl-" + Date.now()),
+              containerId: containerId,
+              uploadedByRef: authorRef || null,
+              prefabRevisionRef: prefabRef || null,
+              sourceDriveFileRef: sourceDriveFileRef,
+              webStreamFileRef: webStreamFileRef
+            },
+            apiPayload
+          );
+          if (window.rapiderApi) {
+            if (state.remediatingModelId && typeof window.rapiderApi.updateById === "function") {
+              var updated = await window.rapiderApi.updateById("ReaBimModel", state.remediatingModelId, apiPayload);
+              if (updated && getEntityId(updated)) savedRecord = Object.assign({ containerId: containerId }, updated);
+              clearSwrEntityCache("ReaBimModel");
+              if (typeof window.rapiderApi.broadcast === "function") {
+                window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaBimModel", id: getEntityId(savedRecord), record: savedRecord });
+              }
+            } else if (typeof window.rapiderApi.create === "function") {
+              var created = await window.rapiderApi.create("ReaBimModel", apiPayload);
+              if (created && getEntityId(created)) savedRecord = Object.assign({ containerId: containerId }, created);
+              clearSwrEntityCache("ReaBimModel");
+              if (typeof window.rapiderApi.broadcast === "function") {
+                window.rapiderApi.broadcast("RECORD_CREATED", { entity: "ReaBimModel", id: getEntityId(savedRecord), record: savedRecord });
+              }
+            }
+          }
+
+          if (pdfSplitChecked && validation.passes) {
+            var checkedSheets = Array.from(document.querySelectorAll(".pdf-split-chk:checked"));
+            var todayIso = new Date().toISOString().slice(0, 10);
+            var lvlCode = "L" + ((document.getElementById("uploadLevelCode") || {}).value || "03");
+            for (var i = 0; i < checkedSheets.length; i++) {
+              var cb = checkedSheets[i];
+              var sNum = cb.getAttribute("data-sheet-num") || ("A-10" + (i + 1));
+              var sTitle = cb.getAttribute("data-sheet-title") || "Extracted Title-Block Sheet";
+              var nextRev = parseInt(cb.getAttribute("data-next-rev") || "1", 10) || 1;
+              var priorSheet = (state.data.ReaDrawingSheet || []).find(function (sh) {
+                return sh && sh.sheetNumber === sNum && sh.cdeState !== "SUPERSEDED";
+              });
+              var carriedMarkups = priorSheet && Array.isArray(priorSheet.markups) ? priorSheet.markups.slice() : [];
+              var sheetApiPayload = {
+                sheetNumber: sNum,
+                sheetTitle: sTitle,
+                discipline: disc,
+                levelCode: lvlCode,
+                revisionCode: "S" + nextRev,
+                revisionNumber: nextRev,
+                issueDate: todayIso,
+                cdeState: "WIP",
+                anchorCalibration2d3d: priorSheet && priorSheet.anchorCalibration2d3d
+                  ? priorSheet.anchorCalibration2d3d
+                  : { calibrated: false, elevationMeters: 12.6, originX: 0, originY: 0, scaleFactor: 1, rotationDeg: 0 },
+                markups: carriedMarkups,
+                version: nextRev,
+                status: "WIP"
+              };
+              var savedSheet = Object.assign(
+                {
+                  id: "prv-sht-" + Date.now() + "-" + i,
+                  containerId: containerId,
+                  sourceModelId: getEntityId(savedRecord)
+                },
+                sheetApiPayload
+              );
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                var createdSheet = await window.rapiderApi.create("ReaDrawingSheet", sheetApiPayload);
+                if (createdSheet && getEntityId(createdSheet)) {
+                  savedSheet = Object.assign({ containerId: containerId, sourceModelId: getEntityId(savedRecord) }, createdSheet);
+                }
+              }
+              state.data.ReaDrawingSheet.unshift(savedSheet);
+              state.sessionDrops.unshift({
+                kind: "sheet",
+                id: getEntityId(savedSheet),
+                code: savedSheet.sheetNumber + " (" + savedSheet.revisionCode + ")",
+                sub: savedSheet.sheetTitle + " · +" + carriedMarkups.length + " carried markups",
+                state: savedSheet.cdeState
+              });
+            }
+            if (window.rapiderApi) {
+              clearSwrEntityCache("ReaDrawingSheet");
+            }
+          }
+
+          var existingIdx = (state.data.ReaBimModel || []).findIndex(function (m) {
+            return getEntityId(m) === getEntityId(savedRecord);
+          });
+          if (existingIdx >= 0) {
+            state.data.ReaBimModel[existingIdx] = savedRecord;
+          } else {
+            state.data.ReaBimModel.unshift(savedRecord);
+          }
+
+          state.sessionDrops.unshift({
+            kind: "model",
+            id: getEntityId(savedRecord),
+            code: savedRecord.modelCode,
+            sub: savedRecord.fileName + " · " + savedRecord.discipline,
+            state: savedRecord.cdeState
+          });
+          state.remediatingModelId = null;
+
+          renderSessionActivity();
+          renderTransmittalChecklists();
+          renderQuarantineBanner();
+
+          showToast(
+            targetState === "HOLDING_AREA"
+              ? "Quarantined " + fileName + " in HOLDING_AREA (non-compliant ISO 19650 naming)."
+              : "Ingested " + savedRecord.modelCode + " into " + targetState + " (" + suit + ").",
+            targetState === "HOLDING_AREA" ? "warning" : "success"
+          );
+          closeDrawerHost(false);
+        } catch (err) {
+          showToast("Upload failed: " + (err && err.message ? err.message : "Error"), "error");
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+          }
+        }
+      }
+
+      async function handleTransmittalSubmit(ev) {
+        ev.preventDefault();
+        var form = ev.currentTarget;
+        if (!form.checkValidity()) {
+          var firstBad = form.querySelector(":invalid");
+          if (firstBad) {
+            firstBad.classList.add("user-invalid-fallback");
+            firstBad.setAttribute("aria-invalid", "true");
+            firstBad.focus();
+          }
+          showToast("Enter a transmittal number and package title.", "warning");
+          return;
+        }
+
+        var modelIds = Array.from(document.querySelectorAll(".trn-model-chk:checked")).map(function (c) { return c.value; });
+        var sheetIds = Array.from(document.querySelectorAll(".trn-sheet-chk:checked")).map(function (c) { return c.value; });
+        var recipientBoxes = Array.from(document.querySelectorAll(".trn-recipient-chk:checked"));
+        var delivErr = document.getElementById("trnDeliverablesError");
+        var recErr = document.getElementById("trnRecipientsError");
+
+        if (delivErr) delivErr.classList.toggle("force-show", modelIds.length + sheetIds.length === 0);
+        if (recErr) recErr.classList.toggle("force-show", recipientBoxes.length === 0);
+
+        if (modelIds.length + sheetIds.length === 0) {
+          showToast("Select at least one SHARED or PUBLISHED model or sheet.", "warning");
+          return;
+        }
+        if (recipientBoxes.length === 0) {
+          showToast("Select at least one recipient contact.", "warning");
+          return;
+        }
+
+        var containerId = (document.getElementById("trnContainerId") || {}).value;
+        var trnNumber = (document.getElementById("trnNumberInput") || {}).value.trim();
+        var pkgTitle = (document.getElementById("trnPackageTitle") || {}).value.trim();
+        var purpose = (document.querySelector("input[name='purpose']:checked") || {}).value || "FOR_COORDINATION";
+        var suitability = (document.getElementById("trnSuitability") || {}).value || "S1";
+        var senderAccountRef = (document.getElementById("trnSenderAccountRef") || {}).value;
+        var releaseMode = (document.querySelector("input[name='releaseMode']:checked") || {}).value || "ISSUE_IMMEDIATELY";
+        var isBallot = releaseMode === "START_BALLOT";
+        var phoneEl = document.getElementById("trnConsultantPhone");
+        var smsPhone = phoneEl && phoneEl.value ? String(phoneEl.value).trim() : "";
+
+        var contactMap = buildLookup(state.data.CrmContact);
+        var accountMap = buildLookup(state.data.CrmAccount);
+        var recipientContactRefs = recipientBoxes.map(function (b) { return b.value; });
+        var recipientAcks = recipientContactRefs.map(function (cid) {
+          var c = contactMap[cid] || {};
+          var org = (accountMap[c.accountId] && accountMap[c.accountId].name) || c.company || "Consultant";
+          return {
+            contactId: cid,
+            name: c.fullName || c.name || "Recipient",
+            org: org,
+            status: isBallot ? "BALLOT_OPEN" : "PENDING_DOWNLOAD",
+            ackedAt: null
+          };
+        });
+
+        var wiSuffix = trnNumber.replace(/[^0-9]/g, "").slice(-3) || "044";
+        var reviewWorkItemId = "WI-CDE-2026-" + wiSuffix;
+        var apiTrnPayload = {
+          transmittalNumber: trnNumber,
+          packageTitle: pkgTitle,
+          purpose: purpose,
+          suitabilityCode: suitability,
+          modelIds: modelIds,
+          sheetIds: sheetIds,
+          recipientAcks: recipientAcks,
+          issuedAt: isBallot ? null : new Date().toISOString(),
+          version: 1,
+          status: isBallot ? "IN_BALLOT" : "ISSUED"
+        };
+
+        var btn = document.getElementById("btnSubmitTransmittal");
+        var origHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = "Saving...";
+        }
+
+        try {
+          var savedTrn = Object.assign(
+            {
+              id: "prv-trn-" + Date.now(),
+              containerId: containerId,
+              senderAccountRef: senderAccountRef,
+              recipientContactRefs: recipientContactRefs,
+              reviewWorkItemId: reviewWorkItemId,
+              escalationPhone: smsPhone || null
+            },
+            apiTrnPayload
+          );
+          if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+            var created = await window.rapiderApi.create("ReaDesignPackageTransmittal", apiTrnPayload);
+            if (created && getEntityId(created)) {
+              savedTrn = Object.assign(
+                {
+                  containerId: containerId,
+                  senderAccountRef: senderAccountRef,
+                  recipientContactRefs: recipientContactRefs,
+                  reviewWorkItemId: reviewWorkItemId,
+                  escalationPhone: smsPhone || null
+                },
+                created
+              );
+            }
+            clearSwrEntityCache("ReaDesignPackageTransmittal");
+            if (typeof window.rapiderApi.broadcast === "function") {
+              window.rapiderApi.broadcast("RECORD_CREATED", { entity: "ReaDesignPackageTransmittal", id: getEntityId(savedTrn), record: savedTrn });
+            }
+          }
+
+          state.data.ReaDesignPackageTransmittal.unshift(savedTrn);
+          state.sessionDrops.unshift({
+            kind: "transmittal",
+            id: getEntityId(savedTrn),
+            code: savedTrn.transmittalNumber,
+            sub: savedTrn.packageTitle + " (" + modelIds.length + " models, " + sheetIds.length + " sheets)",
+            state: savedTrn.status
+          });
+          renderSessionActivity();
+          showToast(
+            isBallot
+              ? "Started Home WorkItem review ballot " + savedTrn.reviewWorkItemId + " for " + savedTrn.transmittalNumber + "."
+              : "Issued immutable design transmittal " + savedTrn.transmittalNumber + " (" + suitability + ").",
+            "success"
+          );
+          closeDrawerHost(false);
+        } catch (err) {
+          showToast("Transmittal failed: " + (err && err.message ? err.message : "Error"), "error");
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+          }
+        }
+      }
+
+      function initFormAriaAndDialogPolyfills() {
+        // Polite single live region announcer for blurred/changed invalid inputs
+        var announcer = document.createElement("div");
+        announcer.setAttribute("aria-live", "polite");
+        announcer.className = "visually-hidden";
+        document.body.appendChild(announcer);
+        var announceTimer = null;
+
+        function linkError(el, shown) {
+          var errId = el.dataset ? el.dataset.error : "";
+          if (!errId) return;
+          var ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (id) { return id && id !== errId; });
+          if (shown) ids.push(errId);
+          if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+          else el.removeAttribute("aria-describedby");
+        }
+
+        function syncAria(el, announce) {
+          if (!el || !el.matches || !el.matches("input, select, textarea")) return;
+          var invalid = el.matches(":user-invalid") || el.classList.contains("user-invalid-fallback");
+          if (invalid) {
+            el.setAttribute("aria-invalid", "true");
+            linkError(el, true);
+            if (announce && el.dataset && el.dataset.error) {
+              var errEl = document.getElementById(el.dataset.error);
+              if (errEl) {
+                clearTimeout(announceTimer);
+                announcer.textContent = "";
+                announceTimer = setTimeout(function () {
+                  announcer.textContent = errEl.textContent.trim();
+                }, 400);
+              }
+            }
+          } else {
+            el.setAttribute("aria-invalid", "false");
+            linkError(el, false);
+          }
+        }
+
+        document.querySelectorAll("input, select, textarea").forEach(function (el) {
+          syncAria(el, false);
+        });
+        document.addEventListener("blur", function (e) { syncAria(e.target, true); }, true);
+        document.addEventListener("input", function (e) {
+          if (e.target && e.target.classList) {
+            e.target.classList.remove("user-invalid-fallback");
+            if (e.target.hasAttribute("aria-invalid")) syncAria(e.target, false);
+          }
+        });
+        document.addEventListener("change", function (e) { syncAria(e.target, true); }, true);
+        document.addEventListener("invalid", function (e) {
+          if (e.target && e.target.classList) e.target.classList.add("user-invalid-fallback");
+          syncAria(e.target, false);
+        }, true);
+
+        // Safari closedby="any" fallback
+        if (!("closedBy" in HTMLDialogElement.prototype)) {
+          var isOutside = function (e, dlg) {
+            var r = dlg.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          };
+          document.querySelectorAll('dialog[closedby="any"]').forEach(function (dlg) {
+            var downOut = false;
+            dlg.addEventListener("pointerdown", function (e) { downOut = isOutside(e, dlg); });
+            dlg.addEventListener("pointerup", function (e) { if (downOut && isOutside(e, dlg)) dlg.close(); });
+          });
+        }
+      }
+
+      function buildGroundedAiReply(promptText) {
+        var cId = (document.getElementById("uploadContainerId") || {}).value;
+        var container = getContainerById(cId) || (state.data.ReaCdeContainer || [])[0];
+        var fn = ((document.getElementById("uploadFileName") || {}).value || "Struct_Level3.ifc").trim();
+        var disc = (document.getElementById("uploadDiscipline") || {}).value || "STRUCT";
+        var lvl = (document.getElementById("uploadLevelCode") || {}).value || "03";
+        var check = validateFilenameAgainstContainer(fn, container);
+        var suggested = computeSuggestedIsoFilename(fn, disc, lvl, container);
+        var sharedModels = (state.data.ReaBimModel || []).filter(function (m) { return m.cdeState === "SHARED" || m.cdeState === "PUBLISHED"; });
+
+        var lines = [
+          "Grounded ISO 19650 CDE Context (" + (container ? container.code : "CDE-PRJ14-MMT") + " · " + (container ? container.lodStandard : "LOD_350") + "):",
+          "• Active filename \"" + fn + "\": " + (check.passes ? "COMPLIANT (7/7 tokens -> WIP)" : "NON-COMPLIANT (" + check.validTokenCount + "/7 tokens -> HOLDING_AREA Quarantine)"),
+          (!check.passes ? "• Recommended ISO 19650 Rename (BIM-024): " + suggested : "• Container regex verified: " + (container ? container.isoNamingPattern : "")),
+          "• Transmittal Gate: " + sharedModels.length + " SHARED/PUBLISHED models are eligible for cross-discipline transmittals; WIP and HOLDING_AREA models remain isolated.",
+          "• Prompt analyzed: \"" + promptText + "\""
+        ];
+        return lines.join("\n");
+      }
+
+      function openAskRapider(customPrompt) {
+        var dlg = document.getElementById("askRapiderDialog");
+        var resp = document.getElementById("askRapiderResponse");
+        var inp = document.getElementById("askRapiderInput");
+        var q = customPrompt || "Validate Struct_Level3.ifc against CDE-PRJ14-MMT's ISO 19650 naming rule and prepare a FOR_COORDINATION (S1) transmittal.";
+        if (resp) resp.textContent = buildGroundedAiReply(q);
+        if (inp && customPrompt) inp.value = customPrompt;
+        if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+          try {
+            window.rapiderApi.broadcast("RAPIDER_AI_ASSISTANT_QUERY", {
+              appSlug: "building-information-modeling-bim-collaboration",
+              route: "upload-transmittal-drawer",
+              prompt: q
+            });
+          } catch (_) {}
+        }
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) {
+          dlg.showModal();
+        }
+      }
+
+      function bindEvents() {
+        // Mode switcher
+        document.querySelectorAll(".mode-tab").forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            switchMode(tab.getAttribute("data-mode"));
+          });
+        });
+
+        // Upload live validation listeners
+        ["uploadContainerId", "uploadFileName", "uploadDiscipline", "uploadLevelCode", "uploadSuitability"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.addEventListener("input", function () {
+              updateUploadValidation();
+              if (id === "uploadDiscipline" || id === "uploadLevelCode" || id === "uploadContainerId") renderPdfSplitPreview();
+            });
+            el.addEventListener("change", function () {
+              updateUploadValidation();
+              if (id === "uploadDiscipline" || id === "uploadLevelCode" || id === "uploadContainerId") renderPdfSplitPreview();
+            });
+          }
+        });
+
+        var authorSel = document.getElementById("uploadAuthorRef");
+        if (authorSel) authorSel.addEventListener("change", syncAuthorPhone);
+
+        var pdfChk = document.getElementById("chkEnablePdfSplit");
+        if (pdfChk) {
+          pdfChk.addEventListener("change", function () {
+            renderPdfSplitPreview();
+            updateLiveValidationRail();
+          });
+        }
+
+        // Dropzone & native file picker
+        var dz = document.getElementById("fileDropZone");
+        var nfi = document.getElementById("nativeFileInput");
+        var browseBtn = document.getElementById("btnBrowseFile");
+        function openFileChooser() {
+          if (nfi) nfi.click();
+        }
+        if (browseBtn) {
+          browseBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            openFileChooser();
+          });
+        }
+        if (dz) {
+          dz.addEventListener("click", openFileChooser);
+          dz.addEventListener("keydown", function (ev) {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              openFileChooser();
+            }
+          });
+          dz.addEventListener("dragover", function (ev) {
+            ev.preventDefault();
+            dz.classList.add("drag-over");
+          });
+          dz.addEventListener("dragleave", function () {
+            dz.classList.remove("drag-over");
+          });
+          dz.addEventListener("drop", function (ev) {
+            ev.preventDefault();
+            dz.classList.remove("drag-over");
+            var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+            if (f) applyPickedFile(f.name, (f.size / (1024 * 1024)).toFixed(1) + " MB");
+          });
+        }
+        if (nfi) {
+          nfi.addEventListener("change", function () {
+            var f = nfi.files && nfi.files[0];
+            if (f) applyPickedFile(f.name, (f.size / (1024 * 1024)).toFixed(1) + " MB");
+          });
+        }
+
+        function applyPickedFile(name, sizeLabel) {
+          var fnEl = document.getElementById("uploadFileName");
+          var lbl = document.getElementById("dropzoneFileLabel");
+          var meta = document.getElementById("dropzoneFileMeta");
+          if (fnEl) fnEl.value = name;
+          if (lbl) lbl.textContent = name;
+          if (meta) meta.textContent = "Staged for encrypted Rapider Drive ingestion (" + sizeLabel + ")";
+          if (/\.pdf$/i.test(name)) {
+            var chk = document.getElementById("chkEnablePdfSplit");
+            if (chk) { chk.checked = true; renderPdfSplitPreview(); }
+          }
+          updateUploadValidation();
+        }
+
+        // Transmittal container / purpose / release listeners
+        var trnC = document.getElementById("trnContainerId");
+        if (trnC) trnC.addEventListener("change", renderTransmittalChecklists);
+
+        var trnSuit = document.getElementById("trnSuitability");
+        if (trnSuit) trnSuit.addEventListener("change", updateLiveValidationRail);
+
+        document.querySelectorAll("input[name='purpose']").forEach(function (r) {
+          r.addEventListener("change", function () {
+            var recSuit = PURPOSE_DEFAULT_SUITABILITY[r.value] || "S1";
+            if (trnSuit) trnSuit.value = recSuit;
+            updateLiveValidationRail();
+          });
+        });
+
+        document.querySelectorAll("input[name='releaseMode']").forEach(function (r) {
+          r.addEventListener("change", function () {
+            var btn = document.getElementById("btnSubmitTransmittal");
+            if (btn) {
+              btn.textContent = r.value === "START_BALLOT"
+                ? "Route Review Ballot (Home WorkItem)"
+                : "Seal & Issue Immutable Transmittal";
+            }
+            updateLiveValidationRail();
+          });
+        });
+
+        // Form submissions
+        var upForm = document.getElementById("uploadModelForm");
+        if (upForm) upForm.addEventListener("submit", handleUploadSubmit);
+
+        var trnForm = document.getElementById("transmittalForm");
+        if (trnForm) trnForm.addEventListener("submit", handleTransmittalSubmit);
+
+        // Ask Rapider form
+        var aiForm = document.getElementById("askRapiderForm");
+        if (aiForm) {
+          aiForm.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            var inp = document.getElementById("askRapiderInput");
+            var q = inp ? inp.value.trim() : "";
+            if (!q) {
+              showToast("Enter a question for the ISO 19650 naming & transmittal assistant.", "warning");
+              return;
+            }
+            openAskRapider(q);
+          });
+        }
+
+        // Delegated click handlers
+        document.addEventListener("click", function (ev) {
+          var presetBtn = ev.target.closest("[data-preset-file]");
+          if (presetBtn) {
+            var pf = presetBtn.getAttribute("data-preset-file");
+            var pd = presetBtn.getAttribute("data-preset-disc");
+            var discEl = document.getElementById("uploadDiscipline");
+            if (discEl && pd) discEl.value = pd;
+            applyPickedFile(pf, "14.2 MB");
+            return;
+          }
+
+          var applyAiBtn = ev.target.closest("#btnApplyAiRename");
+          if (applyAiBtn) {
+            var sug = applyAiBtn.getAttribute("data-suggested");
+            var fnEl = document.getElementById("uploadFileName");
+            if (fnEl && sug) {
+              fnEl.value = sug;
+              updateUploadValidation();
+              showToast("Applied Grounded AI ISO 19650 filename: " + sug, "success");
+            }
+            return;
+          }
+
+          var loadQBtn = ev.target.closest("[data-action='load-quarantined']");
+          if (loadQBtn) {
+            loadQuarantinedModelIntoComposer(loadQBtn.getAttribute("data-model-id"));
+            return;
+          }
+
+          if (ev.target.closest("[data-action='close-drawer']") || ev.target.closest("[data-action='cancel-drawer']")) {
+            closeDrawerHost(true);
+            return;
+          }
+
+          if (ev.target.closest("#btnAskRapider") || ev.target.closest("[data-action='ai']")) {
+            openAskRapider();
+            return;
+          }
+
+          var promptBtn = ev.target.closest("[data-ai-prompt]");
+          if (promptBtn) {
+            openAskRapider(promptBtn.getAttribute("data-ai-prompt"));
+            return;
+          }
+
+          var dismissBtn = ev.target.closest("[data-dismiss]");
+          if (dismissBtn) {
+            var dlg = document.getElementById(dismissBtn.getAttribute("data-dismiss"));
+            if (dlg && dlg.open) dlg.close();
+            return;
+          }
+
+          var navLink = ev.target.closest("[data-nav-route]");
+          if (navLink) {
+            ev.preventDefault();
+            var r = navLink.getAttribute("data-nav-route");
+            var nid = navLink.getAttribute("data-nav-id");
+            navigateRoute(nid ? [r, nid] : [r]);
+            return;
+          }
+
+          var routeLink = ev.target.closest("[data-route]");
+          if (routeLink) {
+            ev.preventDefault();
+            navigateRoute([routeLink.getAttribute("data-route")]);
+          }
+        });
+
+        document.addEventListener("change", function (ev) {
+          if (ev.target.matches(".trn-model-chk, .trn-sheet-chk, .trn-recipient-chk")) {
+            var delivErr = document.getElementById("trnDeliverablesError");
+            var recErr = document.getElementById("trnRecipientsError");
+            if (delivErr) delivErr.classList.remove("force-show");
+            if (recErr) recErr.classList.remove("force-show");
+            updateTransmittalSelectionCounts();
+          }
+          if (ev.target.matches(".pdf-split-chk")) {
+            updateLiveValidationRail();
+          }
+        });
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        ensurePhoneInputFallback();
+        initFormAriaAndDialogPolyfills();
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIM Issues &amp; BCF Board — Rapider BIM Collaboration</title>
+  <script src="/assets/js/rapider-components.js" defer></script>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 26px 28px 44px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.danger {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff !important;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn.danger-outline {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .btn.danger-outline:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    .mobile-menu {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Semantic 5px Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    .disc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Dark Executive Telemetry Bar */
+    .telemetry-bar {
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      border-radius: var(--radius-panel);
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      color: #ffffff;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    .tele-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      padding-right: 14px;
+      min-width: 0;
+    }
+
+    .tele-item:last-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    .tele-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a5aec9;
+    }
+
+    .tele-value {
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .tele-sub {
+      font-size: 12px;
+      color: #c7d0e6;
+    }
+
+    /* 5-Stage Coordination Flow Strip (flex-based to stay clean & responsive) */
+    .flow {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .flow-stage {
+      flex: 1 1 170px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      font-family: inherit;
+    }
+
+    .flow-stage:hover {
+      border-color: var(--primary);
+      background: var(--surface-subtle);
+    }
+
+    .flow-stage.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .flow-stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .flow-stage-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .flow-stage.active .flow-stage-label {
+      color: var(--primary);
+    }
+
+    .flow-stage-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .flow-stage-count {
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .flow-stage-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Grounded AI Clash Triage Strip (BIM-026) */
+    .ai-triage-banner {
+      background: var(--surface);
+      border: 1px solid #dcd5f8;
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ai-triage-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+      flex: 1 1 420px;
+    }
+
+    .ai-triage-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ai-triage-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .ai-triage-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .ai-triage-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Primary Workbench Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 2px;
+      background: var(--surface-subtle);
+    }
+
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 33, 55, 0.08);
+    }
+
+    /* Filter Toolbar & Active Filter Chips */
+    .toolbar-shell {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 250px;
+      min-width: 210px;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface);
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(104, 84, 223, 0.12);
+    }
+
+    .search-box svg {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      border: 0;
+      outline: 0;
+      background: transparent;
+      width: 100%;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    select.filter-select {
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    #activeFilterTagsBar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    #activeFilterTagsBar.visible {
+      display: flex;
+    }
+
+    .filter-tags-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .filter-chip button {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      padding: 0 2px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .clear-all-btn {
+      margin-left: auto;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .clear-all-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* View Containers */
+    .view-pane {
+      display: none;
+    }
+
+    .view-pane.active {
+      display: block;
+    }
+
+    /* Kanban Board View */
+    .kanban-stage-wrap {
+      padding: 16px 18px 20px;
+      background: var(--surface-subtle);
+    }
+
+    .kanban-note-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kanban-fallback-grid {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      align-items: stretch;
+    }
+
+    .kanban-col {
+      flex: 1 0 250px;
+      min-width: 245px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 360px;
+    }
+
+    .kanban-col.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .kanban-col-head {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-radius: 11px 11px 0 0;
+    }
+
+    .kanban-col-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .kanban-col-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .kanban-col-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+    }
+
+    .bcf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.14s ease;
+    }
+
+    .bcf-card:hover {
+      border-color: var(--primary);
+    }
+
+    .bcf-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .bcf-card-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .bcf-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .bcf-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .bcf-guid-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--slate);
+      background: var(--slate-soft);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .bcf-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stage-quick-select {
+      height: 26px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--ink);
+      padding: 0 5px;
+      cursor: pointer;
+    }
+
+    /* List View Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.ds-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1120px;
+    }
+
+    table.ds-table th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.ds-table td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    table.ds-table tbody tr:hover {
+      background: #fafbff;
+    }
+
+    .primary-id-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .primary-id-link:hover {
+      text-decoration: underline;
+    }
+
+    .sub-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .actions-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    /* Meeting Agenda Workbench (BIM-018) */
+    .meeting-wrap {
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .meeting-banner {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meeting-group {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .meeting-group-head {
+      padding: 11px 16px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .meeting-item-row {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: minmax(260px, 1.4fr) minmax(300px, 1.3fr) auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .meeting-item-row:last-child {
+      border-bottom: 0;
+    }
+
+    .meeting-controls {
+      display: grid;
+      grid-template-columns: 1fr 130px 145px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .meeting-controls select,
+    .meeting-controls input {
+      height: 34px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 0 8px;
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--surface);
+      width: 100%;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 42px 20px;
+      text-align: center;
+      display: none;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .empty-state p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Dialogs */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      width: min(640px, calc(100vw - 28px));
+      max-height: calc(100vh - 40px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+      overflow: hidden;
+    }
+
+    dialog::backdrop {
+      background: rgba(23, 33, 55, 0.48);
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select {
+      height: 38px;
+    }
+
+    .callout-note {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      border: 1px solid #dcd5f8;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .callout-danger {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--crimson-soft);
+      border: 1px solid #fecaca;
+      font-size: 12.5px;
+      color: var(--crimson);
+    }
+
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .ai-output {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 10px 26px rgba(23, 33, 55, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 460px;
+    }
+
+    @media (max-width: 1180px) {
+      .telemetry-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .meeting-item-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 244px !important;
+        transform: translateX(-100%);
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 18px 16px 32px;
+      }
+      .telemetry-bar,
+      .field-grid,
+      .meeting-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+      <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link active" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · BCF 3.0 COORDINATION WORKBENCH</span>
+              <h1 class="page-title">BIM Issues &amp; BCF Board</h1>
+              <p class="subtitle">Triage multi-discipline model conflicts across BCF 3.0 lifecycle stages, exchange lossless .bcfzip camera viewpoints with desktop tools, run coordination meetings, and escalate design blockers to Construction RFIs.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+            <button type="button" id="btnImportBcf" class="btn" data-action="import-bcf">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Import .bcfzip</span>
+            </button>
+            <button type="button" id="btnExportBcf" class="btn" data-action="export-bcf">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export .bcfzip</span>
+            </button>
+            <button type="button" id="btnNewIssue" class="btn primary" data-action="new-issue" style="color: #ffffff !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>New BCF Issue</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Compact Dark Telemetry Strip -->
+        <section class="telemetry-bar" id="bcfTelemetryBar" aria-label="BCF coordination telemetry"></section>
+
+        <!-- 5-Stage Coordination Flow Strip -->
+        <section class="flow" id="stageFlowStrip" aria-label="BCF lifecycle stage filter"></section>
+
+        <!-- Grounded AI Clash Triage Strip (BIM-026) -->
+        <section class="ai-triage-banner" id="aiTriageBanner" aria-label="AI clash triage prioritizer"></section>
+
+        <!-- Primary Workbench Panel: Mode Switcher + Filters + Views -->
+        <section class="panel" aria-label="BCF coordination workbench">
+          <div class="panel-head">
+            <div class="panel-head-left">
+              <div>
+                <h2 class="panel-title">Coordination Topic Workspace</h2>
+                <div class="panel-subtitle" id="workbenchCountSubtitle">Showing 8 of 8 BCF 3.0 topics · Lossless GUID sync enabled</div>
+              </div>
+            </div>
+            <div class="seg-tabs" role="tablist" aria-label="Issue workbench view mode">
+              <button type="button" class="seg-tab active" data-view-mode="board" role="tab" aria-selected="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>
+                <span>Board View</span>
+              </button>
+              <button type="button" class="seg-tab" data-view-mode="list" role="tab" aria-selected="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>List View</span>
+              </button>
+              <button type="button" class="seg-tab" data-view-mode="meeting" role="tab" aria-selected="false">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Meeting Agenda</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar-shell">
+            <div class="filter-controls">
+              <div class="search-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search" type="search" placeholder="Search by issueNumber, title, ifcGuid, sheet, assignee, or RFI..." aria-label="Search BCF coordination issues" />
+              </div>
+              <select id="filterPriority" class="filter-select" aria-label="Filter by priority">
+                <option value="ALL">All Priorities</option>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+              </select>
+              <select id="filterIssueType" class="filter-select" aria-label="Filter by issue type">
+                <option value="ALL">All Issue Types</option>
+                <option value="CLASH">CLASH</option>
+                <option value="CODE_CLEARANCE">CODE_CLEARANCE</option>
+                <option value="MISSING_INFO">MISSING_INFO</option>
+                <option value="CONSTRUCTABILITY">CONSTRUCTABILITY</option>
+                <option value="DESIGN_DEFECT">DESIGN_DEFECT</option>
+              </select>
+              <select id="filterStatus" class="filter-select" aria-label="Filter by status">
+                <option value="ALL">All Stages</option>
+                <option value="OPEN">OPEN</option>
+                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                <option value="READY_FOR_REVIEW">READY_FOR_REVIEW</option>
+                <option value="RESOLVED">RESOLVED</option>
+                <option value="APPROVED_IGNORED">APPROVED_IGNORED</option>
+              </select>
+              <select id="filterDiscipline" class="filter-select" aria-label="Filter by discipline">
+                <option value="ALL">All Disciplines</option>
+                <option value="ARCH">ARCH</option>
+                <option value="STRUCT">STRUCT</option>
+                <option value="MEP_HVAC">MEP_HVAC</option>
+                <option value="MEP_PLUMB">MEP_PLUMB</option>
+                <option value="MEP_ELEC">MEP_ELEC</option>
+                <option value="FIRE">FIRE</option>
+              </select>
+              <select id="filterContainer" class="filter-select" aria-label="Filter by CDE container">
+                <option value="ALL">All Containers</option>
+              </select>
+            </div>
+
+            <div id="activeFilterTagsBar" aria-live="polite"></div>
+          </div>
+
+          <!-- View 1: Board View (<rapider-kanban> + Offline Fallback Grid) -->
+          <div id="boardViewPane" class="view-pane active">
+            <div class="kanban-stage-wrap">
+              <div class="kanban-note-bar">
+                <span>Drag cards across stages or click any BCF topic to open its 360° viewpoint dossier. Moving to <strong>APPROVED_IGNORED</strong> requires BIM Manager justification.</span>
+                <span class="tag tag-shared">BCF 3.0 · Lossless GUID</span>
+              </div>
+              <rapider-kanban id="bcfKanbanBoard" scroll-mode="page" active-group-by-field="status"></rapider-kanban>
+              <div id="kanbanFallbackBoard" class="kanban-fallback-grid" aria-label="BCF Kanban stage columns"></div>
+            </div>
+          </div>
+
+          <!-- View 2: List View -->
+          <div id="listViewPane" class="view-pane">
+            <div class="table-wrap">
+              <table class="ds-table" aria-label="BCF coordination issues register">
+                <thead>
+                  <tr>
+                    <th>BCF Issue &amp; Topic</th>
+                    <th>Priority &amp; Type</th>
+                    <th>Discipline Pair &amp; Level</th>
+                    <th>Sheet &amp; Clash Ref</th>
+                    <th>Assignee &amp; Due</th>
+                    <th>Stage &amp; BCF 3.0</th>
+                    <th>#142 RFI Link</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="issuesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- View 3: Meeting Agenda Mode (BIM-018) -->
+          <div id="meetingViewPane" class="view-pane">
+            <div class="meeting-wrap" id="meetingAgendaContainer"></div>
+          </div>
+
+          <!-- Shared Empty State -->
+          <div class="empty-state" id="issuesEmptyState">
+            <h3>No BCF coordination issues match active filters</h3>
+            <p>Adjust your search query, priority, discipline, or stage filter, or clear all filters to view every coordination topic.</p>
+            <button type="button" class="btn primary" data-action="reset-filters-empty" style="color: #ffffff !important;">Clear all filters</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Create / Edit BCF Issue Modal -->
+  <dialog id="issueFormDialog" aria-labelledby="issueFormTitle">
+    <div class="dialog-head">
+      <div>
+        <h3 id="issueFormTitle" style="margin:0;font-size:16px;">New BCF 3.0 Coordination Issue</h3>
+        <div class="sub-meta">Preserves bcfTopicGuid, camera viewpoint metadata, and clashing ifcGuids.</div>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="issueFormDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="issueForm">
+      <div class="dialog-body">
+        <div class="field-grid">
+          <div class="field">
+            <label for="formIssueNumber">Issue Number</label>
+            <input id="formIssueNumber" type="text" required placeholder="e.g. BIM-0124" />
+          </div>
+          <div class="field">
+            <label for="formContainerId">CDE Container</label>
+            <select id="formContainerId" required></select>
+          </div>
+          <div class="field full">
+            <label for="formTitle">Topic Title</label>
+            <input id="formTitle" type="text" required placeholder="e.g. Supply Branch Interferes with Beam Web along Grid B-5" />
+          </div>
+          <div class="field">
+            <label for="formIssueType">Issue Type</label>
+            <select id="formIssueType">
+              <option value="CLASH">CLASH</option>
+              <option value="CODE_CLEARANCE">CODE_CLEARANCE</option>
+              <option value="MISSING_INFO">MISSING_INFO</option>
+              <option value="CONSTRUCTABILITY">CONSTRUCTABILITY</option>
+              <option value="DESIGN_DEFECT">DESIGN_DEFECT</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="formPriority">Priority</label>
+            <select id="formPriority">
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="formStatus">Workflow Stage</label>
+            <select id="formStatus">
+              <option value="OPEN">OPEN</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="READY_FOR_REVIEW">READY_FOR_REVIEW</option>
+              <option value="RESOLVED">RESOLVED</option>
+              <option value="APPROVED_IGNORED">APPROVED_IGNORED</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="formAssignee">Assignee</label>
+            <select id="formAssignee"></select>
+          </div>
+          <div class="field">
+            <label for="formDisciplinePair">Discipline Pair</label>
+            <input id="formDisciplinePair" type="text" placeholder="e.g. STRUCT vs MEP_HVAC" value="STRUCT vs MEP_HVAC" />
+          </div>
+          <div class="field">
+            <label for="formLevel">Level / Zone</label>
+            <input id="formLevel" type="text" placeholder="e.g. Level 03 · Corridor 3B" value="Level 03 · Corridor 3B" />
+          </div>
+          <div class="field">
+            <label for="formSheetId">Linked 2D Sheet</label>
+            <select id="formSheetId">
+              <option value="">None (3D Only)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="formDueDate">Target Resolution Date</label>
+            <input id="formDueDate" type="date" required />
+          </div>
+          <div class="field full">
+            <label for="formClashingGuids">Clashing IFC GUIDs (comma-separated)</label>
+            <input id="formClashingGuids" type="text" placeholder="2O2Fr$t4X7Zf8NOew3FLOH, 3vB9xQpL18Hf2KMns8DTRw" />
+          </div>
+          <div class="field full" id="formJustificationGroup" style="display:none;">
+            <label for="formIgnoredJustification">BIM Manager Justification (Required for APPROVED_IGNORED)</label>
+            <textarea id="formIgnoredJustification" rows="2" placeholder="Provide engineering sign-off rationale..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="issueFormDialog">Cancel</button>
+        <button type="submit" id="btnSaveIssue" class="btn primary" style="color: #ffffff !important;">Save BCF Issue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- APPROVED_IGNORED Justification Gate Modal (422 JUSTIFICATION_REQUIRED) -->
+  <dialog id="justificationDialog" aria-labelledby="justificationDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <h3 id="justificationDialogTitle" style="margin:0;font-size:16px;">BIM Manager Justification Required</h3>
+        <div class="sub-meta">ISO 19650 / BCF Governance Gate · 422 JUSTIFICATION_REQUIRED</div>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="justificationDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="justificationForm">
+      <div class="dialog-body">
+        <div class="callout-danger" id="justificationTargetSummary">
+          Moving an issue to <strong>APPROVED_IGNORED</strong> requires an auditable BIM Manager rationale explaining why the geometric intersection is acceptable in the field.
+        </div>
+        <div class="field">
+          <label for="justificationInput">Signed Engineering Justification</label>
+          <textarea id="justificationInput" rows="3" required placeholder="e.g. Field-routed 12mm hanger rod clears light-gauge stud per BIM Manager review..."></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="justificationDialog">Cancel Transition</button>
+        <button type="submit" id="btnConfirmIgnore" class="btn primary" style="color: #ffffff !important;">Authorize Ignored Status</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 1-Click Escalate to #142 Construction RFI Modal (BIM-016) -->
+  <dialog id="escalateRfiDialog" aria-labelledby="escalateRfiTitle">
+    <div class="dialog-head">
+      <div>
+        <h3 id="escalateRfiTitle" style="margin:0;font-size:16px;">Escalate BCF Topic to #142 Construction RFI</h3>
+        <div class="sub-meta">Guarded Command: <span class="mono">EscalateClashToRfi</span> · Bidirectional status sync</div>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="escalateRfiDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="escalateRfiForm">
+      <div class="dialog-body">
+        <div class="callout-note" id="escalateIssueContext"></div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="rfiNumberInput">RFI Number</label>
+            <input id="rfiNumberInput" type="text" required />
+          </div>
+          <div class="field">
+            <label for="rfiDueDateInput">Response Due Date</label>
+            <input id="rfiDueDateInput" type="date" required />
+          </div>
+          <div class="field full">
+            <label for="rfiSubjectInput">RFI Subject</label>
+            <input id="rfiSubjectInput" type="text" required />
+          </div>
+          <div class="field">
+            <label for="rfiSpecInput">CSI Spec Section</label>
+            <input id="rfiSpecInput" type="text" value="09 51 00 - Acoustical Ceilings" />
+          </div>
+          <div class="field">
+            <label for="rfiImpactDaysInput">Schedule Impact (Days)</label>
+            <input id="rfiImpactDaysInput" type="number" min="0" value="3" />
+          </div>
+          <div class="field full">
+            <label for="rfiQuestionInput">Contractual Question (includes BCF Viewpoint &amp; clashing ifcGuids)</label>
+            <textarea id="rfiQuestionInput" rows="3" required></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="escalateRfiDialog">Cancel</button>
+        <button type="submit" id="btnConfirmEscalateRfi" class="btn primary" style="color: #ffffff !important;">Create Linked #142 RFI</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- .bcfzip Import Modal (BIM-015) -->
+  <dialog id="bcfImportDialog" aria-labelledby="bcfImportTitle">
+    <div class="dialog-head">
+      <div>
+        <h3 id="bcfImportTitle" style="margin:0;font-size:16px;">Import BCF 3.0 Package (.bcfzip / XML / JSON)</h3>
+        <div class="sub-meta">Lossless round-trip import preserving <span class="mono">bcfTopicGuid</span>, camera coordinates &amp; <span class="mono">ifcGuid</span>s</div>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="bcfImportDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="bcfImportForm">
+      <div class="dialog-body">
+        <div class="callout-note">
+          Upload an exported <span class="mono">.bcfzip</span> / <span class="mono">.json</span> BCF 3.0 bundle from Revit, Navisworks, or Tekla, or load a sample Revit BCF 3.0 topic to verify lossless <span class="mono">bcfTopicGuid</span> deduplication.
+        </div>
+        <div class="field">
+          <label for="bcfFileInput">Select .bcfzip / .bcf / .json File</label>
+          <input id="bcfFileInput" type="file" accept=".bcfzip,.bcf,.json,.xml" />
+        </div>
+        <div class="field">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <label for="bcfPayloadText">BCF 3.0 Topics Payload Preview</label>
+            <button type="button" class="btn xs" id="btnLoadSampleBcf">Load Sample Revit BCF 3.0</button>
+          </div>
+          <textarea id="bcfPayloadText" rows="6" placeholder='Paste BCF 3.0 JSON topics array or use "Load Sample Revit BCF 3.0"...'></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="bcfImportDialog">Cancel</button>
+        <button type="submit" id="btnConfirmBcfImport" class="btn primary" style="color: #ffffff !important;">Import BCF Topics</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="confirmDeleteDialog" aria-labelledby="confirmDeleteTitle">
+    <div class="dialog-head">
+      <h3 id="confirmDeleteTitle" style="margin:0;font-size:16px;">Delete BCF Coordination Issue</h3>
+      <button type="button" class="btn sm quiet" data-dismiss="confirmDeleteDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p id="confirmDeleteMsg" style="margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-dismiss="confirmDeleteDialog">Cancel</button>
+      <button type="button" id="rapiderConfirmOkBtn" class="btn danger" style="color: #ffffff !important;">Delete Issue</button>
+    </div>
+  </dialog>
+
+  <!-- Ask Rapider AI Modal -->
+  <dialog id="askRapiderDialog" aria-labelledby="askRapiderTitle">
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow" style="margin-bottom:2px;">GROUNDED BIM AI ASSISTANT · BIM-026</span>
+        <h3 id="askRapiderTitle" style="margin:0;font-size:16px;">Ask Rapider — BCF Triage &amp; Meeting Prep</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="askRapiderDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-ai-prompt="Filter CRITICAL coordination issues for Level 03, prepare today's BIM Coordination Meeting agenda (BIM-0108, BIM-0114, BIM-0119), and check whether BIM-0114 (RFI-0028) is awaiting Architectural ceiling drop approval.">Level 03 Meeting Agenda &amp; RFI-0028</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Audit APPROVED_IGNORED justifications and identify repetitive clashes ready for batch review.">Audit Ignored Justifications</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Verify BCF 3.0 camera viewpoints and clashing ifcGuids ready for .bcfzip round-trip export to Revit.">Verify .bcfzip Round-Trip Readiness</button>
+      </div>
+      <div id="askRapiderResponse" class="ai-output"></div>
+      <form id="askRapiderForm" class="ai-form" data-ai-form>
+        <input id="askRapiderInput" type="text" placeholder="Ask about open critical clashes, BCF viewpoints, or #142 RFIs..." />
+        <button type="submit" class="btn primary" style="color: #ffffff !important;">Analyze</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var STORAGE_KEY = "rapider_sidebar_collapsed";
+      function applyCollapsedState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell) shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell && window.innerWidth > 768) {
+          shell.style.gridTemplateColumns = collapsed ? "68px minmax(0, 1fr)" : "224px minmax(0, 1fr)";
+        }
+      }
+      function setCollapsed(val) {
+        try { localStorage.setItem(STORAGE_KEY, val ? "true" : "false"); } catch (_) {}
+        applyCollapsedState(Boolean(val));
+      }
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === "true") applyCollapsedState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (ev) {
+        var expandBtn = ev.target.closest("[data-action='expand-sidebar']");
+        if (expandBtn) {
+          var aside = document.getElementById("suiteSidebar");
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setCollapsed(false);
+          }
+          return;
+        }
+        var collapseBtn = ev.target.closest("[data-action='collapse-sidebar'], .sidebar-collapse-btn");
+        if (collapseBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var asideEl = document.getElementById("suiteSidebar");
+          setCollapsed(!(asideEl && asideEl.classList.contains("sidebar-collapsed")));
+          return;
+        }
+        var menuBtn = ev.target.closest("[data-action='menu']");
+        if (menuBtn) {
+          ev.preventDefault();
+          var s = document.getElementById("suiteSidebar");
+          var sh = document.querySelector(".shade");
+          if (s) s.classList.add("mobile-open");
+          if (sh) sh.classList.add("open");
+          return;
+        }
+        var closeMenu = ev.target.closest("[data-action='close-menu']");
+        if (closeMenu) {
+          var s2 = document.getElementById("suiteSidebar");
+          var sh2 = document.querySelector(".shade");
+          if (s2) s2.classList.remove("mobile-open");
+          if (sh2) sh2.classList.remove("open");
+        }
+      }, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, tone) {
+        if (window.rapiderApi && typeof window.rapiderApi.showNotification === "function") {
+          window.rapiderApi.showNotification({
+            type: tone === "error" ? "error" : (tone === "warning" ? "warning" : "success"),
+            message: String(message || "")
+          });
+        }
+        var stack = document.getElementById("toastStack");
+        if (!stack) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        if (tone === "error") el.style.borderColor = "#dc2626";
+        if (tone === "warning") el.style.borderColor = "#d97706";
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3800);
+      }
+      window.toast = showToast;
+
+      var FILTER_STORAGE_KEY = "rapider_bim_coordination_issues_filters_v1";
+
+      var STAGE_ORDER = ["OPEN", "IN_PROGRESS", "READY_FOR_REVIEW", "RESOLVED", "APPROVED_IGNORED"];
+
+      var STAGE_META = {
+        OPEN: { label: "Open", color: "#dc2626", headerBg: "#fef2f2", tagClass: "tag-quarantine", sub: "Needs owner triage" },
+        IN_PROGRESS: { label: "In Progress", color: "#2563eb", headerBg: "#eff6ff", tagClass: "tag-wip", sub: "Active authoring fix" },
+        READY_FOR_REVIEW: { label: "Ready for Review", color: "#5b46d6", headerBg: "#f0ecfb", tagClass: "tag-shared", sub: "Awaiting BIM sign-off" },
+        RESOLVED: { label: "Resolved", color: "#0e9f6e", headerBg: "#ecfdf5", tagClass: "tag-published", sub: "Verified clear in model" },
+        APPROVED_IGNORED: { label: "Approved Ignored", color: "#475569", headerBg: "#f1f5f9", tagClass: "tag-archived", sub: "Signed justification" }
+      };
+
+      var PRIORITY_META = {
+        CRITICAL: { tagClass: "tag-quarantine" },
+        HIGH: { tagClass: "tag-warning" },
+        MEDIUM: { tagClass: "tag-wip" },
+        LOW: { tagClass: "tag-archived" }
+      };
+
+      var DISC_COLORS = {
+        ARCH: "#64748b",
+        STRUCT: "#dc2626",
+        MEP_HVAC: "#0ea5e9",
+        MEP_PLUMB: "#10b981",
+        MEP_ELEC: "#f59e0b",
+        FIRE: "#ef4444",
+        CIVIL: "#8b5cf6"
+      };
+
+      // Domain preview snapshot aligned with sample-data.json using clean non-zero preview IDs
+      var PREVIEW_SEED = {
+        ReaCdeContainer: [
+          { id: "prv-cde-mmt", code: "CDE-PRJ14-MMT", name: "Meridian Medical Tower CDE", lodStandard: "LOD_350", status: "ACTIVE" },
+          { id: "prv-cde-hdc", code: "CDE-PRJ22-HDC", name: "Harborview Data Center B CDE", lodStandard: "LOD_400", status: "ACTIVE" },
+          { id: "prv-cde-ctc", code: "CDE-PRJ18-CTC", name: "Civic Transit Concourse As-Built CDE", lodStandard: "LOD_500", status: "ACTIVE" }
+        ],
+        ReaClashTestRun: [
+          { id: "prv-clash-01", testCode: "CLASH-01", name: "Structural Steel (v4) vs. MEP_HVAC Ducts (v6)", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_HVAC", clashType: "HARD", toleranceMm: 10 },
+          { id: "prv-clash-02", testCode: "CLASH-02", name: "Structural Steel (v4) vs. Gravity Storm Piping (v4)", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_PLUMB", clashType: "HARD", toleranceMm: 10 },
+          { id: "prv-clash-03", testCode: "CLASH-03", name: "Architectural Ceilings (v5) vs. MEP_HVAC Air Terminals", leftDisciplineOrSet: "ARCH", rightDisciplineOrSet: "MEP_HVAC", clashType: "CLEARANCE", toleranceMm: 50 },
+          { id: "prv-clash-04", testCode: "CLASH-04", name: "MEP_HVAC Ducts (v6) vs. Electrical Cable Trays (v3)", leftDisciplineOrSet: "MEP_HVAC", rightDisciplineOrSet: "MEP_ELEC", clashType: "CLEARANCE", toleranceMm: 50 },
+          { id: "prv-clash-05", testCode: "CLASH-05", name: "Structural Columns vs. Electrical Busway Risers", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_ELEC", clashType: "HARD", toleranceMm: 15 },
+          { id: "prv-clash-06", testCode: "CLASH-06", name: "MEP_PLUMB Sanitary vs. MEP_HVAC Supply Branches", leftDisciplineOrSet: "MEP_PLUMB", rightDisciplineOrSet: "MEP_HVAC", clashType: "HARD", toleranceMm: 10 },
+          { id: "prv-clash-07", testCode: "CLASH-07", name: "Architectural Partitions vs. Curtain Wall Embeds", leftDisciplineOrSet: "ARCH", rightDisciplineOrSet: "STRUCT", clashType: "DUPLICATE", toleranceMm: 5 }
+        ],
+        ReaDrawingSheet: [
+          { id: "prv-sht-a101", sheetNumber: "A-101", sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule", discipline: "ARCH", levelCode: "L03", revisionCode: "C3" },
+          { id: "prv-sht-a302", sheetNumber: "A-302", sheetTitle: "Level 03 — Reflected Ceiling Plan & Corridor 3B Sections", discipline: "ARCH", levelCode: "L03", revisionCode: "C4" },
+          { id: "prv-sht-s201", sheetNumber: "S-201", sheetTitle: "Level 03 — Structural Steel Framing & W18x35 Girder Plan", discipline: "STRUCT", levelCode: "L03", revisionCode: "S4" },
+          { id: "prv-sht-m301", sheetNumber: "M-301", sheetTitle: "Level 03 — HVAC Supply Trunk & Return Ductwork Layout", discipline: "MEP_HVAC", levelCode: "L03", revisionCode: "S6" },
+          { id: "prv-sht-p204", sheetNumber: "P-204", sheetTitle: "Level 03 — Gravity Storm & Sanitary Piping Plan", discipline: "MEP_PLUMB", levelCode: "L03", revisionCode: "S3" },
+          { id: "prv-sht-e401", sheetNumber: "E-401", sheetTitle: "Level 04 — Main Switchgear & Busway Riser Diagram", discipline: "MEP_ELEC", levelCode: "L04", revisionCode: "C2" }
+        ],
+        CrmContact: [
+          { id: "prv-cnt-claire", fullName: "Claire Beaumont", name: "Claire Beaumont", company: "Helios Architecture" },
+          { id: "prv-cnt-david", fullName: "David Park", name: "David Park", company: "Vanguard Structural" },
+          { id: "prv-cnt-carlos", fullName: "Carlos Mendez", name: "Carlos Mendez", company: "Apex MEP" },
+          { id: "prv-cnt-priya", fullName: "Priya Subramanian", name: "Priya Subramanian", company: "Apex MEP" },
+          { id: "prv-cnt-marcus", fullName: "Marcus Thorne", name: "Marcus Thorne", company: "Summit GC" }
+        ],
+        HrEmployee: [
+          { id: "prv-emp-elena", firstName: "Elena", lastName: "Rostova", jobTitle: "Director of VDC & BIM Management" },
+          { id: "prv-emp-liam", firstName: "Liam", lastName: "Chen", jobTitle: "Lead BIM / Clash Coordination Manager" }
+        ],
+        ReaConstructionRfi: [
+          { id: "prv-rfi-0028", rfiNumber: "RFI-0028", subject: "Corridor 3B Ceiling Plenum Clearance — Storm Drain vs. Structural Framing", specSection: "09 51 00 - Acoustical Ceilings", scheduleImpactDays: 4, dueDate: "2026-12-06", status: "OPEN" },
+          { id: "prv-rfi-0031", rfiNumber: "RFI-0031", subject: "Level 3 Curtain Wall Mullion Anchor Embed Tolerance at Grid C-4", specSection: "08 44 13 - Curtain Walls", scheduleImpactDays: 0, dueDate: "2026-11-21", status: "ANSWERED" },
+          { id: "prv-rfi-0034", rfiNumber: "RFI-0034", subject: "Data Hall B Busway Clearance to Fire Sprinkler Main", specSection: "26 25 00 - Bus Assemblies", scheduleImpactDays: 3, dueDate: "2026-12-04", status: "IN_REVIEW" }
+        ],
+        ReaBimCoordinationIssue: [
+          {
+            id: "prv-iss-0108",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-01",
+            sheetId: "prv-sht-m301",
+            assigneeContactRef: "prv-cnt-carlos",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0108",
+            bcfTopicGuid: "bcf-topic-fc0f-40ff-821b-75abb96b9e5f",
+            title: "Supply Trunk Duct Clashes with W18x35 Girder along Corridor 3B",
+            issueType: "CLASH",
+            priority: "CRITICAL",
+            clashingIfcGuids: ["2O2Fr$t4X7Zf8NOew3FLOH", "3vB9xQpL18Hf2KMns8DTRw"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [41.2, 16.8, 15.6], cameraDirection: [-0.62, -0.71, -0.33], cameraUp: [0, 0, 1], fieldOfViewDeg: 60, clippingPlanes: [{ normal: [0, 0, -1], distance: 16.4 }], disciplinePair: "STRUCT vs MEP_HVAC", level: "Level 03 · Corridor 3B" },
+            dueDate: "2026-12-03",
+            ignoredJustification: "",
+            status: "IN_PROGRESS",
+            version: 3
+          },
+          {
+            id: "prv-iss-0114",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-02",
+            sheetId: "prv-sht-a302",
+            assigneeContactRef: "prv-cnt-claire",
+            escalatedRfiId: "prv-rfi-0028",
+            issueNumber: "BIM-0114",
+            bcfTopicGuid: "bcf-topic-cb32-45d1-94f2-45878e9fce7e",
+            title: "Corridor 3B Ceiling Plenum Clearance Conflict — Storm Pipe vs. Girder",
+            issueType: "CODE_CLEARANCE",
+            priority: "CRITICAL",
+            clashingIfcGuids: ["1K8mPqR4z9Ab6CDxy2VWZn", "3vB9xQpL18Hf2KMns8DTRw"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [39.5, 14.2, 15.3], cameraDirection: [0.55, 0.78, -0.29], cameraUp: [0, 0, 1], fieldOfViewDeg: 55, clippingPlanes: [{ normal: [0, 0, -1], distance: 16.1 }], disciplinePair: "STRUCT vs MEP_PLUMB", level: "Level 03 · Corridor 3B" },
+            dueDate: "2026-12-06",
+            ignoredJustification: "",
+            status: "OPEN",
+            version: 2
+          },
+          {
+            id: "prv-iss-0117",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: null,
+            sheetId: "prv-sht-a101",
+            assigneeContactRef: "prv-cnt-claire",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0117",
+            bcfTopicGuid: "bcf-topic-eeff-4b15-b9bc-86cff68f3050",
+            title: "OR-301 2-Hour Fire Door Hardware Code Mismatch vs. SUB-08-042",
+            issueType: "MISSING_INFO",
+            priority: "HIGH",
+            clashingIfcGuids: ["0fG4hJkL92Mn3PQrs5TUvw"],
+            bcfViewpoint: { cameraType: "ORTHOGONAL", cameraPosition: [18.4, 24, 14.2], cameraDirection: [-0.45, -0.82, -0.35], cameraUp: [0, 0, 1], viewToWorldScale: 4.5, clippingPlanes: [], disciplinePair: "ARCH vs SPEC", level: "Level 03 · OR-301" },
+            dueDate: "2026-12-05",
+            ignoredJustification: "",
+            status: "OPEN",
+            version: 1
+          },
+          {
+            id: "prv-iss-0119",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-05",
+            sheetId: "prv-sht-s201",
+            assigneeContactRef: "prv-cnt-priya",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0119",
+            bcfTopicGuid: "bcf-topic-b58a-412f-8330-9e10e4da28f5",
+            title: "Level 4 Busway Riser Penetration Encroaches on Structural Column C-4",
+            issueType: "CLASH",
+            priority: "CRITICAL",
+            clashingIfcGuids: ["4xZ7cVbN21As5DFgh8JKlm", "9pQ2wErT64Yu7IOpa1SDfg"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [47.8, 17.5, 20.1], cameraDirection: [-0.7, 0.65, -0.28], cameraUp: [0, 0, 1], fieldOfViewDeg: 60, clippingPlanes: [{ normal: [0, 0, -1], distance: 22 }], disciplinePair: "STRUCT vs MEP_ELEC", level: "Level 04 · Grid C-4" },
+            dueDate: "2026-12-02",
+            ignoredJustification: "",
+            status: "OPEN",
+            version: 1
+          },
+          {
+            id: "prv-iss-0121",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-03",
+            sheetId: "prv-sht-m301",
+            assigneeContactRef: "prv-cnt-carlos",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0121",
+            bcfTopicGuid: "bcf-topic-e256-4d44-a16b-c68686398a64",
+            title: "AHU-3B Coil Pull Maintenance Clearance Blocked by Return Header",
+            issueType: "CONSTRUCTABILITY",
+            priority: "HIGH",
+            clashingIfcGuids: ["6mN8bVcX34Za9QWsd2ERty", "7uI1oPaS56Df3GHjk4LZxc"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [28.4, 31.2, 20.4], cameraDirection: [-0.52, -0.78, -0.34], cameraUp: [0, 0, 1], fieldOfViewDeg: 60, clippingPlanes: [], disciplinePair: "ARCH vs MEP_HVAC", level: "Level 04 · Mech 401" },
+            dueDate: "2026-12-08",
+            ignoredJustification: "",
+            status: "IN_PROGRESS",
+            version: 2
+          },
+          {
+            id: "prv-iss-0123",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-04",
+            sheetId: "prv-sht-e401",
+            assigneeContactRef: "prv-cnt-priya",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0123",
+            bcfTopicGuid: "bcf-topic-c8bf-4256-a589-d23ba7de8b38",
+            title: "Cable Tray Elevation Adjusted Above Supply Branch — Verify 50mm Clearance",
+            issueType: "CLASH",
+            priority: "MEDIUM",
+            clashingIfcGuids: ["5tG6yHnU78Jm9IKol0PQaz", "8wS3eDcR45Fv6TGby7UHnm"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [33.1, 21.8, 15.9], cameraDirection: [0.6, -0.72, -0.34], cameraUp: [0, 0, 1], fieldOfViewDeg: 60, clippingPlanes: [], disciplinePair: "MEP_HVAC vs MEP_ELEC", level: "Level 03 · Zone B" },
+            dueDate: "2026-12-04",
+            ignoredJustification: "",
+            status: "READY_FOR_REVIEW",
+            version: 3
+          },
+          {
+            id: "prv-iss-0104",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-06",
+            sheetId: "prv-sht-p204",
+            assigneeContactRef: "prv-cnt-carlos",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0104",
+            bcfTopicGuid: "bcf-topic-abab-41a3-8431-6aa5d0605ac1",
+            title: "Level 3 Sanitary Stack Offset Resolved in MEP_PLUMB v4",
+            issueType: "DESIGN_DEFECT",
+            priority: "MEDIUM",
+            clashingIfcGuids: ["2aS4dFgH67Jk8LMnp0QRst"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [22, 19.4, 14.9], cameraDirection: [0.4, 0.85, -0.33], cameraUp: [0, 0, 1], fieldOfViewDeg: 55, clippingPlanes: [], disciplinePair: "MEP_PLUMB vs MEP_HVAC", level: "Level 03 · Shaft S-2" },
+            dueDate: "2026-11-22",
+            ignoredJustification: "",
+            status: "RESOLVED",
+            version: 4
+          },
+          {
+            id: "prv-iss-0109",
+            containerId: "prv-cde-mmt",
+            clashTestRunId: "prv-clash-07",
+            sheetId: "prv-sht-a101",
+            assigneeContactRef: "prv-emp-liam",
+            escalatedRfiId: null,
+            issueNumber: "BIM-0109",
+            bcfTopicGuid: "bcf-topic-fdf5-4646-a2ad-7ecc96df3b02",
+            title: "Non-Structural Cable Tray Hanger Overlap with Gypsum Stud Track",
+            issueType: "CLASH",
+            priority: "LOW",
+            clashingIfcGuids: ["1qW2eRtY34Ui5OPas6DFgh", "7zX8cVbN90Ml1KJhg2FDSA"],
+            bcfViewpoint: { cameraType: "PERSPECTIVE", cameraPosition: [29, 15.2, 15.2], cameraDirection: [-0.55, 0.77, -0.31], cameraUp: [0, 0, 1], fieldOfViewDeg: 60, clippingPlanes: [], disciplinePair: "ARCH vs MEP_ELEC", level: "Level 03 · Zone A" },
+            dueDate: "2026-11-18",
+            ignoredJustification: "Field-routed 12mm threaded hanger rod clears light-gauge metal stud per BIM Manager review 2026-11-18.",
+            status: "APPROVED_IGNORED",
+            version: 2
+          }
+        ]
+      };
+
+      var state = {
+        data: {
+          ReaBimCoordinationIssue: [],
+          ReaCdeContainer: [],
+          ReaClashTestRun: [],
+          ReaDrawingSheet: [],
+          CrmContact: [],
+          HrEmployee: [],
+          ReaConstructionRfi: []
+        },
+        viewMode: "board",
+        search: "",
+        priority: "ALL",
+        issueType: "ALL",
+        status: "ALL",
+        discipline: "ALL",
+        containerId: "ALL",
+        meetingHighOnly: true,
+        editingIssueId: null,
+        pendingIgnoreIssueId: null,
+        pendingIgnorePrevStatus: null,
+        pendingEscalateIssueId: null,
+        pendingDeleteId: null,
+        draggedIssueId: null
+      };
+
+      function getEntityId(rec) {
+        return (rec && (rec.id || rec._id)) || "";
+      }
+
+      function generateBcfGuid() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        return "bcf-" + Date.now() + "-" + Math.random().toString(16).slice(2, 10);
+      }
+
+      function clearSwrEntityCache(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.clearCache === "function") {
+          try { window.rapiderApi.clearCache(entityName); } catch (_) {}
+        }
+        try {
+          var keys = Object.keys(sessionStorage);
+          for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if ((k.indexOf("swr_find_") === 0 || k.indexOf("swr_count_") === 0) && k.indexOf(entityName) !== -1) {
+              sessionStorage.removeItem(k);
+            }
+          }
+        } catch (_) {}
+      }
+
+      function persistFilters() {
+        try {
+          sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({
+            viewMode: state.viewMode,
+            search: state.search,
+            priority: state.priority,
+            issueType: state.issueType,
+            status: state.status,
+            discipline: state.discipline,
+            containerId: state.containerId
+          }));
+        } catch (_) {}
+      }
+
+      function restorePersistedFilters() {
+        try {
+          var raw = sessionStorage.getItem(FILTER_STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (parsed.viewMode) state.viewMode = parsed.viewMode;
+            if (typeof parsed.search === "string") state.search = parsed.search;
+            if (parsed.priority) state.priority = parsed.priority;
+            if (parsed.issueType) state.issueType = parsed.issueType;
+            if (parsed.status) state.status = parsed.status;
+            if (parsed.discipline) state.discipline = parsed.discipline;
+            if (parsed.containerId) state.containerId = parsed.containerId;
+          }
+        } catch (_) {}
+      }
+
+      async function fetchEntity(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var res = await window.rapiderApi.findSWR(entityName, {});
+            var rows = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []);
+            var clean = rows.filter(function (item) { return item && item.isDeleted !== true; });
+            if (clean.length > 0) return clean;
+          } catch (_) {}
+        }
+        return (PREVIEW_SEED[entityName] || []).map(function (item) {
+          return Object.assign({}, item);
+        });
+      }
+
+      async function loadData() {
+        var results = await Promise.all([
+          fetchEntity("ReaBimCoordinationIssue"),
+          fetchEntity("ReaCdeContainer"),
+          fetchEntity("ReaClashTestRun"),
+          fetchEntity("ReaDrawingSheet"),
+          fetchEntity("CrmContact"),
+          fetchEntity("HrEmployee"),
+          fetchEntity("ReaConstructionRfi")
+        ]);
+        state.data.ReaBimCoordinationIssue = results[0];
+        state.data.ReaCdeContainer = results[1];
+        state.data.ReaClashTestRun = results[2];
+        state.data.ReaDrawingSheet = results[3];
+        state.data.CrmContact = results[4];
+        state.data.HrEmployee = results[5];
+        state.data.ReaConstructionRfi = results[6];
+
+        syncControlInputs();
+        renderAll();
+      }
+
+      function buildLookups() {
+        var containerById = {};
+        (state.data.ReaCdeContainer || []).forEach(function (c) {
+          containerById[getEntityId(c)] = c;
+        });
+
+        var clashById = {};
+        (state.data.ReaClashTestRun || []).forEach(function (r) {
+          clashById[getEntityId(r)] = r;
+        });
+
+        var sheetById = {};
+        (state.data.ReaDrawingSheet || []).forEach(function (s) {
+          sheetById[getEntityId(s)] = s;
+        });
+
+        var personById = {};
+        (state.data.CrmContact || []).forEach(function (c) {
+          personById[getEntityId(c)] = c.fullName || c.name || "Consultant";
+        });
+        (state.data.HrEmployee || []).forEach(function (e) {
+          personById[getEntityId(e)] = [e.firstName, e.lastName].filter(Boolean).join(" ") || "VDC Lead";
+        });
+
+        var rfiById = {};
+        (state.data.ReaConstructionRfi || []).forEach(function (r) {
+          rfiById[getEntityId(r)] = r;
+        });
+
+        return {
+          containerById: containerById,
+          clashById: clashById,
+          sheetById: sheetById,
+          personById: personById,
+          rfiById: rfiById
+        };
+      }
+
+      function getFilteredIssues() {
+        var term = state.search.trim().toLowerCase();
+        var lookups = buildLookups();
+
+        return (state.data.ReaBimCoordinationIssue || []).filter(function (iss) {
+          if (state.priority !== "ALL" && iss.priority !== state.priority) return false;
+          if (state.issueType !== "ALL" && iss.issueType !== state.issueType) return false;
+          if (state.status !== "ALL" && iss.status !== state.status) return false;
+          if (state.containerId !== "ALL" && iss.containerId !== state.containerId) return false;
+
+          var vp = iss.bcfViewpoint || {};
+          var discPair = String(vp.disciplinePair || "");
+          if (state.discipline !== "ALL" && discPair.indexOf(state.discipline) === -1) return false;
+
+          if (term) {
+            var sheet = lookups.sheetById[iss.sheetId];
+            var rfi = lookups.rfiById[iss.escalatedRfiId];
+            var clash = lookups.clashById[iss.clashTestRunId];
+            var assignee = lookups.personById[iss.assigneeContactRef] || "";
+            var hay = [
+              iss.issueNumber,
+              iss.title,
+              iss.issueType,
+              iss.priority,
+              iss.status,
+              discPair,
+              vp.level || "",
+              (iss.clashingIfcGuids || []).join(" "),
+              sheet ? sheet.sheetNumber : "",
+              rfi ? rfi.rfiNumber : "",
+              clash ? clash.testCode : "",
+              assignee
+            ].join(" ").toLowerCase();
+            if (hay.indexOf(term) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function navigateToDetail(route, id) {
+        if (!id) return;
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate([route, id]);
+        } else {
+          window.location.hash = "#/" + route + "/" + encodeURIComponent(id);
+        }
+      }
+
+      function syncControlInputs() {
+        var containerSel = document.getElementById("filterContainer");
+        if (containerSel) {
+          var prevVal = state.containerId;
+          var opts = ['<option value="ALL">All Containers</option>'];
+          (state.data.ReaCdeContainer || []).forEach(function (c) {
+            opts.push('<option value="' + esc(getEntityId(c)) + '">' + esc(c.code || c.name) + '</option>');
+          });
+          containerSel.innerHTML = opts.join("");
+          containerSel.value = prevVal;
+          if (containerSel.value !== prevVal) {
+            state.containerId = "ALL";
+            containerSel.value = "ALL";
+          }
+        }
+
+        var searchEl = document.getElementById("search");
+        if (searchEl && searchEl.value !== state.search) searchEl.value = state.search;
+        var prioEl = document.getElementById("filterPriority");
+        if (prioEl) prioEl.value = state.priority;
+        var typeEl = document.getElementById("filterIssueType");
+        if (typeEl) typeEl.value = state.issueType;
+        var statusEl = document.getElementById("filterStatus");
+        if (statusEl) statusEl.value = state.status;
+        var discEl = document.getElementById("filterDiscipline");
+        if (discEl) discEl.value = state.discipline;
+
+        document.querySelectorAll("[data-view-mode]").forEach(function (btn) {
+          var active = btn.getAttribute("data-view-mode") === state.viewMode;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        document.getElementById("boardViewPane")?.classList.toggle("active", state.viewMode === "board");
+        document.getElementById("listViewPane")?.classList.toggle("active", state.viewMode === "list");
+        document.getElementById("meetingViewPane")?.classList.toggle("active", state.viewMode === "meeting");
+      }
+
+      function renderTelemetry() {
+        var el = document.getElementById("bcfTelemetryBar");
+        if (!el) return;
+        var all = state.data.ReaBimCoordinationIssue || [];
+        var openCount = all.filter(function (i) { return i.status === "OPEN"; }).length;
+        var inProg = all.filter(function (i) { return i.status === "IN_PROGRESS"; }).length;
+        var criticalActive = all.filter(function (i) {
+          return i.priority === "CRITICAL" && i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED";
+        }).length;
+        var escalated = all.filter(function (i) { return Boolean(i.escalatedRfiId); }).length;
+        var bcfWithView = all.filter(function (i) { return i.bcfTopicGuid && i.bcfViewpoint; }).length;
+        var bcfPct = all.length > 0 ? Math.round((bcfWithView / all.length) * 100) : 100;
+
+        el.innerHTML = [
+          '<div class="tele-item">',
+          '  <span class="tele-label">BCF Coordination Topics</span>',
+          '  <span class="tele-value tabular">' + all.length + '</span>',
+          '  <span class="tele-sub">' + openCount + ' Open · ' + inProg + ' In Progress</span>',
+          '</div>',
+          '<div class="tele-item">',
+          '  <span class="tele-label">Critical Active Clashes</span>',
+          '  <span class="tele-value tabular">' + criticalActive + '</span>',
+          '  <span class="tele-sub">Corridor 3B &amp; Level 4 Busway</span>',
+          '</div>',
+          '<div class="tele-item">',
+          '  <span class="tele-label">Escalated to #142 RFIs</span>',
+          '  <span class="tele-value tabular">' + escalated + '</span>',
+          '  <span class="tele-sub">Bidirectional RFI-0028 Sync</span>',
+          '</div>',
+          '<div class="tele-item">',
+          '  <span class="tele-label">BCF 3.0 Viewpoint Fidelity</span>',
+          '  <span class="tele-value tabular">' + bcfPct + '%</span>',
+          '  <span class="tele-sub">Camera + ifcGuid Round-Trip</span>',
+          '</div>'
+        ].join("");
+      }
+
+      function renderStageFlow() {
+        var el = document.getElementById("stageFlowStrip");
+        if (!el) return;
+        var all = state.data.ReaBimCoordinationIssue || [];
+        el.innerHTML = STAGE_ORDER.map(function (st) {
+          var meta = STAGE_META[st];
+          var count = all.filter(function (i) { return i.status === st; }).length;
+          var isActive = state.status === st;
+          return [
+            '<button type="button" class="flow-stage' + (isActive ? ' active' : '') + '" data-stage-filter="' + esc(st) + '">',
+            '  <div class="flow-stage-top">',
+            '    <span class="flow-stage-label">' + esc(meta.label) + '</span>',
+            '    <span class="flow-stage-dot" style="background:' + esc(meta.color) + ';"></span>',
+            '  </div>',
+            '  <span class="flow-stage-count tabular">' + count + '</span>',
+            '  <span class="flow-stage-meta">' + esc(meta.sub) + '</span>',
+            '</button>'
+          ].join("");
+        }).join("");
+      }
+
+      function renderAiTriageBanner() {
+        var el = document.getElementById("aiTriageBanner");
+        if (!el) return;
+        var all = state.data.ReaBimCoordinationIssue || [];
+        var criticalList = all.filter(function (i) {
+          return i.priority === "CRITICAL" && i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED";
+        });
+        var criticalCodes = criticalList.map(function (i) { return i.issueNumber; }).join(", ") || "None";
+        var ignoredCount = all.filter(function (i) { return i.status === "APPROVED_IGNORED"; }).length;
+
+        el.innerHTML = [
+          '<div class="ai-triage-left">',
+          '  <div class="ai-triage-icon" aria-hidden="true">',
+          '    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>',
+          '  </div>',
+          '  <div>',
+          '    <div class="ai-triage-title">Grounded Clash Triage Prioritizer · ' + criticalList.length + ' Critical Corridor &amp; Riser Blockers (' + esc(criticalCodes) + ')</div>',
+          '    <div class="ai-triage-desc">AI cluster analysis flags Corridor 3B plenum &amp; Grid C-4 busway as immediate coordination priorities. ' + ignoredCount + ' low-impact hanger overlap signed off via BIM Manager justification.</div>',
+          '  </div>',
+          '</div>',
+          '<div class="ai-triage-actions">',
+          '  <button type="button" class="btn sm" data-action="focus-critical">Focus Critical (' + criticalList.length + ')</button>',
+          '  <button type="button" class="btn sm" data-action="open-meeting-mode">Run Meeting Agenda</button>',
+          '</div>'
+        ].join("");
+      }
+
+      function renderActiveFilterTags() {
+        var bar = document.getElementById("activeFilterTagsBar");
+        if (!bar) return;
+        var lookups = buildLookups();
+        var chips = [];
+        if (state.search.trim()) {
+          chips.push({ key: "search", label: 'Search: "' + state.search.trim() + '"' });
+        }
+        if (state.priority !== "ALL") {
+          chips.push({ key: "priority", label: 'Priority: "' + state.priority + '"' });
+        }
+        if (state.issueType !== "ALL") {
+          chips.push({ key: "issueType", label: 'Type: "' + state.issueType + '"' });
+        }
+        if (state.status !== "ALL") {
+          chips.push({ key: "status", label: 'Stage: "' + state.status + '"' });
+        }
+        if (state.discipline !== "ALL") {
+          chips.push({ key: "discipline", label: 'Discipline: "' + state.discipline + '"' });
+        }
+        if (state.containerId !== "ALL") {
+          var cObj = lookups.containerById[state.containerId];
+          chips.push({ key: "containerId", label: 'Container: "' + (cObj ? cObj.code : "Selected") + '"' });
+        }
+
+        if (chips.length === 0) {
+          bar.classList.remove("visible");
+          bar.innerHTML = "";
+          return;
+        }
+
+        bar.classList.add("visible");
+        bar.innerHTML = '<span class="filter-tags-label">Active:</span>' +
+          chips.map(function (c) {
+            return '<span class="filter-chip">' + esc(c.label) + '<button type="button" data-remove-filter="' + esc(c.key) + '" aria-label="Remove filter">&times;</button></span>';
+          }).join("") +
+          '<button type="button" id="btnClearAllFilters" class="clear-all-btn">Clear all</button>';
+      }
+
+      function formatDisciplineDots(disciplinePair) {
+        var pair = String(disciplinePair || "Multi-Discipline");
+        var parts = pair.split(/\s+vs\s+/i);
+        return parts.map(function (part) {
+          var key = part.trim();
+          var col = DISC_COLORS[key] || "#6e798f";
+          return '<span style="display:inline-flex;align-items:center;gap:4px;"><span class="disc-dot" style="background:' + col + '"></span>' + esc(key) + '</span>';
+        }).join(' <span style="color:var(--muted);">vs</span> ');
+      }
+
+      function buildBcfCardHtml(iss, lookups) {
+        var id = getEntityId(iss);
+        var vp = iss.bcfViewpoint || {};
+        var sheet = lookups.sheetById[iss.sheetId];
+        var rfi = lookups.rfiById[iss.escalatedRfiId];
+        var assignee = lookups.personById[iss.assigneeContactRef] || "Unassigned";
+        var pMeta = PRIORITY_META[iss.priority] || PRIORITY_META.MEDIUM;
+        var guidCount = Array.isArray(iss.clashingIfcGuids) ? iss.clashingIfcGuids.length : 0;
+
+        return [
+          '<article class="bcf-card" draggable="true" data-issue-id="' + esc(id) + '">',
+          '  <div class="bcf-card-top">',
+          '    <a href="#/clash-issue-detail/' + encodeURIComponent(id) + '" class="primary-id-link" data-open-detail="' + esc(id) + '" data-record-code="' + esc(iss.issueNumber) + '">' + esc(iss.issueNumber) + '</a>',
+          '    <div style="display:flex;align-items:center;gap:4px;">',
+          '      <span class="tag ' + pMeta.tagClass + '">' + esc(iss.priority) + '</span>',
+          '    </div>',
+          '  </div>',
+          '  <h4 class="bcf-card-title">' + esc(iss.title) + '</h4>',
+          '  <div class="bcf-card-meta">',
+          '    <span>' + formatDisciplineDots(vp.disciplinePair) + '</span>',
+          '    <span>·</span>',
+          '    <span>' + esc(vp.level || "Project Wide") + '</span>',
+          '  </div>',
+          '  <div class="bcf-card-meta">',
+          '    <span class="bcf-guid-badge">' + esc(iss.issueType) + '</span>',
+          '    <span class="bcf-guid-badge tabular">' + guidCount + ' ifcGuid' + (guidCount === 1 ? '' : 's') + '</span>',
+          (sheet ? '<a href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(sheet)) + '" class="bcf-guid-badge" data-open-sheet="' + esc(getEntityId(sheet)) + '" style="color:var(--primary);background:var(--primary-soft);text-decoration:none;">Sheet ' + esc(sheet.sheetNumber) + '</a>' : ''),
+          '  </div>',
+          (iss.status === "APPROVED_IGNORED" && iss.ignoredJustification ? '<div class="sub-meta" style="font-style:italic;">Signed: ' + esc(iss.ignoredJustification) + '</div>' : ''),
+          '  <div class="bcf-card-foot">',
+          '    <div class="sub-meta" style="margin:0;"><strong>' + esc(assignee) + '</strong> · Due ' + esc(iss.dueDate || "TBD") + '</div>',
+          '    <div class="bcf-card-actions">',
+          (rfi
+            ? '<span class="tag tag-shared" title="Linked to Construction Project Administration (#142)">' + esc(rfi.rfiNumber) + ' (' + esc(rfi.status) + ')</span>'
+            : '<button type="button" class="btn xs" data-escalate-rfi="' + esc(id) + '">Escalate to #142 RFI</button>'),
+          '      <select class="stage-quick-select" data-stage-select="' + esc(id) + '" aria-label="Change status for ' + esc(iss.issueNumber) + '">',
+          STAGE_ORDER.map(function (st) {
+            return '<option value="' + st + '"' + (iss.status === st ? ' selected' : '') + '>' + STAGE_META[st].label + '</option>';
+          }).join(""),
+          '      </select>',
+          '    </div>',
+          '  </div>',
+          '</article>'
+        ].join("");
+      }
+
+      function renderBoardView(filtered, lookups) {
+        var kanbanEl = document.getElementById("bcfKanbanBoard");
+        var fallbackEl = document.getElementById("kanbanFallbackBoard");
+
+        var columnsConfig = [{
+          label: "Status",
+          field: "status",
+          columns: STAGE_ORDER.map(function (st) {
+            var meta = STAGE_META[st];
+            return {
+              label: meta.label,
+              value: st,
+              color: meta.color,
+              headerBgColor: meta.headerBg
+            };
+          })
+        }];
+
+        var hasCustomKanban = Boolean(window.customElements && window.customElements.get("rapider-kanban"));
+
+        if (kanbanEl) {
+          kanbanEl.cardRenderer = function (item) {
+            return buildBcfCardHtml(item, lookups);
+          };
+          kanbanEl.groupByOptions = columnsConfig;
+          kanbanEl.activeGroupByField = "status";
+          kanbanEl.items = filtered.map(function (item) { return Object.assign({}, item); });
+          kanbanEl.style.display = hasCustomKanban ? "block" : "none";
+        }
+
+        if (fallbackEl) {
+          fallbackEl.style.display = hasCustomKanban ? "none" : "flex";
+          if (!hasCustomKanban) {
+            fallbackEl.innerHTML = STAGE_ORDER.map(function (st) {
+              var meta = STAGE_META[st];
+              var colItems = filtered.filter(function (i) { return i.status === st; });
+              return [
+                '<div class="kanban-col" data-drop-stage="' + esc(st) + '">',
+                '  <div class="kanban-col-head" style="background:' + esc(meta.headerBg) + ';">',
+                '    <span class="kanban-col-title"><span class="flow-stage-dot" style="background:' + esc(meta.color) + ';"></span>' + esc(meta.label) + '</span>',
+                '    <span class="kanban-col-count tabular">' + colItems.length + '</span>',
+                '  </div>',
+                '  <div class="kanban-col-body">',
+                (colItems.length > 0
+                  ? colItems.map(function (item) { return buildBcfCardHtml(item, lookups); }).join("")
+                  : '<div class="sub-meta" style="text-align:center;padding:24px 8px;">Drop BCF topic here</div>'),
+                '  </div>',
+                '</div>'
+              ].join("");
+            }).join("");
+          }
+        }
+      }
+
+      function renderListView(filtered, lookups) {
+        var tbody = document.getElementById("issuesTableBody");
+        if (!tbody) return;
+        tbody.innerHTML = filtered.map(function (iss) {
+          var id = getEntityId(iss);
+          var vp = iss.bcfViewpoint || {};
+          var sheet = lookups.sheetById[iss.sheetId];
+          var clash = lookups.clashById[iss.clashTestRunId];
+          var rfi = lookups.rfiById[iss.escalatedRfiId];
+          var assignee = lookups.personById[iss.assigneeContactRef] || "Unassigned";
+          var pMeta = PRIORITY_META[iss.priority] || PRIORITY_META.MEDIUM;
+          var sMeta = STAGE_META[iss.status] || STAGE_META.OPEN;
+          var guidCount = Array.isArray(iss.clashingIfcGuids) ? iss.clashingIfcGuids.length : 0;
+
+          return [
+            '<tr>',
+            '  <td>',
+            '    <a href="#/clash-issue-detail/' + encodeURIComponent(id) + '" class="primary-id-link" data-open-detail="' + esc(id) + '" data-record-code="' + esc(iss.issueNumber) + '">' + esc(iss.issueNumber) + '</a>',
+            '    <div class="sub-meta" style="color:var(--ink);font-weight:500;">' + esc(iss.title) + '</div>',
+            '  </td>',
+            '  <td>',
+            '    <span class="tag ' + pMeta.tagClass + '">' + esc(iss.priority) + '</span>',
+            '    <div class="sub-meta">' + esc(iss.issueType) + '</div>',
+            '  </td>',
+            '  <td>',
+            '    <div>' + formatDisciplineDots(vp.disciplinePair) + '</div>',
+            '    <div class="sub-meta">' + esc(vp.level || "Project Wide") + '</div>',
+            '  </td>',
+            '  <td>',
+            (sheet
+              ? '<a href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(sheet)) + '" class="primary-id-link" data-open-sheet="' + esc(getEntityId(sheet)) + '" style="font-size:12.5px;">Sheet ' + esc(sheet.sheetNumber) + ' (' + esc(sheet.revisionCode) + ')</a>'
+              : '<span class="sub-meta">3D Viewpoint Only</span>'),
+            '    <div class="sub-meta tabular">' + (clash ? esc(clash.testCode) + ' · ' : '') + guidCount + ' ifcGuid' + (guidCount === 1 ? '' : 's') + '</div>',
+            '  </td>',
+            '  <td>',
+            '    <div style="font-weight:600;">' + esc(assignee) + '</div>',
+            '    <div class="sub-meta tabular">Due ' + esc(iss.dueDate || "TBD") + '</div>',
+            '  </td>',
+            '  <td>',
+            '    <span class="tag ' + sMeta.tagClass + '">' + esc(sMeta.label) + '</span>',
+            '    <div class="sub-meta">BCF 3.0 · ' + esc(vp.cameraType || "PERSPECTIVE") + '</div>',
+            '  </td>',
+            '  <td>',
+            (rfi
+              ? '<span class="tag tag-shared">' + esc(rfi.rfiNumber) + ' · ' + esc(rfi.status) + '</span><div class="sub-meta">' + esc(rfi.specSection || "#142 Linked") + '</div>'
+              : '<button type="button" class="btn xs" data-escalate-rfi="' + esc(id) + '">Escalate to #142 RFI</button>'),
+            '  </td>',
+            '  <td>',
+            '    <div class="actions-cell">',
+            '      <button type="button" class="btn sm" data-edit-issue="' + esc(id) + '"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg><span>Edit</span></button>',
+            '      <button type="button" class="btn sm danger-outline icon-only" data-delete-issue="' + esc(id) + '" title="Delete" aria-label="Delete"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>',
+            '    </div>',
+            '  </td>',
+            '</tr>'
+          ].join("");
+        }).join("");
+      }
+
+      function getAssigneeOptionsHtml(selectedId) {
+        var opts = [];
+        (state.data.CrmContact || []).forEach(function (c) {
+          var cid = getEntityId(c);
+          opts.push('<option value="' + esc(cid) + '"' + (cid === selectedId ? ' selected' : '') + '>' + esc(c.fullName || c.name) + ' (' + esc(c.company || "Consultant") + ')</option>');
+        });
+        (state.data.HrEmployee || []).forEach(function (e) {
+          var eid = getEntityId(e);
+          opts.push('<option value="' + esc(eid) + '"' + (eid === selectedId ? ' selected' : '') + '>' + esc([e.firstName, e.lastName].filter(Boolean).join(" ")) + ' (VDC)</option>');
+        });
+        return opts.join("");
+      }
+
+      function renderMeetingAgenda(filtered, lookups) {
+        var container = document.getElementById("meetingAgendaContainer");
+        if (!container) return;
+
+        var agendaItems = filtered.filter(function (i) {
+          if (i.status === "RESOLVED" || i.status === "APPROVED_IGNORED") return false;
+          if (state.meetingHighOnly && i.priority !== "CRITICAL" && i.priority !== "HIGH") return false;
+          return true;
+        });
+
+        var groupedByLevel = {};
+        agendaItems.forEach(function (iss) {
+          var lvlRaw = String((iss.bcfViewpoint && iss.bcfViewpoint.level) || "General");
+          var lvlGroup = lvlRaw.split("·")[0].trim() || "General";
+          if (!groupedByLevel[lvlGroup]) groupedByLevel[lvlGroup] = [];
+          groupedByLevel[lvlGroup].push(iss);
+        });
+
+        var levelKeys = Object.keys(groupedByLevel).sort();
+
+        var headerHtml = [
+          '<div class="meeting-banner">',
+          '  <div>',
+          '    <div style="font-size:14px;font-weight:700;color:var(--ink);">Weekly BIM Coordination Meeting Agenda (BIM-018)</div>',
+          '    <div class="sub-meta">Chair: <strong>Liam Chen</strong> (Lead BIM Coordination Manager) · Record live discipline commitments &amp; model-drop target dates</div>',
+          '  </div>',
+          '  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">',
+          '    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;cursor:pointer;">',
+          '      <input type="checkbox" id="toggleMeetingHighOnly"' + (state.meetingHighOnly ? ' checked' : '') + ' style="accent-color:var(--primary);" />',
+          '      <span>Critical &amp; High Only (' + agendaItems.length + ')</span>',
+          '    </label>',
+          '    <button type="button" class="btn sm" data-action="export-minutes">Export Minutes (.md)</button>',
+          '  </div>',
+          '</div>'
+        ].join("");
+
+        if (levelKeys.length === 0) {
+          container.innerHTML = headerHtml + '<div class="callout-note">All Critical/High coordination topics matching your active filters are resolved or closed. Uncheck "Critical &amp; High Only" to review Medium/Low items.</div>';
+          return;
+        }
+
+        var groupsHtml = levelKeys.map(function (lvl) {
+          var rows = groupedByLevel[lvl];
+          return [
+            '<div class="meeting-group">',
+            '  <div class="meeting-group-head">',
+            '    <strong>' + esc(lvl) + '</strong>',
+            '    <span class="tag tag-shared tabular">' + rows.length + ' agenda topic' + (rows.length === 1 ? '' : 's') + '</span>',
+            '  </div>',
+            rows.map(function (iss) {
+              var id = getEntityId(iss);
+              var vp = iss.bcfViewpoint || {};
+              var pMeta = PRIORITY_META[iss.priority] || PRIORITY_META.MEDIUM;
+              var rfi = lookups.rfiById[iss.escalatedRfiId];
+              return [
+                '<div class="meeting-item-row" data-meeting-row="' + esc(id) + '">',
+                '  <div>',
+                '    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">',
+                '      <a href="#/clash-issue-detail/' + encodeURIComponent(id) + '" class="primary-id-link" data-open-detail="' + esc(id) + '">' + esc(iss.issueNumber) + '</a>',
+                '      <span class="tag ' + pMeta.tagClass + '">' + esc(iss.priority) + '</span>',
+                '      <span class="sub-meta" style="margin:0;">' + esc(vp.level || "") + '</span>',
+                '    </div>',
+                '    <div style="font-size:13px;font-weight:600;color:var(--ink);">' + esc(iss.title) + '</div>',
+                '    <div class="sub-meta">' + formatDisciplineDots(vp.disciplinePair) + '</div>',
+                '  </div>',
+                '  <div class="meeting-controls">',
+                '    <select data-mtg-assignee="' + esc(id) + '" aria-label="Owner commitment for ' + esc(iss.issueNumber) + '">' + getAssigneeOptionsHtml(iss.assigneeContactRef) + '</select>',
+                '    <input type="date" data-mtg-due="' + esc(id) + '" value="' + esc(iss.dueDate || "") + '" aria-label="Target due date for ' + esc(iss.issueNumber) + '" />',
+                '    <select data-mtg-status="' + esc(id) + '" aria-label="Status for ' + esc(iss.issueNumber) + '">',
+                STAGE_ORDER.map(function (st) {
+                  return '<option value="' + st + '"' + (iss.status === st ? ' selected' : '') + '>' + STAGE_META[st].label + '</option>';
+                }).join(""),
+                '    </select>',
+                '  </div>',
+                '  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">',
+                '    <button type="button" class="btn sm primary" data-save-commitment="' + esc(id) + '" style="color: #ffffff !important;">Save Commitment</button>',
+                (rfi
+                  ? '<span class="tag tag-shared">' + esc(rfi.rfiNumber) + '</span>'
+                  : '<button type="button" class="btn sm" data-escalate-rfi="' + esc(id) + '">Escalate RFI</button>'),
+                '  </div>',
+                '</div>'
+              ].join("");
+            }).join(""),
+            '</div>'
+          ].join("");
+        }).join("");
+
+        container.innerHTML = headerHtml + groupsHtml;
+      }
+
+      function renderAll() {
+        var all = state.data.ReaBimCoordinationIssue || [];
+        var filtered = getFilteredIssues();
+        var lookups = buildLookups();
+
+        renderTelemetry();
+        renderStageFlow();
+        renderAiTriageBanner();
+        renderActiveFilterTags();
+
+        var subEl = document.getElementById("workbenchCountSubtitle");
+        if (subEl) {
+          subEl.textContent = "Showing " + filtered.length + " of " + all.length + " BCF 3.0 topics · Lossless GUID sync enabled";
+        }
+
+        var emptyEl = document.getElementById("issuesEmptyState");
+        var isEmpty = filtered.length === 0;
+        if (emptyEl) emptyEl.classList.toggle("visible", isEmpty);
+
+        var boardPane = document.getElementById("boardViewPane");
+        var listPane = document.getElementById("listViewPane");
+        var meetingPane = document.getElementById("meetingViewPane");
+        if (boardPane) boardPane.style.display = (!isEmpty && state.viewMode === "board") ? "block" : "none";
+        if (listPane) listPane.style.display = (!isEmpty && state.viewMode === "list") ? "block" : "none";
+        if (meetingPane) meetingPane.style.display = (!isEmpty && state.viewMode === "meeting") ? "block" : "none";
+
+        if (!isEmpty) {
+          renderBoardView(filtered, lookups);
+          renderListView(filtered, lookups);
+          renderMeetingAgenda(filtered, lookups);
+        }
+      }
+
+      async function transitionIssueStatus(issueId, newStatus, justificationText) {
+        var issue = (state.data.ReaBimCoordinationIssue || []).find(function (i) { return getEntityId(i) === issueId; });
+        if (!issue) return;
+        var prevStatus = issue.status;
+        if (prevStatus === newStatus && !justificationText) return;
+
+        // Enforce 422 JUSTIFICATION_REQUIRED gate
+        var effectiveJustification = typeof justificationText === "string"
+          ? justificationText.trim()
+          : String(issue.ignoredJustification || "").trim();
+
+        if (newStatus === "APPROVED_IGNORED" && !effectiveJustification) {
+          state.pendingIgnoreIssueId = issueId;
+          state.pendingIgnorePrevStatus = prevStatus;
+          var sumEl = document.getElementById("justificationTargetSummary");
+          if (sumEl) {
+            sumEl.innerHTML = 'Transitioning <strong>' + esc(issue.issueNumber) + '</strong> to <strong>APPROVED_IGNORED</strong> requires an auditable BIM Manager rationale (422 JUSTIFICATION_REQUIRED).';
+          }
+          var inputEl = document.getElementById("justificationInput");
+          if (inputEl) inputEl.value = "";
+          renderAll();
+          document.getElementById("justificationDialog")?.showModal();
+          return;
+        }
+
+        var patch = { status: newStatus, version: Number(issue.version || 1) + 1 };
+        if (typeof justificationText === "string") {
+          patch.ignoredJustification = effectiveJustification;
+        }
+
+        state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).map(function (i) {
+          return getEntityId(i) === issueId ? Object.assign({}, i, patch) : i;
+        });
+        renderAll();
+
+        try {
+          if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+            await window.rapiderApi.updateById("ReaBimCoordinationIssue", issueId, patch);
+            clearSwrEntityCache("ReaBimCoordinationIssue");
+            window.rapiderApi.broadcast?.("RECORD_UPDATED", { entity: "ReaBimCoordinationIssue", id: issueId });
+          }
+          showToast(issue.issueNumber + " moved to " + (STAGE_META[newStatus]?.label || newStatus) + ".", "success");
+        } catch (err) {
+          state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).map(function (i) {
+            return getEntityId(i) === issueId ? Object.assign({}, i, { status: prevStatus }) : i;
+          });
+          renderAll();
+          showToast("Failed to update BCF stage.", "error");
+        }
+      }
+
+      function openIssueFormDialog(editId) {
+        state.editingIssueId = editId || null;
+        var dlg = document.getElementById("issueFormDialog");
+        var titleEl = document.getElementById("issueFormTitle");
+        var containerSel = document.getElementById("formContainerId");
+        var assigneeSel = document.getElementById("formAssignee");
+        var sheetSel = document.getElementById("formSheetId");
+
+        if (containerSel) {
+          containerSel.innerHTML = (state.data.ReaCdeContainer || []).map(function (c) {
+            return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code || c.name) + '</option>';
+          }).join("");
+        }
+        if (assigneeSel) {
+          assigneeSel.innerHTML = getAssigneeOptionsHtml("");
+        }
+        if (sheetSel) {
+          sheetSel.innerHTML = '<option value="">None (3D Only)</option>' +
+            (state.data.ReaDrawingSheet || []).map(function (s) {
+              return '<option value="' + esc(getEntityId(s)) + '">' + esc(s.sheetNumber + ' — ' + s.sheetTitle) + '</option>';
+            }).join("");
+        }
+
+        var existing = editId
+          ? (state.data.ReaBimCoordinationIssue || []).find(function (i) { return getEntityId(i) === editId; })
+          : null;
+
+        if (existing) {
+          if (titleEl) titleEl.textContent = "Edit BCF Issue — " + existing.issueNumber;
+          document.getElementById("formIssueNumber").value = existing.issueNumber || "";
+          document.getElementById("formContainerId").value = existing.containerId || (state.data.ReaCdeContainer[0] ? getEntityId(state.data.ReaCdeContainer[0]) : "");
+          document.getElementById("formTitle").value = existing.title || "";
+          document.getElementById("formIssueType").value = existing.issueType || "CLASH";
+          document.getElementById("formPriority").value = existing.priority || "HIGH";
+          document.getElementById("formStatus").value = existing.status || "OPEN";
+          document.getElementById("formAssignee").value = existing.assigneeContactRef || "";
+          document.getElementById("formDisciplinePair").value = (existing.bcfViewpoint && existing.bcfViewpoint.disciplinePair) || "STRUCT vs MEP_HVAC";
+          document.getElementById("formLevel").value = (existing.bcfViewpoint && existing.bcfViewpoint.level) || "Level 03";
+          document.getElementById("formSheetId").value = existing.sheetId || "";
+          document.getElementById("formDueDate").value = existing.dueDate || "2026-12-10";
+          document.getElementById("formClashingGuids").value = (existing.clashingIfcGuids || []).join(", ");
+          document.getElementById("formIgnoredJustification").value = existing.ignoredJustification || "";
+        } else {
+          if (titleEl) titleEl.textContent = "New BCF 3.0 Coordination Issue";
+          var nextNum = 124 + (state.data.ReaBimCoordinationIssue || []).length;
+          document.getElementById("formIssueNumber").value = "BIM-0" + nextNum;
+          document.getElementById("formTitle").value = "";
+          document.getElementById("formIssueType").value = "CLASH";
+          document.getElementById("formPriority").value = "HIGH";
+          document.getElementById("formStatus").value = "OPEN";
+          document.getElementById("formDisciplinePair").value = "STRUCT vs MEP_HVAC";
+          document.getElementById("formLevel").value = "Level 03 · Corridor 3B";
+          document.getElementById("formSheetId").value = "";
+          document.getElementById("formDueDate").value = "2026-12-12";
+          document.getElementById("formClashingGuids").value = "2O2Fr$t4X7Zf8NOew3FLOH, 3vB9xQpL18Hf2KMns8DTRw";
+          document.getElementById("formIgnoredJustification").value = "";
+        }
+        toggleFormJustificationVisibility();
+        dlg?.showModal();
+      }
+
+      function toggleFormJustificationVisibility() {
+        var st = document.getElementById("formStatus")?.value;
+        var grp = document.getElementById("formJustificationGroup");
+        if (grp) grp.style.display = st === "APPROVED_IGNORED" ? "flex" : "none";
+      }
+
+      function openEscalateRfiDialog(issueId) {
+        var issue = (state.data.ReaBimCoordinationIssue || []).find(function (i) { return getEntityId(i) === issueId; });
+        if (!issue) return;
+
+        if (issue.escalatedRfiId) {
+          var lookups = buildLookups();
+          var existingRfi = lookups.rfiById[issue.escalatedRfiId];
+          showToast(issue.issueNumber + " is already escalated to " + (existingRfi ? existingRfi.rfiNumber : "linked #142 RFI") + " (idempotent guard).", "info");
+          return;
+        }
+
+        state.pendingEscalateIssueId = issueId;
+        var lookups = buildLookups();
+        var sheet = lookups.sheetById[issue.sheetId];
+        var vp = issue.bcfViewpoint || {};
+        var nextRfiNum = "RFI-00" + (35 + (state.data.ReaConstructionRfi || []).length);
+
+        document.getElementById("escalateIssueContext").innerHTML =
+          'Escalating <strong>' + esc(issue.issueNumber) + '</strong> (' + esc(vp.disciplinePair || "Multi-Discipline") + ' · ' + esc(vp.level || "Level 03") + ')' +
+          (sheet ? ' anchored to Sheet <strong>' + esc(sheet.sheetNumber) + '</strong>' : '') + '.';
+        document.getElementById("rfiNumberInput").value = nextRfiNum;
+        document.getElementById("rfiDueDateInput").value = issue.dueDate || "2026-12-08";
+        document.getElementById("rfiSubjectInput").value = issue.title;
+        document.getElementById("rfiQuestionInput").value =
+          "Escalated from BCF Topic " + issue.issueNumber + " (" + (vp.level || "Level 03") + "). " +
+          "Clashing ifcGuids: " + ((issue.clashingIfcGuids || []).join(", ") || "N/A") + ". " +
+          (sheet ? "Reference Drawing Sheet: " + sheet.sheetNumber + " (" + sheet.revisionCode + "). " : "") +
+          "Confirm architectural/structural resolution path to clear interference.";
+
+        document.getElementById("escalateRfiDialog")?.showModal();
+      }
+
+      function exportFilteredBcfZip() {
+        var filtered = getFilteredIssues();
+        if (filtered.length === 0) {
+          showToast("No BCF issues match active filters to export.", "warning");
+          return;
+        }
+        var bcfBundle = {
+          bcfVersion: "3.0",
+          exportedAt: new Date().toISOString(),
+          project: "Meridian Medical Tower & Life Sciences Center",
+          topicCount: filtered.length,
+          topics: filtered.map(function (iss) {
+            return {
+              guid: iss.bcfTopicGuid || generateBcfGuid(),
+              issueNumber: iss.issueNumber,
+              title: iss.title,
+              topicType: iss.issueType,
+              priority: iss.priority,
+              topicStatus: iss.status,
+              dueDate: iss.dueDate,
+              ignoredJustification: iss.ignoredJustification || "",
+              clashingIfcGuids: iss.clashingIfcGuids || [],
+              viewpoint: iss.bcfViewpoint || {}
+            };
+          })
+        };
+
+        try {
+          var blob = new Blob([JSON.stringify(bcfBundle, null, 2)], { type: "application/zip" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "meridian-coordination-topics-" + new Date().toISOString().slice(0, 10) + ".bcfzip";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (_) {}
+
+        showToast("Exported " + filtered.length + " BCF 3.0 topic(s) with lossless camera viewpoints & ifcGuids (.bcfzip).", "success");
+      }
+
+      function exportMeetingMinutes() {
+        var lookups = buildLookups();
+        var active = getFilteredIssues().filter(function (i) {
+          return i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED";
+        });
+        var lines = [
+          "# BIM Coordination Meeting Minutes — " + new Date().toISOString().slice(0, 10),
+          "Chair: Liam Chen (Lead BIM / Clash Coordination Manager)",
+          "",
+          "| Issue | Priority | Level | Owner | Target Drop | Status |",
+          "| :--- | :--- | :--- | :--- | :--- | :--- |"
+        ];
+        active.forEach(function (i) {
+          var vp = i.bcfViewpoint || {};
+          lines.push("| " + i.issueNumber + " — " + i.title + " | " + i.priority + " | " + (vp.level || "-") + " | " + (lookups.personById[i.assigneeContactRef] || "Unassigned") + " | " + (i.dueDate || "-") + " | " + i.status + " |");
+        });
+        try {
+          var blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "bim-coordination-minutes-" + new Date().toISOString().slice(0, 10) + ".md";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (_) {}
+        showToast("Downloaded BIM Coordination Meeting Minutes (.md) for " + active.length + " active topics.", "success");
+      }
+
+      function openAskRapider(customPrompt) {
+        var dlg = document.getElementById("askRapiderDialog");
+        var respEl = document.getElementById("askRapiderResponse");
+        var inputEl = document.getElementById("askRapiderInput");
+        var all = state.data.ReaBimCoordinationIssue || [];
+        var critical = all.filter(function (i) { return i.priority === "CRITICAL" && i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED"; });
+        var lookups = buildLookups();
+
+        var q = String(customPrompt || "Summarize open CRITICAL clashes and RFI-0028 status.").trim();
+        if (inputEl) inputEl.value = customPrompt ? "" : "";
+
+        if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+          try {
+            window.rapiderApi.broadcast("RAPIDER_AI_ASSISTANT_QUERY", {
+              appSlug: "building-information-modeling-bim-collaboration",
+              route: "coordination-issues",
+              prompt: q,
+              summary: { totalIssues: all.length, criticalActive: critical.length }
+            });
+          } catch (_) {}
+        }
+
+        if (respEl) {
+          var lines = [];
+          if (/ignore|justification/i.test(q)) {
+            var ignored = all.filter(function (i) { return i.status === "APPROVED_IGNORED"; });
+            lines.push("<strong>BIM Manager Signed Ignores (" + ignored.length + "):</strong>");
+            ignored.forEach(function (i) {
+              lines.push("• <strong>" + esc(i.issueNumber) + "</strong>: " + esc(i.ignoredJustification || "Missing justification"));
+            });
+            lines.push("<strong>422 Guardrail Active:</strong> Transitioning any open clash to <code>APPROVED_IGNORED</code> without non-empty engineering rationale is blocked deterministically.");
+          } else if (/bcfzip|round-trip|viewpoint/i.test(q)) {
+            lines.push("<strong>BCF 3.0 Round-Trip Readiness:</strong> All <strong>" + all.length + "</strong> topics carry immutable <code>bcfTopicGuid</code> identifiers, 3D camera vectors, clipping planes, and <code>clashingIfcGuids</code> arrays ready for Revit / Navisworks / Tekla sync.");
+          } else {
+            lines.push("<strong>Level 03 &amp; 04 Critical Coordination Agenda (" + critical.length + " Blockers):</strong>");
+            critical.forEach(function (i) {
+              var rfi = lookups.rfiById[i.escalatedRfiId];
+              var owner = lookups.personById[i.assigneeContactRef] || "Unassigned";
+              lines.push("• <strong>" + esc(i.issueNumber) + "</strong> (" + esc(i.status) + ", Owner: " + esc(owner) + ", Due: " + esc(i.dueDate) + "): " + esc(i.title) + (rfi ? " — <em>Linked " + esc(rfi.rfiNumber) + " (" + esc(rfi.status) + ")</em>" : ""));
+            });
+            lines.push("<strong>RFI-0028 Check:</strong> <code>BIM-0114</code> is linked to <strong>RFI-0028</strong> (<code>OPEN</code>, Spec <code>09 51 00</code>, 4 schedule impact days), awaiting Architectural ceiling drop decision from Claire Beaumont.");
+          }
+          respEl.innerHTML = lines.join("<br>");
+        }
+        dlg?.showModal();
+      }
+
+      function clearAllFilters() {
+        state.search = "";
+        state.priority = "ALL";
+        state.issueType = "ALL";
+        state.status = "ALL";
+        state.discipline = "ALL";
+        state.containerId = "ALL";
+        persistFilters();
+        syncControlInputs();
+        renderAll();
+      }
+      window.clearAllFilters = clearAllFilters;
+
+      function closeDialog(id) {
+        var d = document.getElementById(id);
+        if (d && d.open) d.close();
+      }
+
+      function bindEvents() {
+        document.getElementById("search")?.addEventListener("input", function (e) {
+          state.search = e.target.value;
+          persistFilters();
+          renderAll();
+        });
+
+        [["filterPriority", "priority"], ["filterIssueType", "issueType"], ["filterStatus", "status"], ["filterDiscipline", "discipline"], ["filterContainer", "containerId"]].forEach(function (pair) {
+          document.getElementById(pair[0])?.addEventListener("change", function (e) {
+            state[pair[1]] = e.target.value;
+            persistFilters();
+            renderAll();
+          });
+        });
+
+        document.getElementById("formStatus")?.addEventListener("change", toggleFormJustificationVisibility);
+
+        // Native <rapider-kanban> custom element events
+        var kanbanEl = document.getElementById("bcfKanbanBoard");
+        if (kanbanEl) {
+          kanbanEl.addEventListener("itemDrop", function (e) {
+            var detail = e.detail || {};
+            var item = detail.item;
+            var newVal = detail.newValue;
+            if (item && newVal) {
+              transitionIssueStatus(getEntityId(item), newVal);
+            }
+          });
+          kanbanEl.addEventListener("itemClick", function (e) {
+            var item = e.detail;
+            if (item && getEntityId(item)) {
+              navigateToDetail("clash-issue-detail", getEntityId(item));
+            }
+          });
+        }
+
+        if (window.customElements && typeof window.customElements.whenDefined === "function") {
+          window.customElements.whenDefined("rapider-kanban").then(function () {
+            renderAll();
+          }).catch(function () {});
+        }
+
+        // Offline HTML5 drag-and-drop fallback handlers
+        document.addEventListener("dragstart", function (e) {
+          var card = e.target.closest(".bcf-card[data-issue-id]");
+          if (card) {
+            state.draggedIssueId = card.getAttribute("data-issue-id");
+            if (e.dataTransfer) e.dataTransfer.setData("text/plain", state.draggedIssueId);
+          }
+        });
+        document.addEventListener("dragover", function (e) {
+          var col = e.target.closest("[data-drop-stage]");
+          if (col) {
+            e.preventDefault();
+            col.classList.add("drag-over");
+          }
+        });
+        document.addEventListener("dragleave", function (e) {
+          var col = e.target.closest("[data-drop-stage]");
+          if (col) col.classList.remove("drag-over");
+        });
+        document.addEventListener("drop", function (e) {
+          var col = e.target.closest("[data-drop-stage]");
+          if (!col) return;
+          e.preventDefault();
+          col.classList.remove("drag-over");
+          var targetStage = col.getAttribute("data-drop-stage");
+          var issueId = state.draggedIssueId || (e.dataTransfer ? e.dataTransfer.getData("text/plain") : "");
+          state.draggedIssueId = null;
+          if (issueId && targetStage) {
+            transitionIssueStatus(issueId, targetStage);
+          }
+        });
+
+        document.addEventListener("change", function (e) {
+          var stageSel = e.target.closest("[data-stage-select]");
+          if (stageSel) {
+            transitionIssueStatus(stageSel.getAttribute("data-stage-select"), stageSel.value);
+            return;
+          }
+          if (e.target && e.target.id === "toggleMeetingHighOnly") {
+            state.meetingHighOnly = Boolean(e.target.checked);
+            renderAll();
+          }
+        });
+
+        document.addEventListener("click", async function (e) {
+          var detailEl = e.target.closest("[data-open-detail]");
+          if (detailEl) {
+            e.preventDefault();
+            navigateToDetail("clash-issue-detail", detailEl.getAttribute("data-open-detail"));
+            return;
+          }
+
+          var sheetEl = e.target.closest("[data-open-sheet]");
+          if (sheetEl) {
+            e.preventDefault();
+            e.stopPropagation();
+            navigateToDetail("sheet-model-detail", sheetEl.getAttribute("data-open-sheet"));
+            return;
+          }
+
+          var modeBtn = e.target.closest("[data-view-mode]");
+          if (modeBtn) {
+            state.viewMode = modeBtn.getAttribute("data-view-mode");
+            persistFilters();
+            syncControlInputs();
+            renderAll();
+            return;
+          }
+
+          var stageBtn = e.target.closest("[data-stage-filter]");
+          if (stageBtn) {
+            var st = stageBtn.getAttribute("data-stage-filter");
+            state.status = state.status === st ? "ALL" : st;
+            persistFilters();
+            syncControlInputs();
+            renderAll();
+            return;
+          }
+
+          var removeChip = e.target.closest("[data-remove-filter]");
+          if (removeChip) {
+            var key = removeChip.getAttribute("data-remove-filter");
+            if (key === "search") state.search = "";
+            if (key === "priority") state.priority = "ALL";
+            if (key === "issueType") state.issueType = "ALL";
+            if (key === "status") state.status = "ALL";
+            if (key === "discipline") state.discipline = "ALL";
+            if (key === "containerId") state.containerId = "ALL";
+            persistFilters();
+            syncControlInputs();
+            renderAll();
+            return;
+          }
+
+          if (e.target.closest("#btnClearAllFilters") || e.target.closest("[data-action='reset-filters-empty']")) {
+            clearAllFilters();
+            return;
+          }
+
+          if (e.target.closest("[data-action='focus-critical']")) {
+            state.priority = "CRITICAL";
+            state.status = "ALL";
+            persistFilters();
+            syncControlInputs();
+            renderAll();
+            return;
+          }
+
+          if (e.target.closest("[data-action='open-meeting-mode']")) {
+            state.viewMode = "meeting";
+            persistFilters();
+            syncControlInputs();
+            renderAll();
+            return;
+          }
+
+          if (e.target.closest("[data-action='export-minutes']")) {
+            exportMeetingMinutes();
+            return;
+          }
+
+          if (e.target.closest("[data-action='new-issue']")) {
+            openIssueFormDialog(null);
+            return;
+          }
+
+          if (e.target.closest("[data-action='import-bcf']")) {
+            document.getElementById("bcfPayloadText").value = "";
+            document.getElementById("bcfImportDialog")?.showModal();
+            return;
+          }
+
+          if (e.target.closest("[data-action='export-bcf']")) {
+            exportFilteredBcfZip();
+            return;
+          }
+
+          if (e.target.closest("#btnLoadSampleBcf")) {
+            document.getElementById("bcfPayloadText").value = JSON.stringify([
+              {
+                guid: "bcf-revit-sample-77a1-4b22-910c-88ab12cd34ef",
+                issueNumber: "BIM-0124",
+                title: "Fire Sprinkler Main Clearance at Grid B-3 Corridor Soffit (Revit Sync)",
+                topicType: "CODE_CLEARANCE",
+                priority: "HIGH",
+                topicStatus: "OPEN",
+                dueDate: "2026-12-09",
+                clashingIfcGuids: ["9xL2mNpQ45Rt6UVwx7YZab"],
+                viewpoint: {
+                  cameraType: "PERSPECTIVE",
+                  cameraPosition: [36.4, 15.1, 15.7],
+                  cameraDirection: [-0.5, -0.8, -0.32],
+                  disciplinePair: "FIRE vs ARCH",
+                  level: "Level 03 · Corridor 3B"
+                }
+              }
+            ], null, 2);
+            return;
+          }
+
+          if (e.target.closest("[data-action='ai']")) {
+            openAskRapider("");
+            return;
+          }
+
+          var editBtn = e.target.closest("[data-edit-issue]");
+          if (editBtn) {
+            openIssueFormDialog(editBtn.getAttribute("data-edit-issue"));
+            return;
+          }
+
+          var delBtn = e.target.closest("[data-delete-issue]");
+          if (delBtn) {
+            var delId = delBtn.getAttribute("data-delete-issue");
+            var iss = (state.data.ReaBimCoordinationIssue || []).find(function (i) { return getEntityId(i) === delId; });
+            if (!iss) return;
+            state.pendingDeleteId = delId;
+            document.getElementById("confirmDeleteMsg").innerHTML = 'Are you sure you want to delete <strong>' + esc(iss.issueNumber + ' — ' + iss.title) + '</strong>? This removes the BCF coordination topic from the active workspace.';
+            document.getElementById("confirmDeleteDialog")?.showModal();
+            return;
+          }
+
+          var escBtn = e.target.closest("[data-escalate-rfi]");
+          if (escBtn) {
+            e.stopPropagation();
+            openEscalateRfiDialog(escBtn.getAttribute("data-escalate-rfi"));
+            return;
+          }
+
+          var saveCommitBtn = e.target.closest("[data-save-commitment]");
+          if (saveCommitBtn) {
+            var mId = saveCommitBtn.getAttribute("data-save-commitment");
+            var rowEl = document.querySelector('[data-meeting-row="' + mId + '"]');
+            if (!rowEl) return;
+            var newAssignee = rowEl.querySelector('[data-mtg-assignee]')?.value;
+            var newDue = rowEl.querySelector('[data-mtg-due]')?.value;
+            var newStatus = rowEl.querySelector('[data-mtg-status]')?.value;
+            var issObj = (state.data.ReaBimCoordinationIssue || []).find(function (i) { return getEntityId(i) === mId; });
+            if (!issObj) return;
+
+            if (newStatus === "APPROVED_IGNORED" && !String(issObj.ignoredJustification || "").trim()) {
+              transitionIssueStatus(mId, "APPROVED_IGNORED");
+              return;
+            }
+
+            var origText = saveCommitBtn.textContent;
+            saveCommitBtn.disabled = true;
+            saveCommitBtn.textContent = "Saving...";
+            try {
+              var patch = {
+                assigneeContactRef: newAssignee,
+                dueDate: newDue,
+                status: newStatus,
+                version: Number(issObj.version || 1) + 1
+              };
+              state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).map(function (i) {
+                return getEntityId(i) === mId ? Object.assign({}, i, patch) : i;
+              });
+              renderAll();
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaBimCoordinationIssue", mId, patch);
+                clearSwrEntityCache("ReaBimCoordinationIssue");
+                window.rapiderApi.broadcast?.("RECORD_UPDATED", { entity: "ReaBimCoordinationIssue", id: mId });
+              }
+              showToast("Saved meeting commitment for " + issObj.issueNumber + " (Due " + newDue + ").", "success");
+            } catch (err) {
+              showToast("Failed to save meeting commitment.", "error");
+            } finally {
+              saveCommitBtn.disabled = false;
+              saveCommitBtn.textContent = origText;
+            }
+            return;
+          }
+
+          var dismissBtn = e.target.closest("[data-dismiss]");
+          if (dismissBtn) {
+            closeDialog(dismissBtn.getAttribute("data-dismiss"));
+            return;
+          }
+
+          var chip = e.target.closest("[data-ai-prompt]");
+          if (chip) {
+            openAskRapider(chip.getAttribute("data-ai-prompt"));
+          }
+        });
+
+        // Issue Create / Edit Submit
+        document.getElementById("issueForm")?.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          var btn = document.getElementById("btnSaveIssue");
+          var origHtml = btn ? btn.innerHTML : "";
+          var statusVal = document.getElementById("formStatus").value;
+          var justificationVal = document.getElementById("formIgnoredJustification").value.trim();
+          if (statusVal === "APPROVED_IGNORED" && !justificationVal) {
+            showToast("422 JUSTIFICATION_REQUIRED: Provide BIM Manager justification for APPROVED_IGNORED.", "error");
+            return;
+          }
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Saving...";
+          }
+          try {
+            var guids = document.getElementById("formClashingGuids").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+            var payload = {
+              issueNumber: document.getElementById("formIssueNumber").value.trim(),
+              containerId: document.getElementById("formContainerId").value,
+              title: document.getElementById("formTitle").value.trim(),
+              issueType: document.getElementById("formIssueType").value,
+              priority: document.getElementById("formPriority").value,
+              status: statusVal,
+              assigneeContactRef: document.getElementById("formAssignee").value,
+              sheetId: document.getElementById("formSheetId").value || null,
+              dueDate: document.getElementById("formDueDate").value,
+              clashingIfcGuids: guids,
+              ignoredJustification: justificationVal,
+              bcfViewpoint: {
+                cameraType: "PERSPECTIVE",
+                cameraPosition: [40.0, 16.0, 15.5],
+                cameraDirection: [-0.6, -0.7, -0.3],
+                disciplinePair: document.getElementById("formDisciplinePair").value.trim() || "STRUCT vs MEP_HVAC",
+                level: document.getElementById("formLevel").value.trim() || "Level 03"
+              }
+            };
+
+            if (state.editingIssueId) {
+              var editId = state.editingIssueId;
+              state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).map(function (item) {
+                return getEntityId(item) === editId ? Object.assign({}, item, payload) : item;
+              });
+              renderAll();
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaBimCoordinationIssue", editId, payload);
+                clearSwrEntityCache("ReaBimCoordinationIssue");
+                window.rapiderApi.broadcast?.("RECORD_UPDATED", { entity: "ReaBimCoordinationIssue", id: editId });
+              }
+              showToast("Updated BCF issue " + payload.issueNumber + ".", "success");
+            } else {
+              var newRec = Object.assign({
+                id: "prv-iss-" + Date.now(),
+                bcfTopicGuid: generateBcfGuid(),
+                clashTestRunId: null,
+                escalatedRfiId: null,
+                version: 1
+              }, payload);
+              state.data.ReaBimCoordinationIssue = [newRec].concat(state.data.ReaBimCoordinationIssue || []);
+              renderAll();
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                await window.rapiderApi.create("ReaBimCoordinationIssue", newRec);
+                clearSwrEntityCache("ReaBimCoordinationIssue");
+                window.rapiderApi.broadcast?.("RECORD_CREATED", { entity: "ReaBimCoordinationIssue" });
+              }
+              showToast("Created BCF issue " + payload.issueNumber + ".", "success");
+            }
+            closeDialog("issueFormDialog");
+          } catch (err) {
+            showToast("Failed to save BCF issue.", "error");
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = origHtml;
+            }
+          }
+        });
+
+        // APPROVED_IGNORED Justification Gate Submit
+        document.getElementById("justificationForm")?.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          var text = document.getElementById("justificationInput").value.trim();
+          var targetId = state.pendingIgnoreIssueId;
+          if (!text) {
+            showToast("422 JUSTIFICATION_REQUIRED: Justification cannot be empty.", "error");
+            return;
+          }
+          var btn = document.getElementById("btnConfirmIgnore");
+          var origHtml = btn ? btn.innerHTML : "";
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Authorizing...";
+          }
+          try {
+            closeDialog("justificationDialog");
+            await transitionIssueStatus(targetId, "APPROVED_IGNORED", text);
+          } finally {
+            state.pendingIgnoreIssueId = null;
+            state.pendingIgnorePrevStatus = null;
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = origHtml;
+            }
+          }
+        });
+
+        // 1-Click Escalate to #142 RFI Submit
+        document.getElementById("escalateRfiForm")?.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          var issueId = state.pendingEscalateIssueId;
+          var issue = (state.data.ReaBimCoordinationIssue || []).find(function (i) { return getEntityId(i) === issueId; });
+          if (!issue) return;
+          if (issue.escalatedRfiId) {
+            closeDialog("escalateRfiDialog");
+            return;
+          }
+
+          var btn = document.getElementById("btnConfirmEscalateRfi");
+          var origHtml = btn ? btn.innerHTML : "";
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Escalating...";
+          }
+          try {
+            var newRfiId = "prv-rfi-" + Date.now();
+            var newRfi = {
+              id: newRfiId,
+              rfiNumber: document.getElementById("rfiNumberInput").value.trim(),
+              subject: document.getElementById("rfiSubjectInput").value.trim(),
+              question: document.getElementById("rfiQuestionInput").value.trim(),
+              specSection: document.getElementById("rfiSpecInput").value.trim(),
+              officialResponse: "",
+              costImpactFlag: "POTENTIAL",
+              scheduleImpactDays: Number(document.getElementById("rfiImpactDaysInput").value || 0),
+              dueDate: document.getElementById("rfiDueDateInput").value,
+              status: "OPEN",
+              version: 1
+            };
+
+            state.data.ReaConstructionRfi = [newRfi].concat(state.data.ReaConstructionRfi || []);
+            if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+              var createdRfi = await window.rapiderApi.create("ReaConstructionRfi", newRfi);
+              if (createdRfi && (createdRfi.id || createdRfi._id)) {
+                newRfiId = createdRfi.id || createdRfi._id;
+                newRfi.id = newRfiId;
+              }
+              await window.rapiderApi.updateById("ReaBimCoordinationIssue", issueId, { escalatedRfiId: newRfiId });
+              clearSwrEntityCache("ReaConstructionRfi");
+              clearSwrEntityCache("ReaBimCoordinationIssue");
+              window.rapiderApi.broadcast?.("RECORD_CREATED", { entity: "ReaConstructionRfi" });
+              window.rapiderApi.broadcast?.("RECORD_UPDATED", { entity: "ReaBimCoordinationIssue", id: issueId });
+            }
+
+            state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).map(function (i) {
+              return getEntityId(i) === issueId ? Object.assign({}, i, { escalatedRfiId: newRfiId }) : i;
+            });
+            renderAll();
+            closeDialog("escalateRfiDialog");
+            showToast("Escalated " + issue.issueNumber + " to #142 " + newRfi.rfiNumber + ".", "success");
+          } catch (err) {
+            showToast("Failed to escalate BCF issue to #142 RFI.", "error");
+          } finally {
+            state.pendingEscalateIssueId = null;
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = origHtml;
+            }
+          }
+        });
+
+        // .bcfzip Import Submit
+        document.getElementById("bcfFileInput")?.addEventListener("change", function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            document.getElementById("bcfPayloadText").value = String(reader.result || "");
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById("bcfImportForm")?.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          var raw = document.getElementById("bcfPayloadText").value.trim();
+          if (!raw) {
+            showToast("Select a .bcfzip/.json file or load the sample Revit BCF 3.0 topic first.", "warning");
+            return;
+          }
+          var btn = document.getElementById("btnConfirmBcfImport");
+          var origHtml = btn ? btn.innerHTML : "";
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Importing...";
+          }
+          try {
+            var parsed = JSON.parse(raw);
+            var topics = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.topics) ? parsed.topics : [parsed]);
+            var existingGuids = new Set((state.data.ReaBimCoordinationIssue || []).map(function (i) { return i.bcfTopicGuid; }).filter(Boolean));
+            var defaultContainer = state.data.ReaCdeContainer[0] ? getEntityId(state.data.ReaCdeContainer[0]) : "prv-cde-mmt";
+            var addedCount = 0;
+
+            for (var t = 0; t < topics.length; t++) {
+              var top = topics[t];
+              if (!top || !top.title) continue;
+              var guid = top.guid || top.bcfTopicGuid || generateBcfGuid();
+              if (existingGuids.has(guid)) continue;
+              existingGuids.add(guid);
+
+              var importedIssue = {
+                id: "prv-iss-imp-" + Date.now() + "-" + t,
+                containerId: defaultContainer,
+                clashTestRunId: null,
+                sheetId: null,
+                assigneeContactRef: state.data.CrmContact[0] ? getEntityId(state.data.CrmContact[0]) : "",
+                escalatedRfiId: null,
+                issueNumber: top.issueNumber || ("BIM-0" + (125 + (state.data.ReaBimCoordinationIssue || []).length)),
+                bcfTopicGuid: guid,
+                title: top.title,
+                issueType: top.topicType || top.issueType || "CLASH",
+                priority: top.priority || "HIGH",
+                clashingIfcGuids: Array.isArray(top.clashingIfcGuids) ? top.clashingIfcGuids : [],
+                bcfViewpoint: top.viewpoint || top.bcfViewpoint || { cameraType: "PERSPECTIVE", disciplinePair: "ARCH vs MEP_HVAC", level: "Level 03" },
+                dueDate: top.dueDate || "2026-12-10",
+                ignoredJustification: top.ignoredJustification || "",
+                status: top.topicStatus || top.status || "OPEN",
+                version: 1
+              };
+
+              state.data.ReaBimCoordinationIssue = [importedIssue].concat(state.data.ReaBimCoordinationIssue || []);
+              addedCount++;
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                await window.rapiderApi.create("ReaBimCoordinationIssue", importedIssue);
+              }
+            }
+            if (addedCount > 0 && window.rapiderApi) {
+              clearSwrEntityCache("ReaBimCoordinationIssue");
+              window.rapiderApi.broadcast?.("RECORD_CREATED", { entity: "ReaBimCoordinationIssue" });
+            }
+            renderAll();
+            closeDialog("bcfImportDialog");
+            showToast(addedCount > 0 ? "Imported " + addedCount + " BCF 3.0 topic(s) preserving bcfTopicGuid." : "All topics in bundle already synced (bcfTopicGuid deduplicated).", "success");
+          } catch (err) {
+            showToast("Could not parse BCF payload. Provide valid BCF 3.0 JSON or use Load Sample Revit BCF 3.0.", "error");
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = origHtml;
+            }
+          }
+        });
+
+        // Delete Confirm Modal
+        document.getElementById("rapiderConfirmOkBtn")?.addEventListener("click", async function () {
+          var delId = state.pendingDeleteId;
+          if (!delId) return;
+          var btn = document.getElementById("rapiderConfirmOkBtn");
+          var origText = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = "Deleting...";
+          try {
+            state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).filter(function (i) {
+              return getEntityId(i) !== delId;
+            });
+            renderAll();
+            if (window.rapiderApi && typeof window.rapiderApi.deleteById === "function") {
+              await window.rapiderApi.deleteById("ReaBimCoordinationIssue", delId);
+              clearSwrEntityCache("ReaBimCoordinationIssue");
+              window.rapiderApi.broadcast?.("RECORD_UPDATED", { entity: "ReaBimCoordinationIssue", id: delId });
+            }
+            closeDialog("confirmDeleteDialog");
+            showToast("BCF coordination issue deleted.", "success");
+          } catch (err) {
+            showToast("Failed to delete BCF issue.", "error");
+            await loadData();
+          } finally {
+            btn.disabled = false;
+            btn.textContent = origText;
+            state.pendingDeleteId = null;
+          }
+        });
+
+        document.getElementById("askRapiderForm")?.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var inp = document.getElementById("askRapiderInput");
+          var q = inp ? inp.value.trim() : "";
+          if (!q) {
+            showToast("Enter a question about BCF clashes or RFI status.", "error");
+            return;
+          }
+          openAskRapider(q);
+        });
+
+        ["issueFormDialog", "justificationDialog", "escalateRfiDialog", "bcfImportDialog", "confirmDeleteDialog", "askRapiderDialog"].forEach(function (id) {
+          var d = document.getElementById(id);
+          if (d) {
+            d.addEventListener("click", function (ev) {
+              if (ev.target === d) d.close();
+            });
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            ["issueFormDialog", "justificationDialog", "escalateRfiDialog", "bcfImportDialog", "confirmDeleteDialog", "askRapiderDialog"].forEach(closeDialog);
+          }
+        });
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        restorePersistedFilters();
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>

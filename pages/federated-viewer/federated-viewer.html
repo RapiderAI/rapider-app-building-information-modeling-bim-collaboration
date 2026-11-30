@@ -1,0 +1,3762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Federated 3D / 2D Explorer — Rapider BIM Collaboration</title>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 22px 24px 34px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 740px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.danger {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff !important;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover:not(:disabled) {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    .mobile-menu {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Compact 5px Semantic Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    .disc-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Dark Viewport Command & Telemetry Bar */
+    .viewport-bar {
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      border-radius: var(--radius-panel);
+      padding: 14px 18px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .view-picker-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 280px;
+      flex: 1;
+    }
+
+    .view-picker-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .view-select {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      min-width: 310px;
+      max-width: 100%;
+      cursor: pointer;
+    }
+
+    .view-select option {
+      background: #1d2036;
+      color: #ffffff;
+    }
+
+    .view-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .wip-lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .view-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(118px, auto));
+      gap: 10px;
+    }
+
+    .view-kpi {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .view-kpi-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.66);
+      font-weight: 700;
+    }
+
+    .view-kpi-val {
+      font-size: 19px;
+      font-weight: 750;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .view-kpi-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* Full-Bleed 3-Pane Explorer Studio */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr) 316px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .studio-pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .pane-section {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pane-section:last-child {
+      border-bottom: 0;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pane-title {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+    }
+
+    /* Left Pane: Discipline Tree & Level Slicer */
+    .disc-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .disc-node {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: var(--surface-subtle);
+      transition: border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .disc-node.hidden-layer {
+      opacity: 0.56;
+    }
+
+    .disc-node.isolated {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .disc-node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .disc-check-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .disc-check-label input {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .disc-node-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 5px;
+      padding-left: 23px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .model-code-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 165px;
+      display: inline-block;
+    }
+
+    .model-code-link:hover {
+      text-decoration: underline;
+    }
+
+    .wip-excluded-box {
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px dashed var(--border-strong);
+      background: var(--slate-soft);
+      font-size: 11.5px;
+      color: var(--slate);
+    }
+
+    .wip-excluded-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 11px;
+    }
+
+    /* Section Slider */
+    .slicer-box {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .slicer-readout-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .slicer-range {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .preset-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Saved Viewpoints */
+    .viewpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .viewpoint-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .viewpoint-btn:hover {
+      border-color: #cfc6f7;
+      background: var(--surface);
+    }
+
+    .viewpoint-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .vp-name {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .vp-coords {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Center Viewport Canvas */
+    .viewport-pane {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .viewport-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 33, 55, 0.06);
+    }
+
+    .hybrid-bar {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .sheet-select {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .canvas-stage {
+      position: relative;
+      background: linear-gradient(180deg, #1b1e33 0%, #232742 100%);
+      min-height: 540px;
+      height: 560px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .canvas-stage.plan-mode {
+      background: linear-gradient(180deg, #171b2d 0%, #1e2338 100%);
+    }
+
+    .canvas-stage.tool-measure {
+      cursor: crosshair;
+    }
+
+    .canvas-stage.tool-pin {
+      cursor: cell;
+    }
+
+    #federatedCanvasSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .hud-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: rgba(23, 33, 55, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-bottom-right {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(23, 33, 55, 0.86);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-btn:hover {
+      background: rgba(104, 84, 223, 0.9);
+    }
+
+    .hud-measure-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(104, 84, 223, 0.65);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .viewport-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .inline-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 650;
+      font-size: 12px;
+    }
+
+    .inline-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Right Inspector Pane */
+    .inspector-tabs {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      gap: 4px;
+    }
+
+    .inspector-tab {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .inspector-tab.active {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--primary);
+    }
+
+    .inspector-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 640px;
+      overflow-y: auto;
+    }
+
+    .prop-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: var(--surface-subtle);
+    }
+
+    .prop-card-title {
+      font-size: 11px;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kv-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .kv-key {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .kv-val {
+      color: var(--ink);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .guid-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--canvas);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .issue-mini-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.14s ease;
+    }
+
+    .issue-mini-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Inline AI Query */
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .ai-output {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 7px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+      color: var(--ink);
+      background: var(--surface);
+      min-width: 0;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-panel);
+      padding: 44px 24px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    /* Native Dialog Modals */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      width: min(640px, calc(100vw - 28px));
+      max-height: calc(100vh - 36px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+    }
+
+    dialog::backdrop {
+      background: rgba(23, 33, 55, 0.45);
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      overflow-y: auto;
+      max-height: calc(100vh - 180px);
+    }
+
+    .dialog-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .field-textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .model-pick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .model-pick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+    }
+
+    .model-pick-row.locked {
+      opacity: 0.62;
+      background: var(--slate-soft);
+    }
+
+    /* Toast Stack */
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 10px 26px rgba(23, 33, 55, 0.22);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1260px) {
+      .studio-grid {
+        grid-template-columns: 248px minmax(0, 1fr);
+      }
+      .inspector-pane {
+        grid-column: 1 / -1;
+      }
+      .inspector-body {
+        max-height: none;
+      }
+      .view-kpis {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 244px !important;
+        transform: translateX(-100%);
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 16px 14px 28px;
+      }
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-stage {
+        min-height: 410px;
+        height: 420px;
+      }
+      .view-select {
+        min-width: 0;
+        width: 100%;
+      }
+    }
+  </style>
+      <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link active" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · OPENBIM 3D/2D FEDERATION</span>
+              <h1 class="page-title">Federated 3D / 2D Explorer</h1>
+              <p class="subtitle">Explore SHARED and PUBLISHED discipline models with Z-axis sectioning, calibrated 2D-on-3D sheet overlays, laser measurement, ifcGuid inspection, and Watch Group alerts.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+            <button type="button" id="btnAssembleViewSet" class="btn primary" data-action="open-assemble-view" style="color: #ffffff !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Assemble View Set</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Empty State when no ReaFederatedModelView records exist -->
+        <section id="viewerEmptyState" class="empty-state" aria-live="polite">
+          <div class="empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <h2 style="margin:0;font-size:17px;">Select or create a Federated Coordination Set containing SHARED or PUBLISHED models</h2>
+          <p style="margin:0;color:var(--muted);max-width:480px;">ISO 19650 coordination sets automatically isolate private WIP and Holding Area models while uniting eligible SHARED and PUBLISHED discipline deliverables.</p>
+          <button type="button" class="btn primary" data-action="open-assemble-view" style="color: #ffffff !important;margin-top:6px;">+ Assemble View Set</button>
+        </section>
+
+        <!-- Active Explorer Studio -->
+        <div id="explorerWorkspace">
+          <!-- Dark Command & Telemetry Bar -->
+          <section class="viewport-bar" id="viewportCommandBar" aria-label="Federated coordination view selector and telemetry">
+            <div class="view-picker-wrap">
+              <div class="view-picker-top">
+                <select id="selectFederatedView" class="view-select" aria-label="Select Federated Coordination Set"></select>
+                <span id="viewZonePill" class="wip-lock-pill"></span>
+              </div>
+              <div class="view-meta-row">
+                <span class="wip-lock-pill" title="Private WIP and Holding Area models are strictly blocked from cross-discipline Federated Views">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <span id="wipIsolationLabel">ISO 19650 WIP Isolation: Private WIP &amp; Holding Area models excluded</span>
+                </span>
+                <span id="viewContainerLabel"></span>
+              </div>
+            </div>
+            <div class="view-kpis" id="viewportKpiStrip"></div>
+          </section>
+
+          <!-- 3-Pane Interactive Studio: Left Tree/Slicer | Center Hybrid Viewport | Right Property & BCF/AI Inspector -->
+          <section class="studio-grid" aria-label="Interactive 3D and 2D Federated Studio">
+            <!-- Left Pane -->
+            <aside class="studio-pane" aria-label="Discipline layers, level slicer, and saved viewpoints">
+              <div class="pane-section">
+                <div class="pane-head">
+                  <h2 class="pane-title">Discipline Models</h2>
+                  <div style="display:flex;gap:4px;">
+                    <button type="button" id="btnShowAllDisc" class="btn xs">Show All</button>
+                    <button type="button" id="btnResetIsolation" class="btn xs quiet">Reset</button>
+                  </div>
+                </div>
+                <div id="disciplineTreeList" class="disc-tree"></div>
+                <div id="wipExcludedList" class="wip-excluded-box"></div>
+              </div>
+
+              <div class="pane-section">
+                <div class="pane-head">
+                  <h2 class="pane-title">Z-Axis Section Plane</h2>
+                  <button type="button" id="btnToggleXray" class="btn xs">X-Ray Off</button>
+                </div>
+                <div class="slicer-box">
+                  <div class="slicer-readout-row">
+                    <span style="color:var(--muted);font-weight:600;">Cut Elevation</span>
+                    <strong id="sectionHeightReadout" class="tabular mono" style="color:var(--primary);">Z = 16.4 m</strong>
+                  </div>
+                  <input id="sectionHeightSlider" class="slicer-range" type="range" min="12.0" max="24.0" step="0.1" value="16.4" aria-label="Z-axis section cut elevation in meters" />
+                  <div class="preset-row">
+                    <button type="button" class="preset-btn" data-section-preset="12.6">L03 Slab 12.6m</button>
+                    <button type="button" class="preset-btn active" data-section-preset="16.4">Plenum 16.4m</button>
+                    <button type="button" class="preset-btn" data-section-preset="24.0">Full 24.0m</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pane-section">
+                <div class="pane-head">
+                  <h2 class="pane-title">Saved Viewpoints</h2>
+                  <button type="button" id="btnSaveViewpoint" class="btn xs">+ Save</button>
+                </div>
+                <div id="savedViewpointsList" class="viewpoint-list"></div>
+              </div>
+            </aside>
+
+            <!-- Center Pane: 3D/2D Hybrid Canvas -->
+            <section class="studio-pane viewport-pane" aria-label="Interactive 3D and 2D hybrid canvas">
+              <div class="viewport-toolbar">
+                <div class="tool-group">
+                  <div class="seg-tabs" role="tablist" aria-label="Viewport projection">
+                    <button type="button" class="seg-tab active" data-projection="iso">3D Isometric</button>
+                    <button type="button" class="seg-tab" data-projection="plan">2D Plan Cut</button>
+                  </div>
+                  <div class="seg-tabs" role="tablist" aria-label="Viewport tool mode">
+                    <button type="button" class="seg-tab active" data-tool-mode="inspect">Inspect</button>
+                    <button type="button" class="seg-tab" data-tool-mode="measure">Laser Measure</button>
+                    <button type="button" class="seg-tab" data-tool-mode="pin">Drop Pin / Markup</button>
+                  </div>
+                </div>
+                <div class="tool-group">
+                  <button type="button" id="btnToggleSpaces" class="btn xs">IfcSpace On</button>
+                  <button type="button" id="btnToggleBcfPins" class="btn xs">BCF Pins On</button>
+                  <button type="button" id="btnToggleMarkups" class="btn xs">Markups On</button>
+                </div>
+              </div>
+
+              <div class="hybrid-bar">
+                <div class="tool-group">
+                  <button type="button" id="btnToggleSheetOverlay" class="btn xs primary" style="color: #ffffff !important;">2D-on-3D Sheet: ON</button>
+                  <select id="selectOverlaySheet" class="sheet-select" aria-label="Select calibrated 2D drawing sheet overlay"></select>
+                  <span id="sheetCalibrationBadge" class="tag tag-shared">Calibrated · 12.6m</span>
+                </div>
+                <div class="tool-group">
+                  <label for="sheetOpacitySlider" style="color:var(--muted);font-weight:600;font-size:11.5px;">Overlay Opacity</label>
+                  <input id="sheetOpacitySlider" type="range" min="15" max="95" step="5" value="65" style="width:92px;accent-color:var(--primary);" aria-label="2D sheet overlay opacity" />
+                  <span id="sheetOpacityVal" class="tabular mono" style="font-size:11.5px;font-weight:700;">65%</span>
+                </div>
+              </div>
+
+              <div id="viewportStage" class="canvas-stage">
+                <svg id="federatedCanvasSvg" viewBox="0 0 920 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive federated 3D and 2D BIM model viewport"></svg>
+
+                <div class="hud-top-left">
+                  <span id="hudActiveViewpoint" class="hud-badge">Corridor 3B Plenum Section · Z=16.4m</span>
+                  <span id="hudToolHint" class="hud-badge">Click element for ifcGuid &amp; Watch Group</span>
+                </div>
+
+                <div id="measureHudBadge" class="hud-measure-pill" style="display:none;">
+                  <span id="measureHudText" class="tabular mono">Laser Measure: Click Point A</span>
+                  <button type="button" id="btnClearMeasure" class="btn xs" style="padding:2px 7px;">Clear</button>
+                </div>
+
+                <div class="hud-bottom-right">
+                  <button type="button" id="btnZoomIn" class="hud-btn" title="Zoom in" aria-label="Zoom in">+</button>
+                  <button type="button" id="btnZoomOut" class="hud-btn" title="Zoom out" aria-label="Zoom out">&minus;</button>
+                  <button type="button" id="btnResetCamera" class="hud-btn" title="Reset camera" aria-label="Reset camera">&#8634;</button>
+                </div>
+              </div>
+
+              <div class="viewport-footer">
+                <div id="cameraTelemetryText" class="tabular mono">Eye [42.5, 18.2, 15.4] &rarr; Target [38.0, 14.0, 15.1]</div>
+                <div class="footer-links">
+                  <a href="#/clash-matrix" class="inline-link" data-route="clash-matrix">Clash Matrix &rarr;</a>
+                  <a href="#/coordination-issues" class="inline-link" data-route="coordination-issues">BCF Issues &rarr;</a>
+                  <a href="#/cobie-qto-handover" class="inline-link" data-route="cobie-qto-handover">QTO &amp; IfcSpace &rarr;</a>
+                </div>
+              </div>
+            </section>
+
+            <!-- Right Pane: ifcGuid Inspector, BCF & Markups, Grounded AI -->
+            <aside class="studio-pane inspector-pane" aria-label="Element ifcGuid, Watch Group, BCF and AI Inspector">
+              <div class="inspector-tabs" role="tablist" aria-label="Inspector panels">
+                <button type="button" class="inspector-tab active" data-inspector-tab="properties">Properties</button>
+                <button type="button" class="inspector-tab" data-inspector-tab="bcf">BCF &amp; Markups</button>
+                <button type="button" class="inspector-tab" data-inspector-tab="ai">AI Query</button>
+              </div>
+              <div id="inspectorBody" class="inspector-body"></div>
+            </aside>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Assemble Federated View Set Modal -->
+  <dialog id="assembleViewDialog" aria-labelledby="assembleViewTitle">
+    <form id="assembleViewForm">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow" style="margin-bottom:2px;">ISO 19650 FEDERATED COORDINATION SET</span>
+          <h3 id="assembleViewTitle" style="margin:0;font-size:16px;">Assemble Federated Model View</h3>
+        </div>
+        <button type="button" class="btn sm quiet" data-action="close-assemble">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <div class="field-group">
+          <label class="field-label" for="assembleContainerSelect">CDE Container</label>
+          <select id="assembleContainerSelect" class="field-select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="assembleViewName">Coordination Set Name</label>
+          <input id="assembleViewName" class="field-input" type="text" required placeholder="e.g., Meridian Level 3 Core & Corridor Set" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="assembleZoneFilter">Zone / Level Scope</label>
+          <input id="assembleZoneFilter" class="field-input" type="text" required value="Level 03 · Zones A–C" />
+        </div>
+        <div class="field-group">
+          <span class="field-label">Eligible Models (Strictly SHARED &amp; PUBLISHED — WIP Isolated)</span>
+          <div id="assembleModelPickList" class="model-pick-list"></div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn sm" data-action="close-assemble">Cancel</button>
+        <button type="submit" id="btnSubmitAssemble" class="btn sm primary" style="color: #ffffff !important;">Save Coordination Set</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Drop BCF Pin / 3D Markup Modal -->
+  <dialog id="pinIssueDialog" aria-labelledby="pinIssueTitle">
+    <form id="pinIssueForm">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow" style="margin-bottom:2px;">BCF 3.0 VIEWPOINT &amp; NON-DESTRUCTIVE MARKUP</span>
+          <h3 id="pinIssueTitle" style="margin:0;font-size:16px;">Pin Coordination Issue or 3D Markup</h3>
+        </div>
+        <button type="button" class="btn sm quiet" data-action="close-pin">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <div class="seg-tabs" role="tablist" aria-label="Pin creation mode">
+          <button type="button" class="seg-tab active" data-pin-mode="BCF">BCF 3.0 Issue Pin</button>
+          <button type="button" class="seg-tab" data-pin-mode="MARKUP">Non-Destructive 3D Markup</button>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="pinTitleInput">Title / Annotation</label>
+          <input id="pinTitleInput" class="field-input" type="text" required placeholder="Describe interference, clearance check, or field markup..." />
+        </div>
+        <div id="pinBcfFields" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="pinPrioritySelect">Priority</label>
+            <select id="pinPrioritySelect" class="field-select">
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH" selected>HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="LOW">LOW</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pinTypeSelect">Issue Type</label>
+            <select id="pinTypeSelect" class="field-select">
+              <option value="CLASH">CLASH</option>
+              <option value="CODE_CLEARANCE">CODE_CLEARANCE</option>
+              <option value="CONSTRUCTABILITY">CONSTRUCTABILITY</option>
+              <option value="MISSING_INFO">MISSING_INFO</option>
+              <option value="DESIGN_DEFECT">DESIGN_DEFECT</option>
+            </select>
+          </div>
+        </div>
+        <div id="pinMarkupFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="pinMarkupTypeSelect">Markup Graphic</label>
+            <select id="pinMarkupTypeSelect" class="field-select">
+              <option value="CALLOUT">CALLOUT</option>
+              <option value="CLOUD">CLOUD</option>
+              <option value="DIMENSION">DIMENSION</option>
+              <option value="STAMP">STAMP</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pinMarkupLayerSelect">Markup Layer</label>
+            <select id="pinMarkupLayerSelect" class="field-select">
+              <option value="COORDINATION">COORDINATION</option>
+              <option value="PUBLISHED">PUBLISHED</option>
+              <option value="PERSONAL">PERSONAL</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="pinGuidInput">Anchored ifcGuid &amp; Viewport Coordinates</label>
+          <input id="pinGuidInput" class="field-input mono" type="text" readonly />
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn sm" data-action="close-pin">Cancel</button>
+        <button type="submit" id="btnSubmitPin" class="btn sm primary" style="color: #ffffff !important;">Save to Viewpoint</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 1-Click Escalate BCF Issue to #142 RFI Modal -->
+  <dialog id="escalateRfiDialog" aria-labelledby="escalateRfiTitle">
+    <form id="escalateRfiForm">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow" style="margin-bottom:2px;">APP #142 CONTRACTUAL HANDOFF</span>
+          <h3 id="escalateRfiTitle" style="margin:0;font-size:16px;">Escalate BCF Issue to Construction RFI</h3>
+        </div>
+        <button type="button" class="btn sm quiet" data-action="close-escalate">&times;</button>
+      </div>
+      <div class="dialog-body">
+        <div id="escalateSummaryBox" class="prop-card"></div>
+        <div class="field-group">
+          <label class="field-label" for="rfiSubjectInput">RFI Subject</label>
+          <input id="rfiSubjectInput" class="field-input" type="text" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="rfiQuestionInput">Engineering Question (with BCF Snapshot &amp; ifcGuid Context)</label>
+          <textarea id="rfiQuestionInput" class="field-textarea" required></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="rfiSpecInput">CSI Spec Section</label>
+            <input id="rfiSpecInput" class="field-input" type="text" value="23 31 00 - HVAC Ducts and Casings" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rfiDueDateInput">Response Due Date</label>
+            <input id="rfiDueDateInput" class="field-input" type="date" value="2026-12-08" />
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn sm" data-action="close-escalate">Cancel</button>
+        <button type="submit" id="btnSubmitEscalate" class="btn sm primary" style="color: #ffffff !important;">Create Linked #142 RFI</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Grounded Ask Rapider BIM Copilot Dialog -->
+  <dialog id="askRapiderDialog" aria-labelledby="askRapiderTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">GROUNDED BIM METADATA &amp; BCF ASSISTANT (BIM-025)</div>
+        <h3 id="askRapiderTitle" style="margin:0;font-size:16px;">Ask Rapider — Federated Model Intelligence</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-action="close-ai" aria-label="Close assistant">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-ai-prompt="List all 2-hour fire-rated doors (IfcDoor) on Level 03 missing hardware set codes, inspect W18x35 beam 3vB9xQpL18Hf2KMns8DTRw in Corridor 3B, and summarize active Watch Group alerts on Meridian Level 3.">Level 03 Doors, W18x35 &amp; Watch Alerts</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Verify ISO 19650 WIP isolation on the active Federated View and list excluded WIP or Holding Area models.">WIP Isolation Check</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Summarize all CRITICAL BCF issues pinned in Meridian Level 3 and their linked #142 RFIs.">CRITICAL BCF Pins &amp; RFIs</button>
+      </div>
+      <div id="askRapiderResponse" class="ai-output"></div>
+      <form id="askRapiderForm" class="ai-form" data-ai-form>
+        <input id="askRapiderInput" type="text" placeholder="Query ifcGuid properties, fire ratings, or Watch Group alerts..." />
+        <button type="submit" class="btn primary" style="color: #ffffff !important;">Analyze</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var STORAGE_KEY = "rapider_sidebar_collapsed";
+      function applyCollapsedState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell) shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell && window.innerWidth > 768) {
+          shell.style.gridTemplateColumns = collapsed ? "68px minmax(0, 1fr)" : "224px minmax(0, 1fr)";
+        }
+      }
+      function setCollapsed(val) {
+        try { localStorage.setItem(STORAGE_KEY, val ? "true" : "false"); } catch (_) {}
+        applyCollapsedState(Boolean(val));
+      }
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === "true") applyCollapsedState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (ev) {
+        var expandBtn = ev.target.closest("[data-action='expand-sidebar']");
+        if (expandBtn) {
+          var aside = document.getElementById("suiteSidebar");
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setCollapsed(false);
+          }
+          return;
+        }
+        var collapseBtn = ev.target.closest("[data-action='collapse-sidebar'], .sidebar-collapse-btn");
+        if (collapseBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var asideEl = document.getElementById("suiteSidebar");
+          setCollapsed(!(asideEl && asideEl.classList.contains("sidebar-collapsed")));
+          return;
+        }
+        var menuBtn = ev.target.closest("[data-action='menu']");
+        if (menuBtn) {
+          ev.preventDefault();
+          var s = document.getElementById("suiteSidebar");
+          var sh = document.querySelector(".shade");
+          if (s) s.classList.add("mobile-open");
+          if (sh) sh.classList.add("open");
+          return;
+        }
+        var closeMenu = ev.target.closest("[data-action='close-menu']");
+        if (closeMenu) {
+          var s2 = document.getElementById("suiteSidebar");
+          var sh2 = document.querySelector(".shade");
+          if (s2) s2.classList.remove("mobile-open");
+          if (sh2) sh2.classList.remove("open");
+        }
+      }, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, tone) {
+        var stack = document.getElementById("toastStack");
+        if (!stack) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        if (tone === "error") el.style.borderColor = "#dc2626";
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3200);
+      }
+      window.toast = showToast;
+
+      var DISCIPLINE_META = {
+        ARCH: { label: "ARCH — Architecture", shortLabel: "ARCH", color: "#64748b" },
+        STRUCT: { label: "STRUCT — Structural", shortLabel: "STRUCT", color: "#dc2626" },
+        MEP_HVAC: { label: "MEP_HVAC — Mechanical", shortLabel: "MEP_HVAC", color: "#0ea5e9" },
+        MEP_PLUMB: { label: "MEP_PLUMB — Plumbing", shortLabel: "MEP_PLUMB", color: "#10b981" },
+        MEP_ELEC: { label: "MEP_ELEC — Electrical", shortLabel: "MEP_ELEC", color: "#f59e0b" },
+        FIRE: { label: "FIRE — Fire Protection", shortLabel: "FIRE", color: "#ef4444" },
+        CIVIL: { label: "CIVIL — Civil / Point Cloud", shortLabel: "CIVIL", color: "#8b5cf6" }
+      };
+
+      // Clean preview snapshot aligned with sample-data.json (zero 00000000-... UUID literals)
+      var INITIAL_VIEWER_SNAPSHOT = {
+        ReaCdeContainer: [
+          { id: "prv-cde-mmt", jobId: "prv-job-140", propertyId: "prv-prop-mmt", code: "CDE-PRJ14-MMT", name: "Meridian Medical Tower CDE", defaultSuitability: "S1", lodStandard: "LOD_350", status: "ACTIVE" },
+          { id: "prv-cde-hdc", jobId: "prv-job-142", propertyId: "prv-prop-hdc", code: "CDE-PRJ22-HDC", name: "Harborview Data Center B CDE", defaultSuitability: "S2", lodStandard: "LOD_400", status: "ACTIVE" },
+          { id: "prv-cde-ctc", jobId: "prv-job-118", propertyId: "prv-prop-ctc", code: "CDE-PRJ18-CTC", name: "Civic Transit Concourse As-Built CDE", defaultSuitability: "B1", lodStandard: "LOD_500", status: "ACTIVE" }
+        ],
+        ReaBimModel: [
+          { id: "prv-mdl-arc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", fileName: "PRJ14-ARC-ZZ-XX-M3-A-0001.ifc", discipline: "ARCH", format: "IFC_4_3", revisionNumber: 5, cdeState: "PUBLISHED", suitabilityCode: "A1", elementCount: 48620 },
+          { id: "prv-mdl-str1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", fileName: "PRJ14-STR-ZZ-03-M3-S-0001.ifc", discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 21840 },
+          { id: "prv-mdl-hvac1", containerId: "prv-cde-mmt", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", fileName: "PRJ14-MEP-ZZ-03-M3-M-0001.ifc", discipline: "MEP_HVAC", format: "IFC_4_3", revisionNumber: 6, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 32410 },
+          { id: "prv-mdl-plm1", containerId: "prv-cde-mmt", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", fileName: "PRJ14-PLM-ZZ-03-M3-P-0002.ifc", discipline: "MEP_PLUMB", format: "IFC_2X3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 19105 },
+          { id: "prv-mdl-elc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", fileName: "PRJ14-ELC-ZZ-XX-M3-E-0001.glb", discipline: "MEP_ELEC", format: "GLTF_DERIVATIVE", revisionNumber: 3, cdeState: "SHARED", suitabilityCode: "S2", elementCount: 16740 },
+          { id: "prv-mdl-fir1", containerId: "prv-cde-mmt", modelCode: "PRJ14-FIR-ZZ-03-M3-F-0001", fileName: "PRJ14-FIR-ZZ-03-M3-F-0001.ifc", discipline: "FIRE", format: "IFC_4_3", revisionNumber: 2, cdeState: "WIP", suitabilityCode: "S0", elementCount: 8920 },
+          { id: "prv-mdl-hold1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-HOLD-001", fileName: "Struct_Level3.ifc", discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 1, cdeState: "HOLDING_AREA", suitabilityCode: "S0", elementCount: 5410 },
+          { id: "prv-mdl-cvl1", containerId: "prv-cde-ctc", modelCode: "PRJ18-CVL-ZZ-00-M3-C-0001", fileName: "PRJ18-CVL-ZZ-00-M3-C-0001.e57", discipline: "CIVIL", format: "POINT_CLOUD", revisionNumber: 2, cdeState: "PUBLISHED", suitabilityCode: "B1", elementCount: 142500 }
+        ],
+        ReaDrawingSheet: [
+          {
+            id: "prv-sht-a101-c3", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc1", sheetNumber: "A-101",
+            sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule", discipline: "ARCH", levelCode: "L03",
+            revisionCode: "C3", revisionNumber: 3, cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 12.6, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-101", author: "Marcus Thorne", type: "CALLOUT", text: "Confirm 2-hr rated door HW-14 frame at OR-301", x: 0.34, y: 0.42, layer: "PUBLISHED" },
+              { id: "MK-102", author: "Claire Beaumont", type: "CLOUD", text: "Partition wall shifted 150mm North per Rev 3", x: 0.56, y: 0.55, layer: "PUBLISHED" },
+              { id: "MK-103", author: "Liam Chen", type: "DIMENSION", text: "Clear corridor width 2,440 mm verified", x: 0.48, y: 0.68, layer: "COORDINATION" }
+            ]
+          },
+          {
+            id: "prv-sht-a302-c4", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc1", sheetNumber: "A-302",
+            sheetTitle: "Level 03 — Reflected Ceiling Plan & Corridor 3B Sections", discipline: "ARCH", levelCode: "L03",
+            revisionCode: "C4", revisionNumber: 4, cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 15.5, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-204", author: "Liam Chen", type: "PIN", text: "BIM-0114 / RFI-0028: Plenum drop evaluation at Grid B-5", x: 0.54, y: 0.44, layer: "PUBLISHED" }
+            ]
+          },
+          {
+            id: "prv-sht-s201-s4", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-str1", sheetNumber: "S-201",
+            sheetTitle: "Level 03 — Structural Steel Framing & W18x35 Girder Plan", discipline: "STRUCT", levelCode: "L03",
+            revisionCode: "S4", revisionNumber: 4, cdeState: "PUBLISHED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 16.2, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-301", author: "David Park", type: "CALLOUT", text: "Web stiffener required for duct pass-through at B-4", x: 0.42, y: 0.38, layer: "PUBLISHED" }
+            ]
+          },
+          {
+            id: "prv-sht-m301-s6", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-hvac1", sheetNumber: "M-301",
+            sheetTitle: "Level 03 — HVAC Supply Trunk & Return Ductwork Layout", discipline: "MEP_HVAC", levelCode: "L03",
+            revisionCode: "S6", revisionNumber: 6, cdeState: "SHARED",
+            anchorCalibration2d3d: { calibrated: true, elevationMeters: 15.8, scaleFactor: 1, rotationDeg: 0 },
+            markups: [
+              { id: "MK-401", author: "Carlos Mendez", type: "PIN", text: "BIM-0108: Transition 900x450 trunk to 1200x350 flat oval", x: 0.45, y: 0.41, layer: "COORDINATION" }
+            ]
+          }
+        ],
+        ReaFederatedModelView: [
+          {
+            id: "prv-view-l3",
+            containerId: "prv-cde-mmt",
+            name: "Meridian Level 3 Full Coordination Set (Arch + Struct + MEP)",
+            zoneOrLevelFilter: "Level 03 · Zones A–C",
+            includedModelIds: ["prv-mdl-arc1", "prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-plm1", "prv-mdl-elc1"],
+            savedViewpoints: [
+              { name: "Corridor 3B Plenum Section", eye: [42.5, 18.2, 15.4], target: [38, 14, 15.1], sectionHeightM: 16.4, focusGuid: "2O2Fr$t4X7Zf8NOew3FLOH" },
+              { name: "OR-301 Fire Wall & Medical Gas", eye: [18.4, 24, 14.8], target: [16.2, 22.1, 14], sectionHeightM: 16.0, focusGuid: "0fG4hJkL92Mn3PQrs5TUvw" },
+              { name: "Grid B-4 W18x35 Girder Zone", eye: [36.1, 11.4, 15.8], target: [34.5, 13.8, 15.4], sectionHeightM: 16.2, focusGuid: "3vB9xQpL18Hf2KMns8DTRw" }
+            ],
+            isDefaultCoordinationSet: true,
+            status: "ACTIVE"
+          },
+          {
+            id: "prv-view-core",
+            containerId: "prv-cde-mmt",
+            name: "Meridian Core & Shell Structural-Envelope View",
+            zoneOrLevelFilter: "Levels 01–08 · Core & Facade",
+            includedModelIds: ["prv-mdl-arc1", "prv-mdl-str1"],
+            savedViewpoints: [
+              { name: "West Curtain Wall Grid C-4", eye: [64, -12, 18], target: [48, 6, 14], sectionHeightM: 22.0, focusGuid: "9pQ2wErT64Yu7IOpa1SDfg" },
+              { name: "Main Core Shear Wall Elevation", eye: [22, -8, 20], target: [22, 10, 15], sectionHeightM: 24.0, focusGuid: "3vB9xQpL18Hf2KMns8DTRw" }
+            ],
+            isDefaultCoordinationSet: false,
+            status: "APPROVED"
+          },
+          {
+            id: "prv-view-l4",
+            containerId: "prv-cde-mmt",
+            name: "Meridian Level 4 Mechanical Plant & Rooftop AHU View",
+            zoneOrLevelFilter: "Level 04 & Penthouse",
+            includedModelIds: ["prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-elc1"],
+            savedViewpoints: [
+              { name: "AHU-3B Coil Pull Clearance", eye: [28.4, 31.2, 20.4], target: [25, 29, 19.6], sectionHeightM: 23.0, focusGuid: "6mN8bVcX34Za9QWsd2ERty" },
+              { name: "MSB-01 Busway Riser Shaft", eye: [48.2, 16.5, 20.1], target: [46, 18, 19.4], sectionHeightM: 22.5, focusGuid: "4xZ7cVbN21As5DFgh8JKlm" }
+            ],
+            isDefaultCoordinationSet: false,
+            status: "ACTIVE"
+          },
+          {
+            id: "prv-view-ctc",
+            containerId: "prv-cde-ctc",
+            name: "Civic Transit Concourse B1 As-Built Digital Twin",
+            zoneOrLevelFilter: "Concourse Level 01 · All Zones",
+            includedModelIds: ["prv-mdl-cvl1"],
+            savedViewpoints: [
+              { name: "Concourse Point Cloud Baseline", eye: [55, 25, 8.5], target: [30, 15, 2], sectionHeightM: 12.0, focusGuid: "8cT1vBnM45Kl9PQrs2XYza" },
+              { name: "Fire Pump Room East Entry", eye: [14, 8, 4.2], target: [10, 6, 2.4], sectionHeightM: 6.0, focusGuid: "8cT1vBnM45Kl9PQrs2XYza" }
+            ],
+            isDefaultCoordinationSet: true,
+            status: "APPROVED"
+          }
+        ],
+        ReaModelWatchGroup: [
+          { id: "prv-wg-1", containerId: "prv-cde-mmt", name: "Level 3 Structural Beam & Slab Penetrations", watchedDiscipline: "STRUCT", ifcEntityTypes: ["IfcBeam", "IfcColumn", "IfcSlabOpening"], watchedGuids: ["3vB9xQpL18Hf2KMns8DTRw", "9pQ2wErT64Yu7IOpa1SDfg"], subscriberRefs: ["prv-cnt-carlos", "prv-cnt-priya", "prv-emp-liam"], lastTriggeredRevision: 4, status: "ACTIVE" },
+          { id: "prv-wg-2", containerId: "prv-cde-mmt", name: "Fire-Rated Partition & Door Assembly Schedule", watchedDiscipline: "ARCH", ifcEntityTypes: ["IfcWallStandardCase", "IfcDoor"], watchedGuids: ["0fG4hJkL92Mn3PQrs5TUvw"], subscriberRefs: ["prv-cnt-claire", "prv-emp-elena"], lastTriggeredRevision: 5, status: "ACTIVE" },
+          { id: "prv-wg-3", containerId: "prv-cde-mmt", name: "Level 4 Mechanical Equipment Pads & Vibration Curbs", watchedDiscipline: "MEP_HVAC", ifcEntityTypes: ["IfcAirHandlingUnit", "IfcPump", "IfcFooting"], watchedGuids: ["6mN8bVcX34Za9QWsd2ERty"], subscriberRefs: ["prv-cnt-david", "prv-cnt-carlos", "prv-emp-noah"], lastTriggeredRevision: 6, status: "ACTIVE" },
+          { id: "prv-wg-4", containerId: "prv-cde-mmt", name: "Critical Power Switchgear & Busway Risers", watchedDiscipline: "MEP_ELEC", ifcEntityTypes: ["IfcElectricDistributionBoard", "IfcCableCarrierSegment"], watchedGuids: ["4xZ7cVbN21As5DFgh8JKlm"], subscriberRefs: ["prv-cnt-priya", "prv-cnt-hannah"], lastTriggeredRevision: 3, status: "ACTIVE" },
+          { id: "prv-wg-5", containerId: "prv-cde-mmt", name: "Exterior Curtain Wall Unitized Panel Anchors", watchedDiscipline: "ARCH", ifcEntityTypes: ["IfcCurtainWall", "IfcMember"], watchedGuids: ["2O2Fr$t4X7Zf8NOew3FLOH"], subscriberRefs: ["prv-cnt-claire", "prv-cnt-marcus"], lastTriggeredRevision: 5, status: "PAUSED" }
+        ],
+        ReaBimCoordinationIssue: [
+          { id: "prv-iss-0108", containerId: "prv-cde-mmt", sheetId: "prv-sht-m301-s6", assigneeContactRef: "prv-cnt-carlos", escalatedRfiId: null, issueNumber: "BIM-0108", title: "Supply Trunk Duct Clashes with W18x35 Girder along Corridor 3B", issueType: "CLASH", priority: "CRITICAL", clashingIfcGuids: ["2O2Fr$t4X7Zf8NOew3FLOH", "3vB9xQpL18Hf2KMns8DTRw"], bcfViewpoint: { cameraPosition: [41.2, 16.8, 15.6], cameraDirection: [-0.62, -0.71, -0.33], disciplinePair: "STRUCT vs MEP_HVAC", level: "Level 03 · Corridor 3B" }, dueDate: "2026-12-03", status: "IN_PROGRESS" },
+          { id: "prv-iss-0114", containerId: "prv-cde-mmt", sheetId: "prv-sht-a302-c4", assigneeContactRef: "prv-cnt-claire", escalatedRfiId: "prv-rfi-0028", issueNumber: "BIM-0114", title: "Corridor 3B Ceiling Plenum Clearance Conflict — Storm Pipe vs. Girder", issueType: "CODE_CLEARANCE", priority: "CRITICAL", clashingIfcGuids: ["1K8mPqR4z9Ab6CDxy2VWZn", "3vB9xQpL18Hf2KMns8DTRw"], bcfViewpoint: { cameraPosition: [39.5, 14.2, 15.3], cameraDirection: [0.55, 0.78, -0.29], disciplinePair: "STRUCT vs MEP_PLUMB", level: "Level 03 · Corridor 3B" }, dueDate: "2026-12-06", status: "OPEN" },
+          { id: "prv-iss-0117", containerId: "prv-cde-mmt", sheetId: "prv-sht-a101-c3", assigneeContactRef: "prv-cnt-claire", escalatedRfiId: null, issueNumber: "BIM-0117", title: "OR-301 2-Hour Fire Door Hardware Code Mismatch vs. SUB-08-042", issueType: "MISSING_INFO", priority: "HIGH", clashingIfcGuids: ["0fG4hJkL92Mn3PQrs5TUvw"], bcfViewpoint: { cameraPosition: [18.4, 24, 14.2], cameraDirection: [-0.45, -0.82, -0.35], disciplinePair: "ARCH vs SPEC", level: "Level 03 · OR-301" }, dueDate: "2026-12-05", status: "OPEN" },
+          { id: "prv-iss-0119", containerId: "prv-cde-mmt", sheetId: "prv-sht-s201-s4", assigneeContactRef: "prv-cnt-priya", escalatedRfiId: null, issueNumber: "BIM-0119", title: "Level 4 Busway Riser Penetration Encroaches on Structural Column C-4", issueType: "CLASH", priority: "CRITICAL", clashingIfcGuids: ["4xZ7cVbN21As5DFgh8JKlm", "9pQ2wErT64Yu7IOpa1SDfg"], bcfViewpoint: { cameraPosition: [47.8, 17.5, 20.1], cameraDirection: [-0.7, 0.65, -0.28], disciplinePair: "STRUCT vs MEP_ELEC", level: "Level 04 · Grid C-4" }, dueDate: "2026-12-02", status: "OPEN" },
+          { id: "prv-iss-0121", containerId: "prv-cde-mmt", sheetId: "prv-sht-m301-s6", assigneeContactRef: "prv-cnt-carlos", escalatedRfiId: null, issueNumber: "BIM-0121", title: "AHU-3B Coil Pull Maintenance Clearance Blocked by Return Header", issueType: "CONSTRUCTABILITY", priority: "HIGH", clashingIfcGuids: ["6mN8bVcX34Za9QWsd2ERty"], bcfViewpoint: { cameraPosition: [28.4, 31.2, 20.4], cameraDirection: [-0.52, -0.78, -0.34], disciplinePair: "ARCH vs MEP_HVAC", level: "Level 04 · Mech 401" }, dueDate: "2026-12-08", status: "IN_PROGRESS" },
+          { id: "prv-iss-0123", containerId: "prv-cde-mmt", sheetId: "prv-sht-e401-c2", assigneeContactRef: "prv-cnt-priya", escalatedRfiId: null, issueNumber: "BIM-0123", title: "Cable Tray Elevation Adjusted Above Supply Branch — Verify 50mm Clearance", issueType: "CLASH", priority: "MEDIUM", clashingIfcGuids: ["5tG6yHnU78Jm9IKol0PQaz"], bcfViewpoint: { cameraPosition: [33.1, 21.8, 15.9], cameraDirection: [0.6, -0.72, -0.34], disciplinePair: "MEP_HVAC vs MEP_ELEC", level: "Level 03 · Zone B" }, dueDate: "2026-12-04", status: "READY_FOR_REVIEW" }
+        ],
+        ReaConstructionRfi: [
+          { id: "prv-rfi-0028", rfiNumber: "RFI-0028", subject: "Corridor 3B Ceiling Plenum Clearance — Storm Drain vs. Structural Framing", status: "OPEN", dueDate: "2026-12-06", scheduleImpactDays: 4 }
+        ],
+        ReaUnit: [
+          { id: "prv-unit-or301", unitNumber: "LVL03-OR-301", floor: "03", rentableAreaSqFt: 4850, occupancyStatus: "UNDER_FITOUT" },
+          { id: "prv-unit-cor3b", unitNumber: "LVL03-COR-3B", floor: "03", rentableAreaSqFt: 2140, occupancyStatus: "COMMON_CIRCULATION" },
+          { id: "prv-unit-mech401", unitNumber: "LVL04-MECH-401", floor: "04", rentableAreaSqFt: 3620, occupancyStatus: "MECHANICAL_PLANT" }
+        ],
+        CrmContact: [
+          { id: "prv-cnt-claire", fullName: "Claire Beaumont" },
+          { id: "prv-cnt-david", fullName: "David Park" },
+          { id: "prv-cnt-carlos", fullName: "Carlos Mendez" },
+          { id: "prv-cnt-priya", fullName: "Priya Subramanian" },
+          { id: "prv-cnt-marcus", fullName: "Marcus Thorne" },
+          { id: "prv-cnt-hannah", fullName: "Hannah Lindstrom" }
+        ],
+        HrEmployee: [
+          { id: "prv-emp-elena", firstName: "Elena", lastName: "Rostova" },
+          { id: "prv-emp-liam", firstName: "Liam", lastName: "Chen" },
+          { id: "prv-emp-noah", firstName: "Noah", lastName: "Kowalski" }
+        ]
+      };
+
+      // Canonical 3D/2D OpenBIM Scene Elements mapped directly to sample-data.json ifcGuids
+      var SCENE_ELEMENTS = [
+        {
+          ifcGuid: "3vB9xQpL18Hf2KMns8DTRw",
+          name: "W18x35 Structural Steel Girder (Grid B-4 to B-6)",
+          ifcClass: "IfcBeam",
+          discipline: "STRUCT",
+          level: "Level 03",
+          zone: "Corridor 3B · Grid B-4..B-6",
+          elevationM: 15.42,
+          dimensions: "12,400 mm span × 450 mm depth",
+          fireRating: "2-Hr Spray-Applied Cementitious",
+          uniclass: "Ss_20_10_75_85 (Steel Framing)",
+          manufacturer: "Nucor / Vanguard Structural",
+          hardwareSet: "N/A",
+          qtoMetric: "14.20 m · 0.74 t structural steel",
+          sheetNumber: "S-201",
+          pinXY: { x: 445, y: 268 },
+          planXY: { x: 460, y: 270 }
+        },
+        {
+          ifcGuid: "2O2Fr$t4X7Zf8NOew3FLOH",
+          name: "900x450 Galvanized Supply Trunk Duct",
+          ifcClass: "IfcDuctSegment",
+          discipline: "MEP_HVAC",
+          level: "Level 03",
+          zone: "Corridor 3B Plenum",
+          elevationM: 15.48,
+          dimensions: "900 × 450 mm · 18,600 mm run",
+          fireRating: "UL 555S Smoke/Fire Damper Zone",
+          uniclass: "Pr_65_65_25_72 (Rectangular Air Duct)",
+          manufacturer: "Apex Sheet Metal Fab (PREFAB-MEP-SKID-03)",
+          hardwareSet: "N/A",
+          qtoMetric: "18.60 m linear · 50.2 m² surface",
+          sheetNumber: "M-301",
+          pinXY: { x: 422, y: 245 },
+          planXY: { x: 420, y: 256 }
+        },
+        {
+          ifcGuid: "1K8mPqR4z9Ab6CDxy2VWZn",
+          name: "150mm Gravity Storm Drain Pipe (1% Slope)",
+          ifcClass: "IfcPipeSegment",
+          discipline: "MEP_PLUMB",
+          level: "Level 03",
+          zone: "Corridor 3B · Grid B-5",
+          elevationM: 15.38,
+          dimensions: "Ø 150 mm Cast Iron · 1.0% fall",
+          fireRating: "UL System W-L-1422 Through-Penetration",
+          uniclass: "Pr_65_52_63_15 (Cast Iron Drainage Pipe)",
+          manufacturer: "Charlotte Pipe",
+          hardwareSet: "N/A",
+          qtoMetric: "22.40 m linear",
+          sheetNumber: "A-302",
+          pinXY: { x: 525, y: 292 },
+          planXY: { x: 525, y: 288 }
+        },
+        {
+          ifcGuid: "0fG4hJkL92Mn3PQrs5TUvw",
+          name: "OR-301 2-Hour Fire-Rated Door D-301A",
+          ifcClass: "IfcDoor",
+          discipline: "ARCH",
+          level: "Level 03",
+          zone: "Operating Room OR-301",
+          elevationM: 12.60,
+          dimensions: "1,220 × 2,440 mm Pair",
+          fireRating: "2-Hr UL 10C Positive Pressure",
+          uniclass: "Pr_30_59_24_33 (Fire-Rated Steel Door)",
+          manufacturer: "Assa Abloy / Steelcraft",
+          hardwareSet: "MISSING_CODE (Expected HW-14 per SUB-08-042)",
+          hardwareMissing: true,
+          qtoMetric: "1 ea (2.98 m² opening)",
+          sheetNumber: "A-101",
+          pinXY: { x: 245, y: 318 },
+          planXY: { x: 255, y: 300 }
+        },
+        {
+          ifcGuid: "4xZ7cVbN21As5DFgh8JKlm",
+          name: "4000A Low-Voltage Busway Riser Feeder",
+          ifcClass: "IfcCableCarrierSegment",
+          discipline: "MEP_ELEC",
+          level: "Level 04",
+          zone: "Grid C-4 Electrical Shaft",
+          elevationM: 19.40,
+          dimensions: "480 × 180 mm Sandwich Busway",
+          fireRating: "2-Hr Shaft Firestop Collar",
+          uniclass: "Pr_65_70_11_09 (Busbar Trunking)",
+          manufacturer: "Schneider Electric",
+          hardwareSet: "N/A",
+          qtoMetric: "9.80 m riser run",
+          sheetNumber: "S-201",
+          pinXY: { x: 655, y: 215 },
+          planXY: { x: 660, y: 220 }
+        },
+        {
+          ifcGuid: "9pQ2wErT64Yu7IOpa1SDfg",
+          name: "Structural Wide-Flange Column C-4 (W14x132)",
+          ifcClass: "IfcColumn",
+          discipline: "STRUCT",
+          level: "Level 03–04",
+          zone: "Grid C-4 Core Perimeter",
+          elevationM: 12.60,
+          dimensions: "373 × 374 mm · 8.4 m tier",
+          fireRating: "3-Hr Intumescent Coating",
+          uniclass: "Ss_20_10_75_85 (Structural Column)",
+          manufacturer: "Nucor / Vanguard Structural",
+          hardwareSet: "N/A",
+          qtoMetric: "8.40 m · 1.65 t steel",
+          sheetNumber: "S-201",
+          pinXY: { x: 678, y: 235 },
+          planXY: { x: 678, y: 232 }
+        },
+        {
+          ifcGuid: "6mN8bVcX34Za9QWsd2ERty",
+          name: "Air Handling Unit AHU-3B (24,000 CFM)",
+          ifcClass: "IfcAirHandlingUnit",
+          discipline: "MEP_HVAC",
+          level: "Level 04",
+          zone: "Mech Room 401",
+          elevationM: 19.60,
+          dimensions: "4,600 × 2,400 × 2,200 mm",
+          fireRating: "Equipment Curb Isolation",
+          uniclass: "Pr_65_67_04_03 (Air Handling Unit)",
+          manufacturer: "Trane Commercial (SUB-23-014)",
+          hardwareSet: "AST-AHU-3B01",
+          qtoMetric: "1 ea (COBie Linked)",
+          sheetNumber: "M-301",
+          pinXY: { x: 355, y: 162 },
+          planXY: { x: 365, y: 170 }
+        },
+        {
+          ifcGuid: "5tG6yHnU78Jm9IKol0PQaz",
+          name: "Level 03 Cable Tray Feeder (Zone B)",
+          ifcClass: "IfcCableCarrierSegment",
+          discipline: "MEP_ELEC",
+          level: "Level 03",
+          zone: "Corridor 3B North Rack",
+          elevationM: 15.90,
+          dimensions: "600 × 100 mm Aluminum Ladder Tray",
+          fireRating: "Plenum-Rated Support",
+          uniclass: "Pr_65_70_11_13 (Cable Ladder)",
+          manufacturer: "Eaton B-Line",
+          hardwareSet: "N/A",
+          qtoMetric: "16.50 m linear",
+          sheetNumber: "M-301",
+          pinXY: { x: 585, y: 256 },
+          planXY: { x: 585, y: 262 }
+        }
+      ];
+
+      var state = {
+        data: {},
+        selectedViewId: null,
+        visibleDisciplines: {},
+        isolatedDiscipline: null,
+        sectionHeightM: 16.4,
+        xrayMode: false,
+        projection: "iso",
+        toolMode: "inspect",
+        showSheetOverlay: true,
+        overlaySheetId: null,
+        sheetOpacity: 65,
+        showSpaces: true,
+        showBcfPins: true,
+        showMarkups: true,
+        zoom: 1.0,
+        selectedGuid: "2O2Fr$t4X7Zf8NOew3FLOH",
+        selectedIssueId: "prv-iss-0108",
+        activeViewpointName: "Corridor 3B Plenum Section",
+        inspectorTab: "properties",
+        markupLayerFilter: "ALL",
+        measurePoints: [],
+        lastPinCoords: { x: 0.48, y: 0.45 },
+        pinMode: "BCF",
+        escalatingIssueId: null,
+        aiQueryText: "",
+        aiAnswerHtml: ""
+      };
+
+      function getEntityId(row) {
+        return row ? (row.id || row._id || "") : "";
+      }
+
+      function filterLive(rows) {
+        if (!Array.isArray(rows)) return [];
+        return rows.filter(function (r) { return r && r.isDeleted !== true; });
+      }
+
+      function navigateRoute(routeSegments) {
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate(routeSegments);
+          return;
+        }
+        window.location.hash = "#/" + routeSegments.map(function (seg) { return encodeURIComponent(String(seg)); }).join("/");
+      }
+
+      function clearSwrCacheFor(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.clearCache === "function") {
+          window.rapiderApi.clearCache(entityName);
+        }
+        try {
+          Object.keys(sessionStorage).forEach(function (k) {
+            if (k.indexOf("swr_find_" + entityName) === 0 || k.indexOf("swr_count_" + entityName) === 0) {
+              sessionStorage.removeItem(k);
+            }
+          });
+        } catch (_) {}
+      }
+
+      function buildMaps() {
+        var d = state.data;
+        var maps = {
+          containers: {},
+          models: {},
+          sheets: {},
+          issues: {},
+          rfis: {},
+          people: {}
+        };
+        (d.ReaCdeContainer || []).forEach(function (c) { maps.containers[getEntityId(c)] = c; });
+        (d.ReaBimModel || []).forEach(function (m) { maps.models[getEntityId(m)] = m; });
+        (d.ReaDrawingSheet || []).forEach(function (s) { maps.sheets[getEntityId(s)] = s; });
+        (d.ReaBimCoordinationIssue || []).forEach(function (i) { maps.issues[getEntityId(i)] = i; });
+        (d.ReaConstructionRfi || []).forEach(function (r) { maps.rfis[getEntityId(r)] = r; });
+        (d.CrmContact || []).forEach(function (c) {
+          maps.people[getEntityId(c)] = c.fullName || c.name || [c.firstName, c.lastName].filter(Boolean).join(" ") || "Consultant";
+        });
+        (d.HrEmployee || []).forEach(function (e) {
+          maps.people[getEntityId(e)] = [e.firstName, e.lastName].filter(Boolean).join(" ") || "VDC Member";
+        });
+        return maps;
+      }
+
+      function getActiveView() {
+        var views = state.data.ReaFederatedModelView || [];
+        if (views.length === 0) return null;
+        return views.find(function (v) { return getEntityId(v) === state.selectedViewId; })
+          || views.find(function (v) { return v.isDefaultCoordinationSet; })
+          || views[0];
+      }
+
+      function getViewModels(activeView, maps) {
+        if (!activeView) return [];
+        return (activeView.includedModelIds || [])
+          .map(function (id) { return maps.models[id]; })
+          .filter(function (m) { return m && (m.cdeState === "SHARED" || m.cdeState === "PUBLISHED"); });
+      }
+
+      function tagClassForState(code) {
+        var s = String(code || "").toUpperCase();
+        if (s === "PUBLISHED" || s === "A1" || s === "B1" || s === "RESOLVED" || s === "ACTIVE" || s === "APPROVED") return "tag-published";
+        if (s === "SHARED" || s === "S1" || s === "S2" || s === "S3" || s === "S4" || s === "READY_FOR_REVIEW") return "tag-shared";
+        if (s === "WIP" || s === "S0" || s === "IN_PROGRESS" || s === "MEDIUM") return "tag-wip";
+        if (s === "HOLDING_AREA" || s === "CRITICAL" || s === "OPEN") return "tag-quarantine";
+        if (s === "HIGH" || s === "PAUSED") return "tag-warning";
+        return "tag-archived";
+      }
+
+      function syncDisciplineDefaults(viewModels) {
+        viewModels.forEach(function (m) {
+          if (typeof state.visibleDisciplines[m.discipline] !== "boolean") {
+            state.visibleDisciplines[m.discipline] = true;
+          }
+        });
+      }
+
+      function isDisciplineVisible(disc) {
+        if (state.isolatedDiscipline) return state.isolatedDiscipline === disc;
+        return state.visibleDisciplines[disc] !== false;
+      }
+
+      function getContainerIssues(activeView) {
+        if (!activeView) return [];
+        return (state.data.ReaBimCoordinationIssue || []).filter(function (iss) {
+          return iss.containerId === activeView.containerId || !iss.containerId;
+        });
+      }
+
+      function getContainerWatchGroups(activeView) {
+        if (!activeView) return [];
+        return (state.data.ReaModelWatchGroup || []).filter(function (w) {
+          return w.containerId === activeView.containerId;
+        });
+      }
+
+      function getContainerSheets(activeView) {
+        if (!activeView) return [];
+        return (state.data.ReaDrawingSheet || []).filter(function (s) {
+          return s.containerId === activeView.containerId && s.cdeState !== "SUPERSEDED";
+        });
+      }
+
+      function renderCommandBar(activeView, viewModels, maps) {
+        var views = state.data.ReaFederatedModelView || [];
+        var emptyEl = document.getElementById("viewerEmptyState");
+        var wsEl = document.getElementById("explorerWorkspace");
+        if (!activeView || views.length === 0) {
+          if (emptyEl) emptyEl.classList.add("visible");
+          if (wsEl) wsEl.style.display = "none";
+          return;
+        }
+        if (emptyEl) emptyEl.classList.remove("visible");
+        if (wsEl) wsEl.style.display = "block";
+
+        var selEl = document.getElementById("selectFederatedView");
+        if (selEl) {
+          selEl.innerHTML = views.map(function (v) {
+            return '<option value="' + esc(getEntityId(v)) + '">' + esc(v.name) + '</option>';
+          }).join("");
+          selEl.value = getEntityId(activeView);
+        }
+
+        var container = maps.containers[activeView.containerId];
+        var zoneEl = document.getElementById("viewZonePill");
+        if (zoneEl) zoneEl.textContent = activeView.zoneOrLevelFilter || "All Levels";
+
+        var excludedModels = (state.data.ReaBimModel || []).filter(function (m) {
+          return m.containerId === activeView.containerId && (m.cdeState === "WIP" || m.cdeState === "HOLDING_AREA");
+        });
+        var wipLbl = document.getElementById("wipIsolationLabel");
+        if (wipLbl) {
+          wipLbl.textContent = "ISO 19650 WIP Isolation: Private WIP & Holding Area models excluded (" + excludedModels.length + " blocked)";
+        }
+        var contLbl = document.getElementById("viewContainerLabel");
+        if (contLbl) {
+          contLbl.textContent = container ? (container.code + " · " + container.lodStandard) : "ISO 19650 CDE";
+        }
+
+        var totalElements = viewModels.reduce(function (acc, m) { return acc + Number(m.elementCount || 0); }, 0);
+        var activeWatches = getContainerWatchGroups(activeView).filter(function (w) { return w.status === "ACTIVE"; });
+        var pinnedIssues = getContainerIssues(activeView).filter(function (i) { return i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED"; });
+
+        var kpiEl = document.getElementById("viewportKpiStrip");
+        if (kpiEl) {
+          kpiEl.innerHTML =
+            '<div class="view-kpi"><div class="view-kpi-label">Selected View Models</div><div class="view-kpi-val tabular">' + viewModels.length + '</div><div class="view-kpi-sub">SHARED / PUBLISHED</div></div>' +
+            '<div class="view-kpi"><div class="view-kpi-label">Elements Loaded</div><div class="view-kpi-val tabular">' + totalElements.toLocaleString("en-US") + '</div><div class="view-kpi-sub">Indexed IfcElements</div></div>' +
+            '<div class="view-kpi"><div class="view-kpi-label">Watch Group Alerts</div><div class="view-kpi-val tabular">' + activeWatches.length + ' Active</div><div class="view-kpi-sub">Monitored GUIDs</div></div>' +
+            '<div class="view-kpi"><div class="view-kpi-label">Pinned BCF Issues</div><div class="view-kpi-val tabular">' + pinnedIssues.length + '</div><div class="view-kpi-sub">Open in Viewport</div></div>';
+        }
+      }
+
+      function renderLeftPane(activeView, viewModels) {
+        var treeEl = document.getElementById("disciplineTreeList");
+        if (treeEl) {
+          treeEl.innerHTML = viewModels.map(function (m) {
+            var meta = DISCIPLINE_META[m.discipline] || { shortLabel: m.discipline, color: "#64748b" };
+            var checked = isDisciplineVisible(m.discipline);
+            var isIso = state.isolatedDiscipline === m.discipline;
+            var nodeCls = "disc-node" + (checked ? "" : " hidden-layer") + (isIso ? " isolated" : "");
+            return '<div class="' + nodeCls + '">' +
+              '<div class="disc-node-top">' +
+                '<label class="disc-check-label">' +
+                  '<input type="checkbox" data-toggle-disc="' + esc(m.discipline) + '"' + (checked ? " checked" : "") + ' />' +
+                  '<span class="disc-dot" style="background:' + esc(meta.color) + '"></span>' +
+                  '<span>' + esc(meta.shortLabel) + '</span>' +
+                '</label>' +
+                '<div style="display:flex;align-items:center;gap:4px;">' +
+                  '<span class="tag ' + tagClassForState(m.cdeState) + '">v' + esc(m.revisionNumber || 1) + ' · ' + esc(m.suitabilityCode || m.cdeState) + '</span>' +
+                  '<button type="button" class="btn xs" data-isolate-disc="' + esc(m.discipline) + '">' + (isIso ? "All" : "Isolate") + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="disc-node-meta">' +
+                '<a class="model-code-link mono" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(m)) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(getEntityId(m)) + '" title="' + esc(m.modelCode) + '">' + esc(m.modelCode) + '</a>' +
+                '<span class="tabular">' + Number(m.elementCount || 0).toLocaleString("en-US") + '</span>' +
+              '</div>' +
+            '</div>';
+          }).join("");
+        }
+
+        var wipBox = document.getElementById("wipExcludedList");
+        if (wipBox && activeView) {
+          var excluded = (state.data.ReaBimModel || []).filter(function (m) {
+            return m.containerId === activeView.containerId && (m.cdeState === "WIP" || m.cdeState === "HOLDING_AREA");
+          });
+          if (excluded.length === 0) {
+            wipBox.innerHTML = '<strong>WIP Isolation Active</strong><div style="margin-top:3px;">All models in this container are SHARED or PUBLISHED.</div>';
+          } else {
+            wipBox.innerHTML =
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<strong>Excluded by WIP Isolation (' + excluded.length + ')</strong>' +
+                '<a href="#/bim-models" class="inline-link" data-route="bim-models">Manage &rarr;</a>' +
+              '</div>' +
+              excluded.map(function (em) {
+                return '<div class="wip-excluded-item">' +
+                  '<span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(em.fileName || em.modelCode) + '</span>' +
+                  '<span class="tag ' + tagClassForState(em.cdeState) + '">' + esc(em.cdeState) + '</span>' +
+                '</div>';
+              }).join("");
+          }
+        }
+
+        var slider = document.getElementById("sectionHeightSlider");
+        var readout = document.getElementById("sectionHeightReadout");
+        if (slider) slider.value = String(state.sectionHeightM);
+        if (readout) readout.textContent = "Z = " + Number(state.sectionHeightM).toFixed(1) + " m";
+
+        document.querySelectorAll("[data-section-preset]").forEach(function (btn) {
+          var target = Number(btn.getAttribute("data-section-preset"));
+          btn.classList.toggle("active", Math.abs(target - Number(state.sectionHeightM)) < 0.08);
+        });
+
+        var xrayBtn = document.getElementById("btnToggleXray");
+        if (xrayBtn) {
+          xrayBtn.textContent = state.xrayMode ? "X-Ray On" : "X-Ray Off";
+          xrayBtn.classList.toggle("primary", state.xrayMode);
+          xrayBtn.style.color = state.xrayMode ? "#ffffff" : "";
+        }
+
+        var vpEl = document.getElementById("savedViewpointsList");
+        if (vpEl && activeView) {
+          var vps = activeView.savedViewpoints || [];
+          vpEl.innerHTML = vps.map(function (vp, idx) {
+            var active = state.activeViewpointName === vp.name ? " active" : "";
+            var eyeTxt = Array.isArray(vp.eye) ? vp.eye.join(", ") : "42, 18, 15";
+            return '<button type="button" class="viewpoint-btn' + active + '" data-viewpoint-idx="' + idx + '">' +
+              '<span class="vp-name"><span>' + esc(vp.name) + '</span><span class="tag tag-shared tabular">Z ' + Number(vp.sectionHeightM || 16.4).toFixed(1) + 'm</span></span>' +
+              '<span class="vp-coords tabular mono">Eye [' + esc(eyeTxt) + ']</span>' +
+            '</button>';
+          }).join("");
+        }
+      }
+
+      function renderSheetDropdown(sheets) {
+        var sel = document.getElementById("selectOverlaySheet");
+        if (!sel) return;
+        if (!sheets.length) {
+          sel.innerHTML = '<option value="">No calibrated sheets</option>';
+          state.overlaySheetId = null;
+          return;
+        }
+        if (!state.overlaySheetId || !sheets.some(function (s) { return getEntityId(s) === state.overlaySheetId; })) {
+          state.overlaySheetId = getEntityId(sheets[0]);
+        }
+        sel.innerHTML = sheets.map(function (s) {
+          var elev = s.anchorCalibration2d3d ? Number(s.anchorCalibration2d3d.elevationMeters || 12.6).toFixed(1) : "12.6";
+          return '<option value="' + esc(getEntityId(s)) + '">' + esc(s.sheetNumber) + " (" + esc(s.revisionCode) + ") · " + elev + 'm</option>';
+        }).join("");
+        sel.value = state.overlaySheetId;
+
+        var activeSheet = sheets.find(function (s) { return getEntityId(s) === state.overlaySheetId; }) || sheets[0];
+        var calBadge = document.getElementById("sheetCalibrationBadge");
+        if (calBadge && activeSheet) {
+          var eVal = activeSheet.anchorCalibration2d3d ? Number(activeSheet.anchorCalibration2d3d.elevationMeters || 12.6).toFixed(1) : "12.6";
+          calBadge.textContent = "Calibrated · " + eVal + "m · " + activeSheet.cdeState;
+        }
+      }
+
+      function renderViewportCanvas(activeView, viewModels, sheets, issues, maps) {
+        var svg = document.getElementById("federatedCanvasSvg");
+        var stage = document.getElementById("viewportStage");
+        if (!svg || !stage) return;
+
+        stage.classList.toggle("plan-mode", state.projection === "plan");
+        stage.classList.toggle("tool-measure", state.toolMode === "measure");
+        stage.classList.toggle("tool-pin", state.toolMode === "pin");
+
+        document.querySelectorAll("[data-projection]").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-projection") === state.projection);
+        });
+        document.querySelectorAll("[data-tool-mode]").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-tool-mode") === state.toolMode);
+        });
+
+        var toggleSheetBtn = document.getElementById("btnToggleSheetOverlay");
+        if (toggleSheetBtn) {
+          toggleSheetBtn.textContent = state.showSheetOverlay ? "2D-on-3D Sheet: ON" : "2D-on-3D Sheet: OFF";
+          toggleSheetBtn.classList.toggle("primary", state.showSheetOverlay);
+          toggleSheetBtn.style.color = state.showSheetOverlay ? "#ffffff" : "";
+        }
+
+        var spBtn = document.getElementById("btnToggleSpaces");
+        if (spBtn) spBtn.textContent = state.showSpaces ? "IfcSpace On" : "IfcSpace Off";
+        var bcfBtn = document.getElementById("btnToggleBcfPins");
+        if (bcfBtn) bcfBtn.textContent = state.showBcfPins ? "BCF Pins On" : "BCF Pins Off";
+        var mkBtn = document.getElementById("btnToggleMarkups");
+        if (mkBtn) mkBtn.textContent = state.showMarkups ? "Markups On" : "Markups Off";
+
+        var opVal = document.getElementById("sheetOpacityVal");
+        if (opVal) opVal.textContent = state.sheetOpacity + "%";
+
+        var hudVp = document.getElementById("hudActiveViewpoint");
+        if (hudVp) hudVp.textContent = state.activeViewpointName + " · Z=" + Number(state.sectionHeightM).toFixed(1) + "m";
+        var hudHint = document.getElementById("hudToolHint");
+        if (hudHint) {
+          if (state.toolMode === "measure") hudHint.textContent = "Laser Measure: Click Point A then Point B on viewport";
+          else if (state.toolMode === "pin") hudHint.textContent = "Drop Pin: Click anywhere on model to pin BCF issue or markup";
+          else hudHint.textContent = "Inspect Mode: Click any 3D/2D element or BCF pin";
+        }
+
+        var measurePill = document.getElementById("measureHudBadge");
+        var measureTxt = document.getElementById("measureHudText");
+        if (measurePill && measureTxt) {
+          if (state.toolMode === "measure" || state.measurePoints.length > 0) {
+            measurePill.style.display = "inline-flex";
+            if (state.measurePoints.length === 0) {
+              measureTxt.textContent = "Laser Measure: Click Point A";
+            } else if (state.measurePoints.length === 1) {
+              measureTxt.textContent = "Point A locked — Click Point B";
+            } else {
+              var p1 = state.measurePoints[0];
+              var p2 = state.measurePoints[1];
+              var dx = p2.x - p1.x;
+              var dy = p2.y - p1.y;
+              var distM = (Math.hypot(dx, dy) * 0.032).toFixed(2);
+              var distMm = Math.round(Number(distM) * 1000);
+              measureTxt.textContent = "Laser Distance: " + distM + " m (" + distMm.toLocaleString("en-US") + " mm)";
+            }
+          } else {
+            measurePill.style.display = "none";
+          }
+        }
+
+        var activeSheet = sheets.find(function (s) { return getEntityId(s) === state.overlaySheetId; }) || sheets[0];
+        var cx = 460;
+        var cy = 280;
+        var zoomTransform = "translate(" + cx + "," + cy + ") scale(" + state.zoom.toFixed(2) + ") translate(" + (-cx) + "," + (-cy) + ")";
+        var xrayAlpha = state.xrayMode ? 0.36 : 0.88;
+        var isPlan = state.projection === "plan";
+        var secZ = Number(state.sectionHeightM);
+        var activeDiscSet = {};
+        viewModels.forEach(function (m) { activeDiscSet[m.discipline] = true; });
+        var isCivilTwin = activeView && activeView.containerId === "prv-cde-ctc";
+
+        function elOpacity(el) {
+          if (!isDisciplineVisible(el.discipline)) return 0.07;
+          if (el.elevationM > secZ + 0.5 && el.ifcClass !== "IfcColumn") return 0.16;
+          return xrayAlpha;
+        }
+
+        function isSelected(guid) {
+          return state.selectedGuid === guid;
+        }
+
+        var parts = [];
+        parts.push('<defs>' +
+          '<pattern id="cadGrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="1"/></pattern>' +
+          '<filter id="glowSel" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#6854df" flood-opacity="0.95"/></filter>' +
+          '</defs>');
+
+        parts.push('<rect width="920" height="560" fill="url(#cadGrid)"/>');
+        parts.push('<g id="sceneTransformGroup" transform="' + zoomTransform + '">');
+
+        // Structural Grid Lines (A-D / 1-6)
+        parts.push('<g opacity="0.65">' +
+          '<line x1="140" y1="120" x2="780" y2="120" stroke="#475569" stroke-dasharray="5,5"/>' +
+          '<line x1="140" y1="270" x2="780" y2="270" stroke="#475569" stroke-dasharray="5,5"/>' +
+          '<line x1="140" y1="420" x2="780" y2="420" stroke="#475569" stroke-dasharray="5,5"/>' +
+          '<line x1="220" y1="90" x2="220" y2="460" stroke="#475569" stroke-dasharray="5,5"/>' +
+          '<line x1="460" y1="90" x2="460" y2="460" stroke="#475569" stroke-dasharray="5,5"/>' +
+          '<line x1="680" y1="90" x2="680" y2="460" stroke="#475569" stroke-dasharray="5,5"/>' +
+          '<circle cx="122" cy="120" r="12" fill="#252840" stroke="#94a3b8"/><text x="122" y="124" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">A</text>' +
+          '<circle cx="122" cy="270" r="12" fill="#252840" stroke="#94a3b8"/><text x="122" y="274" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">B</text>' +
+          '<circle cx="122" cy="420" r="12" fill="#252840" stroke="#94a3b8"/><text x="122" y="424" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">C</text>' +
+          '<circle cx="220" cy="72" r="12" fill="#252840" stroke="#94a3b8"/><text x="220" y="76" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">4</text>' +
+          '<circle cx="460" cy="72" r="12" fill="#252840" stroke="#94a3b8"/><text x="460" y="76" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">5</text>' +
+          '<circle cx="680" cy="72" r="12" fill="#252840" stroke="#94a3b8"/><text x="680" y="76" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">6</text>' +
+          '</g>');
+
+        if (isCivilTwin) {
+          // Point Cloud As-Built Twin Visualization
+          parts.push('<g opacity="' + (isDisciplineVisible("CIVIL") ? 0.92 : 0.12) + '">');
+          parts.push('<polygon points="160,150 750,150 790,410 130,410" fill="rgba(139,92,246,0.12)" stroke="#8b5cf6" stroke-width="1.8"/>');
+          for (var pc = 0; pc < 46; pc++) {
+            var px = 175 + ((pc * 73) % 560);
+            var py = 170 + ((pc * 47) % 210);
+            parts.push('<circle cx="' + px + '" cy="' + py + '" r="2.2" fill="' + (pc % 3 === 0 ? "#c4b5fd" : "#8b5cf6") + '"/>');
+          }
+          parts.push('<text x="460" y="290" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="700">PRJ18-CVL-ZZ-00-M3-C-0001.e57 · 142,500 Point Cloud Scans (B1 As-Built)</text>');
+          parts.push('</g>');
+        } else {
+          // IfcSpace Room Polygons (BIM-022)
+          if (state.showSpaces) {
+            parts.push('<g id="ifcSpaceLayer">' +
+              '<rect x="160" y="135" width="215" height="270" rx="6" fill="rgba(104,84,223,0.10)" stroke="rgba(167,139,250,0.55)" stroke-dasharray="6,4" stroke-width="1.4"/>' +
+              '<text x="174" y="158" fill="#c4b5fd" font-size="11" font-weight="700">IfcSpace · LVL03-OR-301 (4,850 sq ft)</text>' +
+              '<rect x="385" y="232" width="355" height="92" rx="6" fill="rgba(14,165,233,0.09)" stroke="rgba(56,189,248,0.55)" stroke-dasharray="6,4" stroke-width="1.4"/>' +
+              '<text x="398" y="251" fill="#7dd3fc" font-size="11" font-weight="700">IfcSpace · LVL03-COR-3B (2,140 sq ft)</text>' +
+              '</g>');
+          }
+
+          // Calibrated 2D-on-3D Hybrid Drawing Sheet Overlay (BIM-011)
+          if (state.showSheetOverlay && activeSheet) {
+            var sop = (state.sheetOpacity / 100).toFixed(2);
+            parts.push('<g id="sheetOverlay2d" opacity="' + sop + '">' +
+              '<rect x="150" y="112" width="620" height="330" rx="4" fill="rgba(255,255,255,0.06)" stroke="#38bdf8" stroke-width="1.5"/>' +
+              '<path d="M 155 118 L 765 118 M 155 436 L 765 436 M 378 118 L 378 436" stroke="rgba(226,232,240,0.45)" stroke-width="1.2"/>' +
+              '<rect x="165" y="346" width="125" height="75" fill="rgba(255,255,255,0.05)" stroke="rgba(226,232,240,0.42)"/>' +
+              '<text x="172" y="366" fill="#e2e8f0" font-size="10.5" font-weight="700">2D SHEET ' + esc(activeSheet.sheetNumber) + ' (' + esc(activeSheet.revisionCode) + ')</text>' +
+              '<text x="172" y="382" fill="#94a3b8" font-size="10">Anchor Z=' + Number(activeSheet.anchorCalibration2d3d ? activeSheet.anchorCalibration2d3d.elevationMeters : 12.6).toFixed(1) + 'm · 1:1</text>' +
+              '</g>');
+          }
+
+          // ARCH Partition & OR-301 Door (0fG4hJkL92Mn3PQrs5TUvw)
+          var archOp = elOpacity(SCENE_ELEMENTS[3]);
+          parts.push('<g opacity="' + archOp + '">' +
+            '<rect x="165" y="140" width="205" height="10" fill="#64748b" stroke="#94a3b8"/>' +
+            '<rect x="366" y="140" width="10" height="260" fill="#64748b" stroke="#94a3b8"/>' +
+            '<g class="ifc-el" data-ifc-guid="0fG4hJkL92Mn3PQrs5TUvw" style="cursor:pointer;" ' + (isSelected("0fG4hJkL92Mn3PQrs5TUvw") ? 'filter="url(#glowSel)"' : '') + '>' +
+              '<rect x="218" y="294" width="56" height="16" rx="3" fill="#94a3b8" stroke="' + (isSelected("0fG4hJkL92Mn3PQrs5TUvw") ? "#ffffff" : "#cbd5e1") + '" stroke-width="' + (isSelected("0fG4hJkL92Mn3PQrs5TUvw") ? "2.4" : "1.2") + '"/>' +
+              '<path d="M 222 294 A 48 48 0 0 1 270 246" fill="none" stroke="#cbd5e1" stroke-dasharray="3,3" stroke-width="1.3"/>' +
+              '<text x="246" y="326" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">IfcDoor OR-301</text>' +
+            '</g></g>');
+
+          // STRUCT W18x35 Girder (3vB9xQpL18Hf2KMns8DTRw) + Column C-4 (9pQ2wErT64Yu7IOpa1SDfg)
+          if (activeDiscSet.STRUCT) {
+            var strOp = elOpacity(SCENE_ELEMENTS[0]);
+            var girderGeo = isPlan
+              ? '<rect x="220" y="264" width="460" height="14" rx="2" fill="#dc2626" stroke="' + (isSelected("3vB9xQpL18Hf2KMns8DTRw") ? "#ffffff" : "#fca5a5") + '" stroke-width="' + (isSelected("3vB9xQpL18Hf2KMns8DTRw") ? "2.5" : "1.2") + '"/>'
+              : '<polygon points="220,262 680,262 694,274 234,274" fill="#dc2626" stroke="' + (isSelected("3vB9xQpL18Hf2KMns8DTRw") ? "#ffffff" : "#fca5a5") + '" stroke-width="' + (isSelected("3vB9xQpL18Hf2KMns8DTRw") ? "2.5" : "1.2") + '"/>' +
+                '<polygon points="234,274 694,274 694,284 234,284" fill="#991b1b" stroke="#fca5a5" stroke-width="0.9"/>';
+            parts.push('<g class="ifc-el" data-ifc-guid="3vB9xQpL18Hf2KMns8DTRw" opacity="' + strOp + '" style="cursor:pointer;" ' + (isSelected("3vB9xQpL18Hf2KMns8DTRw") ? 'filter="url(#glowSel)"' : '') + '>' +
+              girderGeo +
+              '<text x="455" y="298" text-anchor="middle" fill="#fecaca" font-size="10.5" font-weight="700">IfcBeam W18x35 (Elev 15.42m)</text>' +
+              '</g>');
+
+            var colOp = elOpacity(SCENE_ELEMENTS[5]);
+            parts.push('<g class="ifc-el" data-ifc-guid="9pQ2wErT64Yu7IOpa1SDfg" opacity="' + colOp + '" style="cursor:pointer;" ' + (isSelected("9pQ2wErT64Yu7IOpa1SDfg") ? 'filter="url(#glowSel)"' : '') + '>' +
+              '<rect x="666" y="218" width="24" height="24" rx="3" fill="#b91c1c" stroke="' + (isSelected("9pQ2wErT64Yu7IOpa1SDfg") ? "#ffffff" : "#fecaca") + '" stroke-width="' + (isSelected("9pQ2wErT64Yu7IOpa1SDfg") ? "2.4" : "1.2") + '"/>' +
+              '<text x="678" y="256" text-anchor="middle" fill="#fecaca" font-size="10" font-weight="700">Col C-4</text>' +
+              '</g>');
+          }
+
+          // MEP_HVAC Supply Duct (2O2Fr$t4X7Zf8NOew3FLOH) & AHU-3B (6mN8bVcX34Za9QWsd2ERty)
+          if (activeDiscSet.MEP_HVAC) {
+            var hvacOp = elOpacity(SCENE_ELEMENTS[1]);
+            var ductGeo = isPlan
+              ? '<rect x="380" y="236" width="240" height="24" rx="3" fill="#0ea5e9" stroke="' + (isSelected("2O2Fr$t4X7Zf8NOew3FLOH") ? "#ffffff" : "#bae6fd") + '" stroke-width="' + (isSelected("2O2Fr$t4X7Zf8NOew3FLOH") ? "2.5" : "1.2") + '"/>'
+              : '<polygon points="376,226 616,226 630,242 390,242" fill="#38bdf8" stroke="' + (isSelected("2O2Fr$t4X7Zf8NOew3FLOH") ? "#ffffff" : "#bae6fd") + '" stroke-width="' + (isSelected("2O2Fr$t4X7Zf8NOew3FLOH") ? "2.5" : "1.2") + '"/>' +
+                '<polygon points="390,242 630,242 630,258 390,258" fill="#0284c7" stroke="#bae6fd" stroke-width="0.9"/>';
+            parts.push('<g class="ifc-el" data-ifc-guid="2O2Fr$t4X7Zf8NOew3FLOH" opacity="' + hvacOp + '" style="cursor:pointer;" ' + (isSelected("2O2Fr$t4X7Zf8NOew3FLOH") ? 'filter="url(#glowSel)"' : '') + '>' +
+              ductGeo +
+              '<text x="502" y="220" text-anchor="middle" fill="#bae6fd" font-size="10.5" font-weight="700">IfcDuct 900x450 Supply Trunk</text>' +
+              '</g>');
+
+            var ahuOp = elOpacity(SCENE_ELEMENTS[6]);
+            parts.push('<g class="ifc-el" data-ifc-guid="6mN8bVcX34Za9QWsd2ERty" opacity="' + ahuOp + '" style="cursor:pointer;" ' + (isSelected("6mN8bVcX34Za9QWsd2ERty") ? 'filter="url(#glowSel)"' : '') + '>' +
+              '<rect x="310" y="142" width="110" height="48" rx="5" fill="#0369a1" stroke="' + (isSelected("6mN8bVcX34Za9QWsd2ERty") ? "#ffffff" : "#7dd3fc") + '" stroke-width="' + (isSelected("6mN8bVcX34Za9QWsd2ERty") ? "2.4" : "1.3") + '"/>' +
+              '<text x="365" y="170" text-anchor="middle" fill="#f0f9ff" font-size="11" font-weight="700">AHU-3B (L4)</text>' +
+              '</g>');
+          }
+
+          // MEP_PLUMB Gravity Storm Pipe (1K8mPqR4z9Ab6CDxy2VWZn)
+          if (activeDiscSet.MEP_PLUMB) {
+            var plmOp = elOpacity(SCENE_ELEMENTS[2]);
+            parts.push('<g class="ifc-el" data-ifc-guid="1K8mPqR4z9Ab6CDxy2VWZn" opacity="' + plmOp + '" style="cursor:pointer;" ' + (isSelected("1K8mPqR4z9Ab6CDxy2VWZn") ? 'filter="url(#glowSel)"' : '') + '>' +
+              '<path d="M 480 185 L 548 338 L 625 362" fill="none" stroke="#10b981" stroke-width="' + (isSelected("1K8mPqR4z9Ab6CDxy2VWZn") ? "8" : "6") + '" stroke-linecap="round"/>' +
+              '<path d="M 480 185 L 548 338 L 625 362" fill="none" stroke="#d1fae5" stroke-width="1.5" stroke-dasharray="6,4"/>' +
+              '<text x="562" y="346" fill="#6ee7b7" font-size="10.5" font-weight="700">150mm Storm Drain (1%)</text>' +
+              '</g>');
+          }
+
+          // MEP_ELEC Busway Riser (4xZ7cVbN21As5DFgh8JKlm) & Cable Tray (5tG6yHnU78Jm9IKol0PQaz)
+          if (activeDiscSet.MEP_ELEC) {
+            var elcOp = elOpacity(SCENE_ELEMENTS[4]);
+            parts.push('<g class="ifc-el" data-ifc-guid="4xZ7cVbN21As5DFgh8JKlm" opacity="' + elcOp + '" style="cursor:pointer;" ' + (isSelected("4xZ7cVbN21As5DFgh8JKlm") ? 'filter="url(#glowSel)"' : '') + '>' +
+              '<rect x="642" y="182" width="22" height="58" rx="3" fill="#f59e0b" stroke="' + (isSelected("4xZ7cVbN21As5DFgh8JKlm") ? "#ffffff" : "#fde68a") + '" stroke-width="' + (isSelected("4xZ7cVbN21As5DFgh8JKlm") ? "2.4" : "1.2") + '"/>' +
+              '<text x="653" y="175" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="700">4000A Busway</text>' +
+              '</g>');
+
+            var trayOp = elOpacity(SCENE_ELEMENTS[7]);
+            parts.push('<g class="ifc-el" data-ifc-guid="5tG6yHnU78Jm9IKol0PQaz" opacity="' + trayOp + '" style="cursor:pointer;" ' + (isSelected("5tG6yHnU78Jm9IKol0PQaz") ? 'filter="url(#glowSel)"' : '') + '>' +
+              '<rect x="498" y="252" width="142" height="10" rx="2" fill="#d97706" stroke="' + (isSelected("5tG6yHnU78Jm9IKol0PQaz") ? "#ffffff" : "#fef3c7") + '" stroke-width="' + (isSelected("5tG6yHnU78Jm9IKol0PQaz") ? "2.2" : "1") + '"/>' +
+              '<text x="585" y="246" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="700">Cable Tray</text>' +
+              '</g>');
+          }
+        }
+
+        // Non-Destructive Sheet & 3D Markups Layer (BIM-009)
+        if (state.showMarkups && activeSheet) {
+          var mks = (activeSheet.markups || []).filter(function (mk) {
+            return state.markupLayerFilter === "ALL" || mk.layer === state.markupLayerFilter;
+          });
+          parts.push('<g id="markupsOverlayLayer">');
+          mks.forEach(function (mk) {
+            var mx = Math.round(150 + Number(mk.x || 0.5) * 620);
+            var my = Math.round(115 + Number(mk.y || 0.5) * 320);
+            var color = mk.layer === "PUBLISHED" ? "#10b981" : mk.layer === "PERSONAL" ? "#f59e0b" : "#38bdf8";
+            parts.push('<g class="markup-pin" data-markup-id="' + esc(mk.id) + '" style="cursor:pointer;">' +
+              '<rect x="' + (mx - 24) + '" y="' + (my - 11) + '" width="48" height="20" rx="5" fill="rgba(15,23,42,0.88)" stroke="' + color + '" stroke-width="1.4"/>' +
+              '<text x="' + mx + '" y="' + (my + 3) + '" text-anchor="middle" fill="' + color + '" font-size="10" font-weight="700">' + esc(mk.id) + '</text>' +
+              '</g>');
+          });
+          parts.push('</g>');
+        }
+
+        // BCF 3.0 Coordination Issue Pins (BIM-015)
+        if (state.showBcfPins && !isCivilTwin) {
+          parts.push('<g id="bcfPinsLayer">');
+          issues.forEach(function (iss) {
+            var primaryGuid = (iss.clashingIfcGuids || [])[0];
+            var hostEl = SCENE_ELEMENTS.find(function (se) { return se.ifcGuid === primaryGuid; }) || SCENE_ELEMENTS[0];
+            var coords = isPlan ? hostEl.planXY : hostEl.pinXY;
+            var px = (iss.pinOffset && iss.pinOffset.x) ? iss.pinOffset.x : coords.x;
+            var py = (iss.pinOffset && iss.pinOffset.y) ? iss.pinOffset.y : coords.y;
+            var isSelIss = state.selectedIssueId === getEntityId(iss);
+            var fill = iss.priority === "CRITICAL" ? "#dc2626" : iss.priority === "HIGH" ? "#d97706" : "#2563eb";
+            parts.push('<g class="bcf-pin" data-bcf-issue-id="' + esc(getEntityId(iss)) + '" style="cursor:pointer;">' +
+              (isSelIss ? '<circle cx="' + px + '" cy="' + py + '" r="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="3,2"/>' : '') +
+              '<circle cx="' + px + '" cy="' + py + '" r="12" fill="' + fill + '" stroke="#ffffff" stroke-width="2"/>' +
+              '<text x="' + px + '" y="' + (py + 4) + '" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">' + esc(iss.issueNumber.replace("BIM-", "")) + '</text>' +
+              '</g>');
+          });
+          parts.push('</g>');
+        }
+
+        // Interactive Laser Measure Vector (BIM-008)
+        if (state.measurePoints.length > 0) {
+          var mp1 = state.measurePoints[0];
+          parts.push('<g id="laserMeasureLayer">');
+          parts.push('<circle cx="' + mp1.x + '" cy="' + mp1.y + '" r="6" fill="#a78bfa" stroke="#ffffff" stroke-width="2"/>');
+          if (state.measurePoints.length > 1) {
+            var mp2 = state.measurePoints[1];
+            var mDist = (Math.hypot(mp2.x - mp1.x, mp2.y - mp1.y) * 0.032).toFixed(2);
+            var midX = Math.round((mp1.x + mp2.x) / 2);
+            var midY = Math.round((mp1.y + mp2.y) / 2);
+            parts.push('<line x1="' + mp1.x + '" y1="' + mp1.y + '" x2="' + mp2.x + '" y2="' + mp2.y + '" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="5,3"/>');
+            parts.push('<circle cx="' + mp2.x + '" cy="' + mp2.y + '" r="6" fill="#a78bfa" stroke="#ffffff" stroke-width="2"/>');
+            parts.push('<rect x="' + (midX - 34) + '" y="' + (midY - 22) + '" width="68" height="20" rx="5" fill="#252840" stroke="#a78bfa"/>');
+            parts.push('<text x="' + midX + '" y="' + (midY - 8) + '" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">' + mDist + ' m</text>');
+          }
+          parts.push('</g>');
+        }
+
+        parts.push('</g>');
+        svg.innerHTML = parts.join("");
+
+        var camEl = document.getElementById("cameraTelemetryText");
+        if (camEl && activeView) {
+          var vps = activeView.savedViewpoints || [];
+          var vpObj = vps.find(function (v) { return v.name === state.activeViewpointName; }) || vps[0];
+          var eyeStr = vpObj && Array.isArray(vpObj.eye) ? vpObj.eye.join(", ") : "42.5, 18.2, 15.4";
+          var tgtStr = vpObj && Array.isArray(vpObj.target) ? vpObj.target.join(", ") : "38.0, 14.0, 15.1";
+          camEl.textContent = "Eye [" + eyeStr + "] -> Target [" + tgtStr + "] · Zoom " + Math.round(state.zoom * 100) + "%";
+        }
+      }
+
+      function buildAiAnswerHtml(promptText, activeView, issues, watchGroups, maps) {
+        var q = String(promptText || "").toLowerCase();
+        if (q.indexOf("wip") !== -1 || q.indexOf("isolation") !== -1 || q.indexOf("holding") !== -1) {
+          var excluded = (state.data.ReaBimModel || []).filter(function (m) {
+            return activeView && m.containerId === activeView.containerId && (m.cdeState === "WIP" || m.cdeState === "HOLDING_AREA");
+          });
+          var items = excluded.map(function (m) {
+            return '<li><strong class="mono">' + esc(m.fileName) + '</strong> (<span class="tag ' + tagClassForState(m.cdeState) + '">' + esc(m.cdeState) + '</span>) — excluded from cross-discipline federation</li>';
+          }).join("");
+          return '<div><strong>ISO 19650 WIP Isolation Verified:</strong></div>' +
+            '<p style="margin:6px 0;">Only <code>SHARED</code> and <code>PUBLISHED</code> models enter <strong>' + esc(activeView ? activeView.name : "Coordination Set") + '</strong>.</p>' +
+            (items ? '<ul style="margin:6px 0 0 18px;padding:0;">' + items + '</ul>' : '<p style="margin:4px 0 0;">Zero WIP/Holding Area exclusions in this container.</p>');
+        }
+
+        if (q.indexOf("critical") !== -1 || q.indexOf("bcf") !== -1 || q.indexOf("rfi") !== -1) {
+          var crits = issues.filter(function (i) { return i.priority === "CRITICAL"; });
+          return '<div><strong>CRITICAL BCF 3.0 Pins &amp; #142 RFI Sync:</strong></div>' +
+            '<ul style="margin:6px 0 6px 18px;padding:0;">' +
+            crits.map(function (c) {
+              var rfi = c.escalatedRfiId && maps.rfis[c.escalatedRfiId] ? " · Linked <strong>" + esc(maps.rfis[c.escalatedRfiId].rfiNumber) + "</strong>" : "";
+              var g0 = (c.clashingIfcGuids || [])[0] || "";
+              return '<li style="margin-bottom:4px;"><strong>' + esc(c.issueNumber) + '</strong>: ' + esc(c.title) + rfi +
+                (g0 ? ' <button type="button" class="btn xs" data-focus-guid="' + esc(g0) + '">Focus ' + esc(g0.slice(0, 8)) + '...</button>' : '') + '</li>';
+            }).join("") +
+            '</ul>';
+        }
+
+        var activeWg = watchGroups.filter(function (w) { return w.status === "ACTIVE"; });
+        return '<div><strong>Grounded Level 03 Metadata &amp; Watch Audit (BIM-025):</strong></div>' +
+          '<ul style="margin:6px 0 6px 18px;padding:0;">' +
+            '<li style="margin-bottom:5px;"><strong>2-Hr Fire Door Missing Hardware:</strong> <code>IfcDoor</code> <button type="button" class="btn xs mono" data-focus-guid="0fG4hJkL92Mn3PQrs5TUvw">0fG4hJkL92Mn3PQrs5TUvw</button> (Room <code>OR-301</code>, Sheet <strong>A-101</strong>) is missing <code>HW-14</code> vs. <code>SUB-08-042</code> (linked <strong>BIM-0117</strong>).</li>' +
+            '<li style="margin-bottom:5px;"><strong>Corridor 3B Girder Inspection:</strong> <code>IfcBeam W18x35</code> <button type="button" class="btn xs mono" data-focus-guid="3vB9xQpL18Hf2KMns8DTRw">3vB9xQpL18Hf2KMns8DTRw</button> (Elev <code>15.42 m</code>, Sheet <strong>S-201</strong>) intersects Supply Duct <button type="button" class="btn xs mono" data-focus-guid="2O2Fr$t4X7Zf8NOew3FLOH">2O2Fr$t4X7Zf8NOew3FLOH</button> (<strong>BIM-0108</strong>) and Storm Pipe <button type="button" class="btn xs mono" data-focus-guid="1K8mPqR4z9Ab6CDxy2VWZn">1K8mPqR4z9Ab6CDxy2VWZn</button> (<strong>BIM-0114</strong> / <strong>RFI-0028</strong>).</li>' +
+            '<li><strong>Active Watch Groups (' + activeWg.length + '):</strong> ' + activeWg.map(function (w) { return esc(w.name) + ' (v' + esc(w.lastTriggeredRevision || 1) + ')'; }).join("; ") + '.</li>' +
+          '</ul>';
+      }
+
+      function renderRightInspector(activeView, viewModels, sheets, issues, watchGroups, maps) {
+        var body = document.getElementById("inspectorBody");
+        if (!body) return;
+
+        document.querySelectorAll("[data-inspector-tab]").forEach(function (t) {
+          t.classList.toggle("active", t.getAttribute("data-inspector-tab") === state.inspectorTab);
+        });
+
+        if (state.inspectorTab === "properties") {
+          var el = SCENE_ELEMENTS.find(function (se) { return se.ifcGuid === state.selectedGuid; }) || SCENE_ELEMENTS[0];
+          var discMeta = DISCIPLINE_META[el.discipline] || { shortLabel: el.discipline, color: "#64748b" };
+          var hostModel = viewModels.find(function (m) { return m.discipline === el.discipline; }) || viewModels[0];
+          var hostSheet = sheets.find(function (s) { return s.sheetNumber === el.sheetNumber; }) || sheets[0];
+          var matchingWatches = watchGroups.filter(function (w) {
+            var byGuid = (w.watchedGuids || []).indexOf(el.ifcGuid) !== -1;
+            var byClass = (w.ifcEntityTypes || []).indexOf(el.ifcClass) !== -1;
+            return byGuid || byClass;
+          });
+          var isExplicitWatched = watchGroups.some(function (w) { return (w.watchedGuids || []).indexOf(el.ifcGuid) !== -1; });
+          var linkedIssues = issues.filter(function (i) { return (i.clashingIfcGuids || []).indexOf(el.ifcGuid) !== -1; });
+
+          var html = '';
+          html += '<div class="prop-card">' +
+            '<div class="prop-card-title"><span>Selected IfcElement</span><span class="tag tag-shared">' + esc(el.ifcClass) + '</span></div>' +
+            '<div style="font-weight:750;font-size:14px;color:var(--ink);margin-bottom:7px;">' + esc(el.name) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+              '<span class="guid-pill mono"><span>' + esc(el.ifcGuid) + '</span><button type="button" id="btnCopyGuid" class="btn xs quiet" style="padding:1px 4px;" title="Copy ifcGuid">Copy</button></span>' +
+              '<span class="tag tag-archived"><span class="disc-dot" style="background:' + esc(discMeta.color) + '"></span>' + esc(discMeta.shortLabel) + '</span>' +
+            '</div>' +
+            (hostModel ? '<a class="inline-link" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(hostModel)) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(getEntityId(hostModel)) + '">Inspect Source Model ' + esc(hostModel.modelCode) + ' &rarr;</a>' : '') +
+          '</div>';
+
+          html += '<div class="prop-card">' +
+            '<div class="prop-card-title"><span>Geometry &amp; BEP / LOIN Attributes</span><span>' + (el.hardwareMissing ? '<span class="tag tag-quarantine">LOIN Gap</span>' : '<span class="tag tag-published">LOD Verified</span>') + '</span></div>' +
+            '<div class="kv-list">' +
+              '<div class="kv-row"><span class="kv-key">Zone / Level</span><span class="kv-val">' + esc(el.level + " · " + el.zone) + '</span></div>' +
+              '<div class="kv-row"><span class="kv-key">Elevation</span><span class="kv-val tabular mono">' + Number(el.elevationM).toFixed(2) + ' m</span></div>' +
+              '<div class="kv-row"><span class="kv-key">Dimensions</span><span class="kv-val tabular">' + esc(el.dimensions) + '</span></div>' +
+              '<div class="kv-row"><span class="kv-key">FireRating</span><span class="kv-val">' + esc(el.fireRating) + '</span></div>' +
+              '<div class="kv-row"><span class="kv-key">Uniclass</span><span class="kv-val">' + esc(el.uniclass) + '</span></div>' +
+              '<div class="kv-row"><span class="kv-key">Manufacturer</span><span class="kv-val">' + esc(el.manufacturer) + '</span></div>' +
+              (el.hardwareSet !== "N/A" ? '<div class="kv-row"><span class="kv-key">HardwareSet</span><span class="kv-val" style="color:' + (el.hardwareMissing ? "var(--crimson)" : "var(--ink)") + ';">' + esc(el.hardwareSet) + '</span></div>' : '') +
+              '<div class="kv-row"><span class="kv-key">QTO (#148)</span><span class="kv-val tabular">' + esc(el.qtoMetric) + '</span></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">' +
+              (hostSheet ? '<button type="button" class="btn xs" data-jump-sheet="' + esc(getEntityId(hostSheet)) + '">Overlay ' + esc(hostSheet.sheetNumber) + '</button>' : '') +
+              (hostSheet ? '<a class="btn xs" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(hostSheet)) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(getEntityId(hostSheet)) + '">Sheet 360 &rarr;</a>' : '') +
+            '</div>' +
+          '</div>';
+
+          html += '<div class="prop-card">' +
+            '<div class="prop-card-title"><span>Watch Group Alerts (BIM-012)</span><button type="button" id="btnToggleWatchElement" class="btn xs">' + (isExplicitWatched ? "Watching" : "+ Watch GUID") + '</button></div>' +
+            (matchingWatches.length === 0
+              ? '<div style="font-size:12px;color:var(--muted);">No Watch Group currently tracks ' + esc(el.ifcClass) + '.</div>'
+              : matchingWatches.map(function (wg) {
+                  var subs = (wg.subscriberRefs || []).map(function (id) { return maps.people[id] || "Coordinator"; }).join(", ");
+                  return '<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><strong>' + esc(wg.name) + '</strong><span class="tag ' + tagClassForState(wg.status) + '">' + esc(wg.status) + '</span></div>' +
+                    '<div style="color:var(--muted);font-size:11.5px;margin-top:2px;">Subscribers: ' + esc(subs) + ' · Last rev v' + esc(wg.lastTriggeredRevision || 1) + '</div>' +
+                  '</div>';
+                }).join("")
+            ) +
+            '<div style="margin-top:8px;"><a href="#/bep-lod-standards" class="inline-link" data-route="bep-lod-standards">Manage Watch Groups &rarr;</a></div>' +
+          '</div>';
+
+          html += '<div class="prop-card">' +
+            '<div class="prop-card-title"><span>Linked BCF Issues (' + linkedIssues.length + ')</span><button type="button" class="btn xs" data-action="open-pin-modal">+ Pin Issue</button></div>' +
+            (linkedIssues.length === 0
+              ? '<div style="font-size:12px;color:var(--muted);">Zero active BCF coordination issues reference this element.</div>'
+              : linkedIssues.map(function (iss) {
+                  var rfiObj = iss.escalatedRfiId ? maps.rfis[iss.escalatedRfiId] : null;
+                  return '<div class="issue-mini-card" style="margin-bottom:7px;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                      '<a class="inline-link mono" href="#/clash-issue-detail/' + encodeURIComponent(getEntityId(iss)) + '" data-detail-route="clash-issue-detail" data-detail-id="' + esc(getEntityId(iss)) + '">' + esc(iss.issueNumber) + '</a>' +
+                      '<span class="tag ' + tagClassForState(iss.priority) + '">' + esc(iss.priority) + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:12px;font-weight:600;color:var(--ink);">' + esc(iss.title) + '</div>' +
+                    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                      '<a class="btn xs" href="#/clash-issue-detail/' + encodeURIComponent(getEntityId(iss)) + '" data-detail-route="clash-issue-detail" data-detail-id="' + esc(getEntityId(iss)) + '">Open BCF 360</a>' +
+                      (rfiObj
+                        ? '<span class="tag tag-published">Linked #142 ' + esc(rfiObj.rfiNumber) + '</span>'
+                        : '<button type="button" class="btn xs primary" data-escalate-issue="' + esc(getEntityId(iss)) + '" style="color: #ffffff !important;">Escalate to #142 RFI</button>') +
+                    '</div>' +
+                  '</div>';
+                }).join("")
+            ) +
+          '</div>';
+
+          body.innerHTML = html;
+        } else if (state.inspectorTab === "bcf") {
+          var activeSheet = sheets.find(function (s) { return getEntityId(s) === state.overlaySheetId; }) || sheets[0];
+          var markups = activeSheet ? (activeSheet.markups || []).filter(function (mk) {
+            return state.markupLayerFilter === "ALL" || mk.layer === state.markupLayerFilter;
+          }) : [];
+
+          var bcfHtml = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<strong style="font-size:12.5px;">BCF 3.0 Viewpoint Pins (' + issues.length + ')</strong>' +
+            '<div style="display:flex;gap:5px;">' +
+              '<button type="button" id="btnExportBcf" class="btn xs">Export BCF 3.0</button>' +
+              '<button type="button" class="btn xs primary" data-action="open-pin-modal" style="color: #ffffff !important;">+ Pin</button>' +
+            '</div>' +
+          '</div>';
+
+          bcfHtml += issues.map(function (iss) {
+            var isSel = state.selectedIssueId === getEntityId(iss);
+            var rfiObj = iss.escalatedRfiId ? maps.rfis[iss.escalatedRfiId] : null;
+            var assignee = maps.people[iss.assigneeContactRef] || "Unassigned";
+            return '<div class="issue-mini-card' + (isSel ? " selected" : "") + '">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<button type="button" class="btn xs quiet mono" data-focus-issue="' + esc(getEntityId(iss)) + '" style="padding:2px 5px;color:var(--primary);font-weight:700;">' + esc(iss.issueNumber) + '</button>' +
+                '<div style="display:flex;gap:4px;">' +
+                  '<span class="tag ' + tagClassForState(iss.priority) + '">' + esc(iss.priority) + '</span>' +
+                  '<span class="tag ' + tagClassForState(iss.status) + '">' + esc(iss.status) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div style="font-size:12px;font-weight:600;">' + esc(iss.title) + '</div>' +
+              '<div style="font-size:11px;color:var(--muted);">Owner: ' + esc(assignee) + ' · Due ' + esc(iss.dueDate || "TBD") + '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<a class="btn xs" href="#/clash-issue-detail/' + encodeURIComponent(getEntityId(iss)) + '" data-detail-route="clash-issue-detail" data-detail-id="' + esc(getEntityId(iss)) + '">BCF 360 &rarr;</a>' +
+                (rfiObj
+                  ? '<span class="tag tag-published">' + esc(rfiObj.rfiNumber) + ' (' + esc(rfiObj.status) + ')</span>'
+                  : '<button type="button" class="btn xs primary" data-escalate-issue="' + esc(getEntityId(iss)) + '" style="color: #ffffff !important;">Escalate RFI</button>') +
+              '</div>' +
+            '</div>';
+          }).join("");
+
+          bcfHtml += '<div class="prop-card" style="margin-top:4px;">' +
+            '<div class="prop-card-title"><span>Non-Destructive Markups (BIM-009)</span><span>' + esc(activeSheet ? activeSheet.sheetNumber : "") + '</span></div>' +
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">' +
+              ["ALL", "PUBLISHED", "COORDINATION", "PERSONAL"].map(function (ly) {
+                var act = state.markupLayerFilter === ly ? " primary" : "";
+                var st = state.markupLayerFilter === ly ? ' style="color: #ffffff !important;"' : "";
+                return '<button type="button" class="btn xs' + act + '" data-markup-layer="' + ly + '"' + st + '>' + ly + '</button>';
+              }).join("") +
+            '</div>' +
+            (markups.length === 0
+              ? '<div style="font-size:12px;color:var(--muted);">No markups on selected layer.</div>'
+              : markups.map(function (mk) {
+                  return '<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">' +
+                    '<div style="display:flex;align-items:center;justify-content:space-between;"><strong>' + esc(mk.id + " · " + mk.type) + '</strong><span class="tag tag-shared">' + esc(mk.layer) + '</span></div>' +
+                    '<div style="color:var(--ink);margin-top:2px;">' + esc(mk.text) + '</div>' +
+                    '<div style="color:var(--muted);font-size:11px;">By ' + esc(mk.author) + '</div>' +
+                  '</div>';
+                }).join("")) +
+          '</div>';
+
+          body.innerHTML = bcfHtml;
+        } else {
+          var aiHtml = '';
+          aiHtml += '<div class="prop-card">' +
+            '<div class="prop-card-title"><span>Grounded Model Query (BIM-025)</span><span class="tag tag-published">WIP-Isolated</span></div>' +
+            '<div class="prompt-chips" style="margin-bottom:10px;">' +
+              '<button type="button" class="prompt-chip" data-inline-ai-prompt="List all 2-hour fire-rated doors (IfcDoor) on Level 03 missing hardware set codes and inspect W18x35 beam 3vB9xQpL18Hf2KMns8DTRw.">Doors Missing Hardware &amp; W18x35</button>' +
+              '<button type="button" class="prompt-chip" data-inline-ai-prompt="Verify ISO 19650 WIP isolation on this federated view.">WIP Isolation Audit</button>' +
+              '<button type="button" class="prompt-chip" data-inline-ai-prompt="Summarize all CRITICAL BCF issues and #142 RFI links.">CRITICAL BCF &amp; RFIs</button>' +
+            '</div>' +
+            '<form id="inlineAiForm" class="ai-form">' +
+              '<input id="inlineAiInput" type="text" value="' + esc(state.aiQueryText) + '" placeholder="Ask about ifcGuid, FireRating, Watch Groups..." />' +
+              '<button type="submit" class="btn sm primary" style="color: #ffffff !important;">Ask</button>' +
+            '</form>' +
+          '</div>';
+
+          var outHtml = state.aiAnswerHtml || buildAiAnswerHtml(state.aiQueryText || "doors", activeView, issues, watchGroups, maps);
+          aiHtml += '<div id="inlineAiAnswer" class="ai-output">' + outHtml + '</div>';
+          body.innerHTML = aiHtml;
+        }
+      }
+
+      function renderAll() {
+        var maps = buildMaps();
+        var activeView = getActiveView();
+        var viewModels = getViewModels(activeView, maps);
+        syncDisciplineDefaults(viewModels);
+        var sheets = getContainerSheets(activeView);
+        var issues = getContainerIssues(activeView);
+        var watchGroups = getContainerWatchGroups(activeView);
+
+        renderCommandBar(activeView, viewModels, maps);
+        if (!activeView) return;
+        renderLeftPane(activeView, viewModels);
+        renderSheetDropdown(sheets);
+        renderViewportCanvas(activeView, viewModels, sheets, issues, maps);
+        renderRightInspector(activeView, viewModels, sheets, issues, watchGroups, maps);
+      }
+
+      function openAssembleDialog() {
+        var dlg = document.getElementById("assembleViewDialog");
+        var contSel = document.getElementById("assembleContainerSelect");
+        var containers = state.data.ReaCdeContainer || [];
+        if (contSel) {
+          contSel.innerHTML = containers.map(function (c) {
+            return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code + " — " + c.name) + '</option>';
+          }).join("");
+        }
+        renderAssembleModelList();
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      }
+
+      function renderAssembleModelList() {
+        var contSel = document.getElementById("assembleContainerSelect");
+        var listEl = document.getElementById("assembleModelPickList");
+        if (!listEl) return;
+        var cid = contSel ? contSel.value : "";
+        var models = (state.data.ReaBimModel || []).filter(function (m) {
+          return !cid || m.containerId === cid;
+        });
+        listEl.innerHTML = models.map(function (m) {
+          var eligible = m.cdeState === "SHARED" || m.cdeState === "PUBLISHED";
+          return '<label class="model-pick-row' + (eligible ? "" : " locked") + '">' +
+            '<span style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+              '<input type="checkbox" name="assembleModelId" value="' + esc(getEntityId(m)) + '"' + (eligible ? " checked" : " disabled") + ' />' +
+              '<span class="mono" style="font-weight:700;">' + esc(m.modelCode) + '</span>' +
+            '</span>' +
+            '<span class="tag ' + tagClassForState(m.cdeState) + '">' + esc(m.cdeState) + (eligible ? "" : " (Isolated)") + '</span>' +
+          '</label>';
+        }).join("");
+      }
+
+      function openPinDialog() {
+        var dlg = document.getElementById("pinIssueDialog");
+        var guidEl = document.getElementById("pinGuidInput");
+        var titleEl = document.getElementById("pinTitleInput");
+        if (guidEl) {
+          guidEl.value = state.selectedGuid + " · XY (" + state.lastPinCoords.x + ", " + state.lastPinCoords.y + ") · Z=" + Number(state.sectionHeightM).toFixed(1) + "m";
+        }
+        if (titleEl) titleEl.value = "";
+        updatePinDialogMode();
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      }
+
+      function updatePinDialogMode() {
+        var bcfF = document.getElementById("pinBcfFields");
+        var mkF = document.getElementById("pinMarkupFields");
+        if (bcfF) bcfF.style.display = state.pinMode === "BCF" ? "grid" : "none";
+        if (mkF) mkF.style.display = state.pinMode === "MARKUP" ? "grid" : "none";
+        document.querySelectorAll("[data-pin-mode]").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-pin-mode") === state.pinMode);
+        });
+      }
+
+      function openEscalateDialog(issueId) {
+        var maps = buildMaps();
+        var iss = maps.issues[issueId];
+        if (!iss) return;
+        if (iss.escalatedRfiId && maps.rfis[iss.escalatedRfiId]) {
+          showToast("Already escalated to " + maps.rfis[iss.escalatedRfiId].rfiNumber + ".");
+          return;
+        }
+        state.escalatingIssueId = issueId;
+        var sumBox = document.getElementById("escalateSummaryBox");
+        var subjEl = document.getElementById("rfiSubjectInput");
+        var qEl = document.getElementById("rfiQuestionInput");
+        if (sumBox) {
+          sumBox.innerHTML = '<div class="prop-card-title"><span>Source BCF Issue</span><span class="tag ' + tagClassForState(iss.priority) + '">' + esc(iss.issueNumber + " · " + iss.priority) + '</span></div>' +
+            '<div style="font-size:12.5px;font-weight:600;">' + esc(iss.title) + '</div>' +
+            '<div class="mono" style="font-size:11px;color:var(--muted);margin-top:4px;">ifcGuids: ' + esc((iss.clashingIfcGuids || []).join(", ")) + '</div>';
+        }
+        if (subjEl) subjEl.value = iss.title;
+        if (qEl) qEl.value = "Escalated from " + iss.issueNumber + " (" + (iss.bcfViewpoint ? iss.bcfViewpoint.level : "Level 03") + "). Clashing ifcGuids: " + (iss.clashingIfcGuids || []).join(", ") + ". Please confirm constructible resolution.";
+        var dlg = document.getElementById("escalateRfiDialog");
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      }
+
+      function openAskRapiderModal(initialPrompt) {
+        var maps = buildMaps();
+        var activeView = getActiveView();
+        var issues = getContainerIssues(activeView);
+        var watchGroups = getContainerWatchGroups(activeView);
+        var promptStr = initialPrompt || "List all 2-hour fire-rated doors (IfcDoor) on Level 03 missing hardware set codes, inspect W18x35 beam 3vB9xQpL18Hf2KMns8DTRw in Corridor 3B, and summarize active Watch Group alerts on Meridian Level 3.";
+        var inp = document.getElementById("askRapiderInput");
+        var out = document.getElementById("askRapiderResponse");
+        if (inp) inp.value = promptStr;
+        if (out) out.innerHTML = buildAiAnswerHtml(promptStr, activeView, issues, watchGroups, maps);
+        if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+          window.rapiderApi.broadcast("RAPIDER_AI_ASSISTANT_QUERY", { route: "federated-viewer", prompt: promptStr });
+        }
+        var dlg = document.getElementById("askRapiderDialog");
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      }
+
+      async function loadData() {
+        var entities = [
+          "ReaCdeContainer", "ReaFederatedModelView", "ReaBimModel", "ReaDrawingSheet",
+          "ReaModelWatchGroup", "ReaBimCoordinationIssue", "ReaConstructionRfi",
+          "ReaUnit", "CrmContact", "HrEmployee"
+        ];
+        var nextData = {};
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var results = await Promise.all(entities.map(function (entity) {
+              return Promise.resolve(window.rapiderApi.findSWR(entity, {})).catch(function () { return null; });
+            }));
+            var anyLive = false;
+            entities.forEach(function (entity, idx) {
+              var rows = results[idx];
+              if (Array.isArray(rows)) {
+                anyLive = true;
+                nextData[entity] = filterLive(rows);
+              } else {
+                nextData[entity] = filterLive(INITIAL_VIEWER_SNAPSHOT[entity] || []);
+              }
+            });
+            state.data = anyLive ? nextData : JSON.parse(JSON.stringify(INITIAL_VIEWER_SNAPSHOT));
+          } catch (_) {
+            state.data = JSON.parse(JSON.stringify(INITIAL_VIEWER_SNAPSHOT));
+          }
+        } else {
+          entities.forEach(function (entity) {
+            nextData[entity] = filterLive(INITIAL_VIEWER_SNAPSHOT[entity] || []);
+          });
+          state.data = nextData;
+        }
+        renderAll();
+      }
+
+      function bindEvents() {
+        var viewSel = document.getElementById("selectFederatedView");
+        if (viewSel) {
+          viewSel.addEventListener("change", function (e) {
+            state.selectedViewId = e.target.value;
+            state.isolatedDiscipline = null;
+            state.visibleDisciplines = {};
+            var av = getActiveView();
+            if (av && av.savedViewpoints && av.savedViewpoints[0]) {
+              state.activeViewpointName = av.savedViewpoints[0].name;
+              state.sectionHeightM = Number(av.savedViewpoints[0].sectionHeightM || 16.4);
+              if (av.savedViewpoints[0].focusGuid) state.selectedGuid = av.savedViewpoints[0].focusGuid;
+            }
+            renderAll();
+          });
+        }
+
+        var secSlider = document.getElementById("sectionHeightSlider");
+        if (secSlider) {
+          secSlider.addEventListener("input", function (e) {
+            state.sectionHeightM = Number(e.target.value || 16.4);
+            renderAll();
+          });
+        }
+
+        var sheetSel = document.getElementById("selectOverlaySheet");
+        if (sheetSel) {
+          sheetSel.addEventListener("change", function (e) {
+            state.overlaySheetId = e.target.value;
+            state.showSheetOverlay = true;
+            renderAll();
+          });
+        }
+
+        var opSlider = document.getElementById("sheetOpacitySlider");
+        if (opSlider) {
+          opSlider.addEventListener("input", function (e) {
+            state.sheetOpacity = Number(e.target.value || 65);
+            renderAll();
+          });
+        }
+
+        var assembleContSel = document.getElementById("assembleContainerSelect");
+        if (assembleContSel) {
+          assembleContSel.addEventListener("change", renderAssembleModelList);
+        }
+
+        var stage = document.getElementById("viewportStage");
+        if (stage) {
+          stage.addEventListener("click", function (ev) {
+            var bcfPin = ev.target.closest("[data-bcf-issue-id]");
+            if (bcfPin) {
+              var issId = bcfPin.getAttribute("data-bcf-issue-id");
+              var maps = buildMaps();
+              var iss = maps.issues[issId];
+              state.selectedIssueId = issId;
+              if (iss && iss.clashingIfcGuids && iss.clashingIfcGuids[0]) {
+                state.selectedGuid = iss.clashingIfcGuids[0];
+              }
+              state.inspectorTab = "properties";
+              renderAll();
+              return;
+            }
+
+            var elNode = ev.target.closest("[data-ifc-guid]");
+            if (elNode && state.toolMode === "inspect") {
+              state.selectedGuid = elNode.getAttribute("data-ifc-guid");
+              state.inspectorTab = "properties";
+              renderAll();
+              return;
+            }
+
+            var svg = document.getElementById("federatedCanvasSvg");
+            if (!svg) return;
+            var rect = svg.getBoundingClientRect();
+            var sx = Math.round(((ev.clientX - rect.left) / rect.width) * 920);
+            var sy = Math.round(((ev.clientY - rect.top) / rect.height) * 560);
+
+            if (state.toolMode === "measure") {
+              if (state.measurePoints.length >= 2) state.measurePoints = [];
+              state.measurePoints.push({ x: sx, y: sy });
+              renderAll();
+              return;
+            }
+
+            if (state.toolMode === "pin") {
+              state.lastPinCoords = {
+                x: Number(((sx - 150) / 620).toFixed(2)),
+                y: Number(((sy - 115) / 320).toFixed(2)),
+                svgX: sx,
+                svgY: sy
+              };
+              openPinDialog();
+            }
+          });
+        }
+
+        document.addEventListener("change", function (ev) {
+          var toggleDisc = ev.target.closest("[data-toggle-disc]");
+          if (toggleDisc) {
+            var disc = toggleDisc.getAttribute("data-toggle-disc");
+            state.isolatedDiscipline = null;
+            state.visibleDisciplines[disc] = Boolean(toggleDisc.checked);
+            renderAll();
+          }
+        });
+
+        document.addEventListener("click", async function (ev) {
+          var isoBtn = ev.target.closest("[data-isolate-disc]");
+          if (isoBtn) {
+            var d = isoBtn.getAttribute("data-isolate-disc");
+            state.isolatedDiscipline = state.isolatedDiscipline === d ? null : d;
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnShowAllDisc") || ev.target.closest("#btnResetIsolation")) {
+            state.isolatedDiscipline = null;
+            Object.keys(state.visibleDisciplines).forEach(function (k) { state.visibleDisciplines[k] = true; });
+            renderAll();
+            return;
+          }
+
+          var presetBtn = ev.target.closest("[data-section-preset]");
+          if (presetBtn) {
+            state.sectionHeightM = Number(presetBtn.getAttribute("data-section-preset"));
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnToggleXray")) {
+            state.xrayMode = !state.xrayMode;
+            renderAll();
+            return;
+          }
+
+          var vpBtn = ev.target.closest("[data-viewpoint-idx]");
+          if (vpBtn) {
+            var av = getActiveView();
+            var idx = Number(vpBtn.getAttribute("data-viewpoint-idx"));
+            var vp = av && av.savedViewpoints ? av.savedViewpoints[idx] : null;
+            if (vp) {
+              state.activeViewpointName = vp.name;
+              if (vp.sectionHeightM) state.sectionHeightM = Number(vp.sectionHeightM);
+              if (vp.focusGuid) state.selectedGuid = vp.focusGuid;
+              showToast("Loaded viewpoint: " + vp.name);
+              renderAll();
+            }
+            return;
+          }
+
+          if (ev.target.closest("#btnSaveViewpoint")) {
+            var avSave = getActiveView();
+            if (!avSave) return;
+            var vpName = "Custom Cut Z=" + Number(state.sectionHeightM).toFixed(1) + "m";
+            var newVp = { name: vpName, eye: [40.0, 17.5, Number(state.sectionHeightM)], target: [36.0, 14.0, 15.0], sectionHeightM: Number(state.sectionHeightM), focusGuid: state.selectedGuid };
+            avSave.savedViewpoints = (avSave.savedViewpoints || []).concat([newVp]);
+            state.activeViewpointName = vpName;
+            if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+              try {
+                await window.rapiderApi.updateById("ReaFederatedModelView", getEntityId(avSave), { savedViewpoints: avSave.savedViewpoints });
+                clearSwrCacheFor("ReaFederatedModelView");
+              } catch (_) {}
+            }
+            showToast("Saved viewpoint: " + vpName);
+            renderAll();
+            return;
+          }
+
+          var projBtn = ev.target.closest("[data-projection]");
+          if (projBtn) {
+            state.projection = projBtn.getAttribute("data-projection") || "iso";
+            renderAll();
+            return;
+          }
+
+          var toolBtn = ev.target.closest("[data-tool-mode]");
+          if (toolBtn) {
+            state.toolMode = toolBtn.getAttribute("data-tool-mode") || "inspect";
+            if (state.toolMode !== "measure") state.measurePoints = [];
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnClearMeasure")) {
+            state.measurePoints = [];
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnToggleSheetOverlay")) {
+            state.showSheetOverlay = !state.showSheetOverlay;
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnToggleSpaces")) {
+            state.showSpaces = !state.showSpaces;
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnToggleBcfPins")) {
+            state.showBcfPins = !state.showBcfPins;
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnToggleMarkups")) {
+            state.showMarkups = !state.showMarkups;
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnZoomIn")) {
+            state.zoom = Math.min(1.6, Number((state.zoom + 0.15).toFixed(2)));
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnZoomOut")) {
+            state.zoom = Math.max(0.7, Number((state.zoom - 0.15).toFixed(2)));
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnResetCamera")) {
+            state.zoom = 1.0;
+            state.sectionHeightM = 16.4;
+            renderAll();
+            return;
+          }
+
+          var tabBtn = ev.target.closest("[data-inspector-tab]");
+          if (tabBtn) {
+            state.inspectorTab = tabBtn.getAttribute("data-inspector-tab") || "properties";
+            renderAll();
+            return;
+          }
+
+          var mkLayerBtn = ev.target.closest("[data-markup-layer]");
+          if (mkLayerBtn) {
+            state.markupLayerFilter = mkLayerBtn.getAttribute("data-markup-layer") || "ALL";
+            renderAll();
+            return;
+          }
+
+          var jumpBtn = ev.target.closest("[data-jump-sheet]");
+          if (jumpBtn) {
+            state.overlaySheetId = jumpBtn.getAttribute("data-jump-sheet");
+            state.showSheetOverlay = true;
+            state.projection = "plan";
+            showToast("Calibrated 2D-on-3D sheet aligned.");
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnCopyGuid")) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(state.selectedGuid).catch(function () {});
+            }
+            showToast("Copied ifcGuid: " + state.selectedGuid);
+            return;
+          }
+
+          if (ev.target.closest("#btnToggleWatchElement")) {
+            var avWatch = getActiveView();
+            var wgs = getContainerWatchGroups(avWatch);
+            var targetWg = wgs.find(function (w) { return (w.watchedGuids || []).indexOf(state.selectedGuid) !== -1; }) || wgs[0];
+            if (targetWg) {
+              var list = targetWg.watchedGuids || [];
+              var exists = list.indexOf(state.selectedGuid) !== -1;
+              targetWg.watchedGuids = exists ? list.filter(function (g) { return g !== state.selectedGuid; }) : list.concat([state.selectedGuid]);
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                try {
+                  await window.rapiderApi.updateById("ReaModelWatchGroup", getEntityId(targetWg), { watchedGuids: targetWg.watchedGuids });
+                  clearSwrCacheFor("ReaModelWatchGroup");
+                } catch (_) {}
+              }
+              showToast(exists ? "Removed from Watch Group" : "Added ifcGuid to " + targetWg.name);
+              renderAll();
+            }
+            return;
+          }
+
+          var focusIssBtn = ev.target.closest("[data-focus-issue]");
+          if (focusIssBtn) {
+            var fId = focusIssBtn.getAttribute("data-focus-issue");
+            var maps = buildMaps();
+            var fIss = maps.issues[fId];
+            state.selectedIssueId = fId;
+            if (fIss && fIss.clashingIfcGuids && fIss.clashingIfcGuids[0]) state.selectedGuid = fIss.clashingIfcGuids[0];
+            showToast("Camera focused on " + (fIss ? fIss.issueNumber : "BCF issue"));
+            renderAll();
+            return;
+          }
+
+          var focusGuidBtn = ev.target.closest("[data-focus-guid]");
+          if (focusGuidBtn) {
+            state.selectedGuid = focusGuidBtn.getAttribute("data-focus-guid");
+            state.inspectorTab = "properties";
+            var aiDlg = document.getElementById("askRapiderDialog");
+            if (aiDlg && aiDlg.open) aiDlg.close();
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("#btnExportBcf")) {
+            var avExp = getActiveView();
+            var exportIssues = getContainerIssues(avExp);
+            showToast("Prepared BCF 3.0 (.bcfzip) export for " + exportIssues.length + " topics preserving bcfTopicGuid.");
+            return;
+          }
+
+          var escBtn = ev.target.closest("[data-escalate-issue]");
+          if (escBtn) {
+            openEscalateDialog(escBtn.getAttribute("data-escalate-issue"));
+            return;
+          }
+
+          if (ev.target.closest("[data-action='open-assemble-view']")) {
+            openAssembleDialog();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='close-assemble']")) {
+            var ad = document.getElementById("assembleViewDialog");
+            if (ad && ad.open) ad.close();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='open-pin-modal']")) {
+            openPinDialog();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='close-pin']")) {
+            var pd = document.getElementById("pinIssueDialog");
+            if (pd && pd.open) pd.close();
+            return;
+          }
+
+          var pinModeBtn = ev.target.closest("[data-pin-mode]");
+          if (pinModeBtn) {
+            state.pinMode = pinModeBtn.getAttribute("data-pin-mode") || "BCF";
+            updatePinDialogMode();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='close-escalate']")) {
+            var ed = document.getElementById("escalateRfiDialog");
+            if (ed && ed.open) ed.close();
+            return;
+          }
+
+          if (ev.target.closest("#btnAskRapider") || ev.target.closest("[data-action='ai']")) {
+            openAskRapiderModal();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='close-ai']")) {
+            var dl = document.getElementById("askRapiderDialog");
+            if (dl && dl.open) dl.close();
+            return;
+          }
+
+          var promptBtn = ev.target.closest("[data-ai-prompt]");
+          if (promptBtn) {
+            openAskRapiderModal(promptBtn.getAttribute("data-ai-prompt"));
+            return;
+          }
+
+          var inlineChip = ev.target.closest("[data-inline-ai-prompt]");
+          if (inlineChip) {
+            var pq = inlineChip.getAttribute("data-inline-ai-prompt") || "";
+            var maps2 = buildMaps();
+            var av2 = getActiveView();
+            state.aiQueryText = pq;
+            state.aiAnswerHtml = buildAiAnswerHtml(pq, av2, getContainerIssues(av2), getContainerWatchGroups(av2), maps2);
+            renderAll();
+            return;
+          }
+
+          var detailEl = ev.target.closest("[data-detail-route]");
+          if (detailEl) {
+            ev.preventDefault();
+            navigateRoute([detailEl.getAttribute("data-detail-route"), detailEl.getAttribute("data-detail-id")]);
+            return;
+          }
+
+          var routeEl = ev.target.closest("[data-route]");
+          if (routeEl) {
+            ev.preventDefault();
+            navigateRoute([routeEl.getAttribute("data-route")]);
+          }
+        });
+
+        // Form Submits with try...catch...finally button reset
+        var assembleForm = document.getElementById("assembleViewForm");
+        if (assembleForm) {
+          assembleForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var btn = document.getElementById("btnSubmitAssemble");
+            var origText = btn ? btn.innerHTML : "Save Coordination Set";
+            var containerId = document.getElementById("assembleContainerSelect").value;
+            var name = document.getElementById("assembleViewName").value.trim();
+            var zoneOrLevelFilter = document.getElementById("assembleZoneFilter").value.trim();
+            var pickedIds = Array.from(document.querySelectorAll("input[name='assembleModelId']:checked")).map(function (cb) { return cb.value; });
+            if (!name || pickedIds.length === 0) {
+              showToast("Enter a set name and select at least one SHARED or PUBLISHED model.", "error");
+              return;
+            }
+            if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+            try {
+              var payload = {
+                containerId: containerId,
+                name: name,
+                zoneOrLevelFilter: zoneOrLevelFilter || "Level 03",
+                includedModelIds: pickedIds,
+                savedViewpoints: [{ name: "Default Cut", eye: [42, 18, 15.4], target: [38, 14, 15], sectionHeightM: Number(state.sectionHeightM), focusGuid: state.selectedGuid }],
+                isDefaultCoordinationSet: false,
+                status: "ACTIVE"
+              };
+              var created = Object.assign({ id: "prv-view-" + Date.now() }, payload);
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                var res = await window.rapiderApi.create("ReaFederatedModelView", payload);
+                if (res && getEntityId(res)) created = res;
+                clearSwrCacheFor("ReaFederatedModelView");
+              }
+              state.data.ReaFederatedModelView = (state.data.ReaFederatedModelView || []).concat([created]);
+              state.selectedViewId = getEntityId(created);
+              var ad = document.getElementById("assembleViewDialog");
+              if (ad && ad.open) ad.close();
+              showToast("Created Federated View: " + name);
+              renderAll();
+            } catch (err) {
+              showToast("Could not create Federated View: " + (err.message || err), "error");
+            } finally {
+              if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+            }
+          });
+        }
+
+        var pinForm = document.getElementById("pinIssueForm");
+        if (pinForm) {
+          pinForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var btn = document.getElementById("btnSubmitPin");
+            var origText = btn ? btn.innerHTML : "Save to Viewpoint";
+            var title = document.getElementById("pinTitleInput").value.trim();
+            if (!title) return;
+            var av = getActiveView();
+            if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+            try {
+              if (state.pinMode === "MARKUP") {
+                var sheets = getContainerSheets(av);
+                var sh = sheets.find(function (s) { return getEntityId(s) === state.overlaySheetId; }) || sheets[0];
+                if (sh) {
+                  var mk = {
+                    id: "MK-" + String(Math.floor(600 + Math.random() * 300)),
+                    author: "Liam Chen",
+                    type: document.getElementById("pinMarkupTypeSelect").value,
+                    text: title,
+                    x: state.lastPinCoords.x || 0.5,
+                    y: state.lastPinCoords.y || 0.5,
+                    layer: document.getElementById("pinMarkupLayerSelect").value
+                  };
+                  sh.markups = (sh.markups || []).concat([mk]);
+                  if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                    await window.rapiderApi.updateById("ReaDrawingSheet", getEntityId(sh), { markups: sh.markups });
+                    clearSwrCacheFor("ReaDrawingSheet");
+                  }
+                  showToast("Added 3D/2D markup " + mk.id);
+                }
+              } else {
+                var num = "BIM-" + String(Math.floor(130 + Math.random() * 80));
+                var newIssue = {
+                  containerId: av ? av.containerId : "",
+                  sheetId: state.overlaySheetId || null,
+                  issueNumber: num,
+                  title: title,
+                  issueType: document.getElementById("pinTypeSelect").value,
+                  priority: document.getElementById("pinPrioritySelect").value,
+                  clashingIfcGuids: [state.selectedGuid],
+                  pinOffset: state.lastPinCoords.svgX ? { x: state.lastPinCoords.svgX, y: state.lastPinCoords.svgY } : null,
+                  bcfViewpoint: { level: av ? av.zoneOrLevelFilter : "Level 03", sectionHeightM: Number(state.sectionHeightM) },
+                  dueDate: "2026-12-10",
+                  status: "OPEN"
+                };
+                var createdIss = Object.assign({ id: "prv-iss-" + Date.now() }, newIssue);
+                if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                  var r = await window.rapiderApi.create("ReaBimCoordinationIssue", newIssue);
+                  if (r && getEntityId(r)) createdIss = r;
+                  clearSwrCacheFor("ReaBimCoordinationIssue");
+                }
+                state.data.ReaBimCoordinationIssue = (state.data.ReaBimCoordinationIssue || []).concat([createdIss]);
+                state.selectedIssueId = getEntityId(createdIss);
+                showToast("Pinned BCF 3.0 issue " + createdIss.issueNumber);
+              }
+              var pd = document.getElementById("pinIssueDialog");
+              if (pd && pd.open) pd.close();
+              renderAll();
+            } catch (err) {
+              showToast("Failed to save pin: " + (err.message || err), "error");
+            } finally {
+              if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+            }
+          });
+        }
+
+        var escForm = document.getElementById("escalateRfiForm");
+        if (escForm) {
+          escForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var btn = document.getElementById("btnSubmitEscalate");
+            var origText = btn ? btn.innerHTML : "Create Linked #142 RFI";
+            var maps = buildMaps();
+            var iss = maps.issues[state.escalatingIssueId];
+            if (!iss) return;
+            if (btn) { btn.disabled = true; btn.textContent = "Escalating..."; }
+            try {
+              var rfiNum = "RFI-00" + String(Math.floor(35 + Math.random() * 55));
+              var rfiPayload = {
+                rfiNumber: rfiNum,
+                subject: document.getElementById("rfiSubjectInput").value.trim(),
+                question: document.getElementById("rfiQuestionInput").value.trim(),
+                specSection: document.getElementById("rfiSpecInput").value.trim(),
+                dueDate: document.getElementById("rfiDueDateInput").value,
+                costImpactFlag: "POTENTIAL",
+                scheduleImpactDays: 2,
+                status: "OPEN"
+              };
+              var createdRfi = Object.assign({ id: "prv-rfi-" + Date.now() }, rfiPayload);
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                var resRfi = await window.rapiderApi.create("ReaConstructionRfi", rfiPayload);
+                if (resRfi && getEntityId(resRfi)) createdRfi = resRfi;
+                await window.rapiderApi.updateById("ReaBimCoordinationIssue", getEntityId(iss), { escalatedRfiId: getEntityId(createdRfi) });
+                clearSwrCacheFor("ReaConstructionRfi");
+                clearSwrCacheFor("ReaBimCoordinationIssue");
+              }
+              state.data.ReaConstructionRfi = (state.data.ReaConstructionRfi || []).concat([createdRfi]);
+              iss.escalatedRfiId = getEntityId(createdRfi);
+              var ed = document.getElementById("escalateRfiDialog");
+              if (ed && ed.open) ed.close();
+              showToast("Escalated " + iss.issueNumber + " to #142 " + createdRfi.rfiNumber);
+              renderAll();
+            } catch (err) {
+              showToast("RFI escalation failed: " + (err.message || err), "error");
+            } finally {
+              if (btn) { btn.disabled = false; btn.innerHTML = origText; }
+            }
+          });
+        }
+
+        document.addEventListener("submit", function (ev) {
+          if (ev.target && ev.target.id === "inlineAiForm") {
+            ev.preventDefault();
+            var inp = document.getElementById("inlineAiInput");
+            var q = inp ? inp.value.trim() : "";
+            var maps = buildMaps();
+            var av = getActiveView();
+            state.aiQueryText = q;
+            state.aiAnswerHtml = buildAiAnswerHtml(q, av, getContainerIssues(av), getContainerWatchGroups(av), maps);
+            renderAll();
+          }
+          if (ev.target && ev.target.id === "askRapiderForm") {
+            ev.preventDefault();
+            var inp2 = document.getElementById("askRapiderInput");
+            var q2 = inp2 ? inp2.value.trim() : "";
+            if (!q2) {
+              showToast("Enter a query for the BIM metadata assistant.", "error");
+              return;
+            }
+            openAskRapiderModal(q2);
+          }
+        });
+
+        ["assembleViewDialog", "pinIssueDialog", "escalateRfiDialog", "askRapiderDialog"].forEach(function (id) {
+          var d = document.getElementById(id);
+          if (d) {
+            d.addEventListener("click", function (e) {
+              if (e.target === d) d.close();
+            });
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            ["assembleViewDialog", "pinIssueDialog", "escalateRfiDialog", "askRapiderDialog"].forEach(function (id) {
+              var d = document.getElementById(id);
+              if (d && d.open) d.close();
+            });
+          }
+        });
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>

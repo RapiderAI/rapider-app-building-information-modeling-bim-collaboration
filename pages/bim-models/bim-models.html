@@ -1,0 +1,3472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIM Models &amp; CDE Containers — Rapider BIM Collaboration</title>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 26px 28px 44px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.danger {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff !important;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn.danger-outline {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .btn.danger-outline:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    .btn.muted-lock {
+      background: var(--slate-soft);
+      border-color: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .mobile-menu {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Semantic 5px Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    .disc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .biz-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Container Portfolio Strip (4-column max) */
+    .container-section {
+      margin-bottom: 16px;
+    }
+
+    .section-kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .container-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .container-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 14px 15px;
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      transition: border-color 0.14s ease, background 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .container-card:hover {
+      border-color: #cfc6f7;
+      background: var(--surface-subtle);
+    }
+
+    .container-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .container-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .container-card-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .container-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .container-regex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--slate);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .container-card.selected .container-regex {
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    /* Inline Portfolio Summary Telemetry Bar */
+    .portfolio-bar {
+      background: var(--hero-bg);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      align-items: center;
+    }
+
+    .portfolio-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .portfolio-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #b7bdd6;
+      font-weight: 600;
+    }
+
+    .portfolio-stat-val {
+      font-size: 20px;
+      font-weight: 750;
+      color: #ffffff;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .portfolio-stat-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #c7cce4;
+    }
+
+    /* Holding Area Quarantine Banner */
+    .quarantine-banner {
+      background: var(--crimson-soft);
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--crimson);
+      border-radius: var(--radius-panel);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quarantine-banner.clear {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      border-left-color: var(--emerald);
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+    }
+
+    .quarantine-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .quarantine-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .quarantine-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #fee2e2;
+      color: var(--crimson);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .quarantine-banner.clear .quarantine-icon {
+      background: #d1fae5;
+      color: var(--emerald);
+    }
+
+    .quarantine-remediation {
+      background: var(--surface);
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .quarantine-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .quarantine-input {
+      flex: 1 1 280px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .quarantine-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .quarantine-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* ISO 19650 Swimlane Pills + Toolbar */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    .toolbar-shell {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .swimlane-pills-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .swimlane-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .state-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--slate);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .state-pill:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .state-pill.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .state-pill-count {
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(23, 33, 55, 0.06);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .state-pill.active .state-pill-count {
+      background: rgba(104, 84, 223, 0.16);
+      color: var(--primary);
+    }
+
+    .wip-isolation-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--cobalt-soft);
+      border: 1px solid #bfdbfe;
+      color: var(--cobalt);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      flex: 1 1 260px;
+      min-width: 220px;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .search-box svg {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      border: 0;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .filter-select {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+      margin-left: auto;
+    }
+
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 33, 55, 0.08);
+    }
+
+    /* Active Filter Tags Bar */
+    #activeFilterTagsBar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    #activeFilterTagsBar.visible {
+      display: flex;
+    }
+
+    .active-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .filter-chip button {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      cursor: pointer;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .clear-all-btn {
+      margin-left: auto;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px;
+    }
+
+    .clear-all-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Differentiated Model Lineage Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.model-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1120px;
+    }
+
+    table.model-table thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-subtle);
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.model-table tbody td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    table.model-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    table.model-table tbody tr:hover {
+      background: var(--surface-subtle);
+    }
+
+    table.model-table tbody tr.row-quarantine {
+      background: #fffafa;
+    }
+
+    .primary-id-link {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .primary-id-link:hover {
+      text-decoration: underline;
+    }
+
+    .file-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .diff-link {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--indigo);
+      text-decoration: none;
+      background: var(--indigo-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .diff-link:hover {
+      text-decoration: underline;
+    }
+
+    .diff-deltas {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-top: 3px;
+      flex-wrap: wrap;
+    }
+
+    .d-add { color: var(--emerald); }
+    .d-mod { color: var(--amber); }
+    .d-rem { color: var(--crimson); }
+
+    .prefab-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate);
+    }
+
+    .actions-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* Swimlane Board View */
+    .swimlane-board {
+      display: none;
+      padding: 16px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      background: var(--surface-subtle);
+    }
+
+    .swimlane-board.active {
+      display: grid;
+    }
+
+    .swimlane-col {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 240px;
+    }
+
+    .swimlane-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 4px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .swimlane-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .swimlane-card:hover {
+      border-color: #cfc6f7;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 44px 24px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Governance Hooks Bottom Grid */
+    .governance-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .panel-pad {
+      padding: 16px 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .hook-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hook-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    /* Modals & Dialogs */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      width: min(620px, calc(100vw - 28px));
+      max-height: calc(100vh - 40px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+      overflow: hidden;
+    }
+
+    dialog::backdrop {
+      background: rgba(23, 33, 55, 0.48);
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select {
+      height: 38px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .callout-note {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      border: 1px solid #dcd5f8;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .ai-output {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 10px 26px rgba(23, 33, 55, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 440px;
+    }
+
+    @media (max-width: 1180px) {
+      .container-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .portfolio-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .swimlane-board.active {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .governance-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 244px !important;
+        transform: translateX(-100%);
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 18px 16px 32px;
+      }
+      .container-strip,
+      .portfolio-bar,
+      .swimlane-board.active,
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+      .quarantine-remediation {
+        grid-template-columns: 1fr;
+      }
+      .seg-tabs {
+        margin-left: 0;
+      }
+    }
+  </style>
+      <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link active" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · ISO 19650 MODEL LINEAGE</span>
+              <h1 class="page-title">BIM Models &amp; CDE Containers</h1>
+              <p class="subtitle">Govern ISO 19650 container states, remediate Holding Area naming quarantines, enforce WIP isolation, and trace OpenBIM revision &amp; prefab lineage.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+            <button type="button" id="btnUploadModel" class="btn primary" data-action="upload-model" style="color: #ffffff !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Upload Model</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Container Scope Selector Cards -->
+        <section class="container-section" aria-label="CDE container scope selector">
+          <div class="section-kicker-row">
+            <span class="section-kicker-title">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              ISO 19650 Workspace Containers
+            </span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" id="btnResetContainer" class="btn xs" data-action="reset-container">All Containers</button>
+              <a href="#/bep-lod-standards" class="btn xs quiet" data-route="bep-lod-standards">Naming &amp; LOD Rules</a>
+            </div>
+          </div>
+          <div class="container-strip" id="containerStrip"></div>
+        </section>
+
+        <!-- Compact Dark Telemetry Bar -->
+        <section class="portfolio-bar" id="portfolioTelemetryBar" aria-label="BIM portfolio telemetry"></section>
+
+        <!-- Holding Area Quarantine Banner (BIM-002 & BIM-024) -->
+        <section id="holdingAreaBanner" aria-live="polite"></section>
+
+        <!-- Primary Directory Panel: ISO State Swimlanes + Filter Bar + Differentiated Register -->
+        <section class="panel" aria-label="BIM model lineage directory">
+          <div class="toolbar-shell">
+            <div class="swimlane-pills-row">
+              <div class="swimlane-pills" id="stateSwimlanePills" role="tablist" aria-label="ISO 19650 state filter"></div>
+              <span class="wip-isolation-pill" title="Only SHARED and PUBLISHED models enter cross-discipline Federated Views">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>WIP Isolation: Private S0 &amp; Quarantine excluded from Federated Sets</span>
+              </span>
+            </div>
+
+            <div class="filter-controls">
+              <div class="search-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="search" type="search" placeholder="Filter by modelCode, fileName, discipline, author, or prefab SKU..." aria-label="Search BIM models" />
+              </div>
+              <select id="filterDiscipline" class="filter-select" aria-label="Filter by discipline">
+                <option value="ALL">All Disciplines</option>
+                <option value="ARCH">ARCH — Architecture</option>
+                <option value="STRUCT">STRUCT — Structural</option>
+                <option value="MEP_HVAC">MEP_HVAC — Mechanical</option>
+                <option value="MEP_PLUMB">MEP_PLUMB — Plumbing</option>
+                <option value="MEP_ELEC">MEP_ELEC — Electrical</option>
+                <option value="FIRE">FIRE — Fire Protection</option>
+                <option value="CIVIL">CIVIL — Civil / Site</option>
+              </select>
+              <select id="filterFormat" class="filter-select" aria-label="Filter by OpenBIM format">
+                <option value="ALL">All Formats</option>
+                <option value="IFC_4_3">IFC 4.3</option>
+                <option value="IFC_2X3">IFC 2x3</option>
+                <option value="GLTF_DERIVATIVE">glTF Derivative</option>
+                <option value="POINT_CLOUD">Point Cloud (.e57)</option>
+              </select>
+              <div class="seg-tabs" role="tablist" aria-label="View layout mode">
+                <button type="button" class="seg-tab active" data-view-mode="TABLE">Register Table</button>
+                <button type="button" class="seg-tab" data-view-mode="SWIMLANE">ISO Swimlane View</button>
+              </div>
+            </div>
+
+            <div id="activeFilterTagsBar" aria-live="polite">
+              <span class="active-label">Active:</span>
+              <div id="activeFilterChips" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
+              <button type="button" id="btnClearAllFilters" class="clear-all-btn">Clear all</button>
+            </div>
+          </div>
+
+          <!-- Differentiated 8-Column Register Table -->
+          <div class="table-wrap" id="tableViewWrap">
+            <table class="model-table">
+              <thead>
+                <tr>
+                  <th>Model Code &amp; File</th>
+                  <th>Container &amp; Discipline</th>
+                  <th>Format &amp; Rev</th>
+                  <th>ISO State &amp; Suitability</th>
+                  <th>Elements &amp; GUID Diff</th>
+                  <th>Author &amp; PLM Prefab</th>
+                  <th>Promotion Gate</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="modelsTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- ISO 19650 Lifecycle Swimlane Board -->
+          <div class="swimlane-board" id="swimlaneBoardView" aria-label="ISO 19650 lifecycle swimlanes"></div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="modelsEmptyState" aria-live="polite">
+            <div class="empty-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <h2 id="emptyStateTitle" style="margin:0;font-size:17px;">No BIM models match the selected ISO 19650 state or discipline</h2>
+            <p id="emptyStateDesc" style="margin:0;color:var(--muted);max-width:460px;">Adjust active ISO state swimlanes, discipline filters, or search terms to inspect container deliverables.</p>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+              <button type="button" class="btn" id="btnEmptyClear" data-action="clear-all">Clear all filters</button>
+              <a href="#/upload-transmittal-drawer" class="btn primary" data-route="upload-transmittal-drawer" style="color: #ffffff !important;">Upload BIM Model</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Governance Hooks Footer Grid -->
+        <section class="governance-grid" aria-label="Promotion automation and prefab registry">
+          <article class="panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Auto-Clash Re-Verification &amp; Watch Group Hooks</h2>
+                <div class="panel-sub">Triggered automatically when a model promotes from WIP &rarr; SHARED &rarr; PUBLISHED</div>
+              </div>
+              <a href="#/clash-matrix" class="btn xs" data-route="clash-matrix">Clash Matrix</a>
+            </div>
+            <div class="hook-list" id="governanceHooksList"></div>
+          </article>
+
+          <article class="panel panel-pad">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Industrialized Prefab PLM Registry</h2>
+                <div class="panel-sub">Linked MfgProductRevision assemblies traced across curtain wall &amp; MEP skids</div>
+              </div>
+              <a href="#/bep-lod-standards" class="btn xs" data-route="bep-lod-standards">BEP &amp; Watch</a>
+            </div>
+            <div class="hook-list" id="prefabPlmList"></div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Promote CDE State & Home WorkItem Ballot Dialog -->
+  <dialog id="promoteDialog" aria-labelledby="promoteTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">ISO 19650 STATE MACHINE · HOME WORKITEM</div>
+        <h3 id="promoteTitle" style="margin:0;font-size:16px;">Promote BIM Model Deliverable</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="promoteDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="promoteForm" data-save-form>
+      <div class="dialog-body">
+        <div id="promoteSummaryBox" class="callout-note"></div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="promoteTargetState">Target CDE State</label>
+            <select id="promoteTargetState" required>
+              <option value="SHARED">SHARED (Cross-Discipline Coordination)</option>
+              <option value="PUBLISHED">PUBLISHED (Immutable Contract Baseline)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="promoteSuitability">ISO 19650 Suitability Code</label>
+            <select id="promoteSuitability" required>
+              <option value="S1">S1 — Suitable for Coordination</option>
+              <option value="S2">S2 — Suitable for Information</option>
+              <option value="S3">S3 — Suitable for Review &amp; Comment</option>
+              <option value="S4">S4 — Suitable for Stage Approval</option>
+              <option value="A1">A1 — Authorized for Construction</option>
+              <option value="B1">B1 — As-Built / Digital Twin</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="promoteReviewer">Home WorkItem Ballot Approver</label>
+            <select id="promoteReviewer"></select>
+          </div>
+          <div class="field full">
+            <label for="promoteComment">Review Ballot Notes</label>
+            <textarea id="promoteComment" rows="2" placeholder="Document coordination scope, level clearance, or construction issue baseline..."></textarea>
+          </div>
+          <div class="field full">
+            <label class="check-row">
+              <input type="checkbox" id="promoteAutoVerify" checked />
+              <span>Run Auto-Verify on Publish clash re-check &amp; notify subscribed ReaModelWatchGroups</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="promoteDialog">Cancel</button>
+        <button type="submit" id="btnPromoteSubmit" class="btn primary" style="color: #ffffff !important;">Submit Promotion Ballot</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit BIM Model Metadata Dialog -->
+  <dialog id="editModelDialog" aria-labelledby="editModelTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">MODEL LINEAGE &amp; METADATA</div>
+        <h3 id="editModelTitle" style="margin:0;font-size:16px;">Edit BIM Model Metadata</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="editModelDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="editModelForm" data-save-form>
+      <div class="dialog-body">
+        <div class="field-grid">
+          <div class="field full">
+            <label for="editFileName">ISO 19650 File Name</label>
+            <input id="editFileName" type="text" required />
+            <div id="editRegexFeedback" style="font-size:12px;margin-top:2px;"></div>
+          </div>
+          <div class="field">
+            <label for="editDiscipline">Discipline</label>
+            <select id="editDiscipline" required>
+              <option value="ARCH">ARCH</option>
+              <option value="STRUCT">STRUCT</option>
+              <option value="MEP_HVAC">MEP_HVAC</option>
+              <option value="MEP_PLUMB">MEP_PLUMB</option>
+              <option value="MEP_ELEC">MEP_ELEC</option>
+              <option value="FIRE">FIRE</option>
+              <option value="CIVIL">CIVIL</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editFormat">OpenBIM Format</label>
+            <select id="editFormat" required>
+              <option value="IFC_4_3">IFC_4_3</option>
+              <option value="IFC_2X3">IFC_2X3</option>
+              <option value="GLTF_DERIVATIVE">GLTF_DERIVATIVE</option>
+              <option value="POINT_CLOUD">POINT_CLOUD</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editSuitability">Suitability Code</label>
+            <select id="editSuitability" required>
+              <option value="S0">S0 — Work in Progress</option>
+              <option value="S1">S1 — Coordination</option>
+              <option value="S2">S2 — Information</option>
+              <option value="S3">S3 — Review</option>
+              <option value="S4">S4 — Stage Approval</option>
+              <option value="A1">A1 — Construction</option>
+              <option value="B1">B1 — As-Built</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="editElementCount">Indexed Elements</label>
+            <input id="editElementCount" type="number" min="0" required />
+          </div>
+          <div class="field full">
+            <label for="editPrefabSku">Linked PLM Prefab Assembly (Optional)</label>
+            <select id="editPrefabSku">
+              <option value="">None — Standard Site-Built Elements</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="editModelDialog">Cancel</button>
+        <button type="submit" id="btnEditSave" class="btn primary" style="color: #ffffff !important;">Save Model Metadata</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Holding Area Naming Exception Waiver Dialog -->
+  <dialog id="waiverDialog" aria-labelledby="waiverTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">HOLDING AREA · HOME WORKITEM</div>
+        <h3 id="waiverTitle" style="margin:0;font-size:16px;">Request ISO 19650 Naming Exception</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="waiverDialog" aria-label="Close">&times;</button>
+    </div>
+    <form id="waiverForm" data-save-form>
+      <div class="dialog-body">
+        <div id="waiverTargetSummary" class="callout-note"></div>
+        <div class="field">
+          <label for="waiverReason">Engineering / Legacy File Exception Justification</label>
+          <textarea id="waiverReason" rows="3" required placeholder="Explain why legacy consultant naming must be temporarily waived to WIP..."></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-dismiss="waiverDialog">Cancel</button>
+        <button type="submit" id="btnWaiverSubmit" class="btn primary" style="color: #ffffff !important;">Submit Exception WorkItem</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <dialog id="confirmDeleteDialog" aria-labelledby="confirmDeleteTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;color:var(--crimson);">DESTRUCTIVE ACTION</div>
+        <h3 id="confirmDeleteTitle" style="margin:0;font-size:16px;">Delete BIM Model Deliverable</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="confirmDeleteDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <p id="confirmDeleteMessage" style="margin:0;font-size:13.5px;line-height:1.5;color:var(--ink);"></p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" data-dismiss="confirmDeleteDialog">Cancel</button>
+      <button type="button" id="rapiderConfirmOkBtn" class="btn danger" style="color: #ffffff !important;">Delete Model</button>
+    </div>
+  </dialog>
+
+  <!-- Ask Rapider Contextual BIM AI Dialog -->
+  <dialog id="askRapiderDialog" aria-labelledby="askRapiderTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">GROUNDED BIM &amp; CDE ASSISTANT</div>
+        <h3 id="askRapiderTitle" style="margin:0;font-size:16px;">Ask Rapider — ISO 19650 Model Governance</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-dismiss="askRapiderDialog" aria-label="Close">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-ai-prompt="Explain why Struct_Level3.ifc is quarantined in HOLDING_AREA, verify which models are eligible for cross-discipline SHARED coordination sets, and list PUBLISHED immutable models across all containers.">Quarantine, SHARED Eligibility &amp; Immutable Models</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Summarize element diffs and linked MfgProductRevision prefab assemblies across Meridian Medical Tower models.">Element Diffs &amp; PLM Prefab Links</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Which models in CDE-PRJ14-MMT are blocked from federated coordination views due to WIP isolation?">Audit WIP Folder Isolation</button>
+      </div>
+      <div id="askRapiderResponse" class="ai-output"></div>
+      <form id="askRapiderForm" class="ai-form" data-ai-form>
+        <input id="askRapiderInput" type="text" placeholder="Ask about quarantined files, ISO naming regex, WIP isolation, or prefab links..." />
+        <button type="submit" class="btn primary" style="color: #ffffff !important;">Analyze</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var STORAGE_KEY = "rapider_sidebar_collapsed";
+      function applyCollapsedState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell) shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell && window.innerWidth > 768) {
+          shell.style.gridTemplateColumns = collapsed ? "68px minmax(0, 1fr)" : "224px minmax(0, 1fr)";
+        }
+      }
+      function setCollapsed(val) {
+        try { localStorage.setItem(STORAGE_KEY, val ? "true" : "false"); } catch (_) {}
+        applyCollapsedState(Boolean(val));
+      }
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === "true") applyCollapsedState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (ev) {
+        var expandBtn = ev.target.closest("[data-action='expand-sidebar']");
+        if (expandBtn) {
+          var aside = document.getElementById("suiteSidebar");
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setCollapsed(false);
+          }
+          return;
+        }
+        var collapseBtn = ev.target.closest("[data-action='collapse-sidebar'], .sidebar-collapse-btn");
+        if (collapseBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var asideEl = document.getElementById("suiteSidebar");
+          setCollapsed(!(asideEl && asideEl.classList.contains("sidebar-collapsed")));
+          return;
+        }
+        var menuBtn = ev.target.closest("[data-action='menu']");
+        if (menuBtn) {
+          ev.preventDefault();
+          var s = document.getElementById("suiteSidebar");
+          var sh = document.querySelector(".shade");
+          if (s) s.classList.add("mobile-open");
+          if (sh) sh.classList.add("open");
+          return;
+        }
+        var closeMenu = ev.target.closest("[data-action='close-menu']");
+        if (closeMenu) {
+          var s2 = document.getElementById("suiteSidebar");
+          var sh2 = document.querySelector(".shade");
+          if (s2) s2.classList.remove("mobile-open");
+          if (sh2) sh2.classList.remove("open");
+        }
+      }, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, tone) {
+        if (window.rapiderApi && typeof window.rapiderApi.showNotification === "function") {
+          window.rapiderApi.showNotification({ type: tone === "error" ? "error" : (tone === "warning" ? "warning" : "success"), message: String(message || "") });
+        }
+        var stack = document.getElementById("toastStack");
+        if (!stack) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        if (tone === "error") el.style.borderColor = "#dc2626";
+        if (tone === "warning") el.style.borderColor = "#d97706";
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3600);
+      }
+      window.toast = showToast;
+
+      var FILTER_STORAGE_KEY = "rapider_bim_models_filters";
+
+      var DISCIPLINE_META = {
+        ARCH: { label: "ARCH", color: "#64748b", codeLetter: "A" },
+        STRUCT: { label: "STRUCT", color: "#dc2626", codeLetter: "S" },
+        MEP_HVAC: { label: "MEP_HVAC", color: "#0ea5e9", codeLetter: "M" },
+        MEP_PLUMB: { label: "MEP_PLUMB", color: "#10b981", codeLetter: "P" },
+        MEP_ELEC: { label: "MEP_ELEC", color: "#f59e0b", codeLetter: "E" },
+        FIRE: { label: "FIRE", color: "#ef4444", codeLetter: "F" },
+        CIVIL: { label: "CIVIL", color: "#8b5cf6", codeLetter: "C" }
+      };
+
+      var FORMAT_LABELS = {
+        IFC_4_3: "IFC 4.3",
+        IFC_2X3: "IFC 2x3",
+        GLTF_DERIVATIVE: "glTF Stream",
+        POINT_CLOUD: "Point Cloud (.e57)"
+      };
+
+      var STATE_META = {
+        HOLDING_AREA: { label: "HOLDING_AREA", tagClass: "tag-quarantine", hint: "Quarantine" },
+        WIP: { label: "WIP", tagClass: "tag-wip", hint: "Private S0" },
+        SHARED: { label: "SHARED", tagClass: "tag-shared", hint: "Coordination" },
+        PUBLISHED: { label: "PUBLISHED", tagClass: "tag-published", hint: "Immutable" },
+        ARCHIVED: { label: "ARCHIVED", tagClass: "tag-archived", hint: "Archive" }
+      };
+
+      // Domain preview snapshot aligned 100% with sample-data.json using clean preview IDs
+      var INITIAL_BIM_SNAPSHOT = {
+        ReaCdeContainer: [
+          { id: "prv-cde-mmt", jobId: "prv-job-140", propertyId: "prv-prop-mmt", code: "CDE-PRJ14-MMT", name: "Meridian Medical Tower CDE", isoNamingPattern: "^PRJ14-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|glb)$", defaultSuitability: "S1", lodStandard: "LOD_350", status: "ACTIVE", version: 3 },
+          { id: "prv-cde-hdc", jobId: "prv-job-142", propertyId: "prv-prop-hdc", code: "CDE-PRJ22-HDC", name: "Harborview Data Center B CDE", isoNamingPattern: "^PRJ22-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|glb)$", defaultSuitability: "S2", lodStandard: "LOD_400", status: "ACTIVE", version: 2 },
+          { id: "prv-cde-ctc", jobId: "prv-job-118", propertyId: "prv-prop-ctc", code: "CDE-PRJ18-CTC", name: "Civic Transit Concourse As-Built CDE", isoNamingPattern: "^PRJ18-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|e57)$", defaultSuitability: "B1", lodStandard: "LOD_500", status: "ACTIVE", version: 4 },
+          { id: "prv-cde-nlh", jobId: "prv-job-089", propertyId: "prv-prop-nlh", code: "CDE-PRJ09-NLH", name: "Northgate Logistics Phase I Archive", isoNamingPattern: "^PRJ09-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf)$", defaultSuitability: "B1", lodStandard: "LOD_300", status: "ARCHIVED", version: 5 }
+        ],
+        ReaBimModel: [
+          {
+            id: "prv-mdl-arc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", fileName: "PRJ14-ARC-ZZ-XX-M3-A-0001.ifc",
+            discipline: "ARCH", format: "IFC_4_3", revisionNumber: 5, cdeState: "PUBLISHED", suitabilityCode: "A1", elementCount: 48620,
+            diffSummary: { added: 112, modified: 47, removed: 14, propertyModified: 63, comparedRevision: 4 },
+            uploadedByRef: "prv-cnt-claire", webStreamFileRef: "drive://cde/prj14/stream/PRJ14-ARC-ZZ-XX-M3-A-0001_v5.glb",
+            prefabRevisionRef: "prv-plm-cw", version: 5, status: "PUBLISHED"
+          },
+          {
+            id: "prv-mdl-str1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", fileName: "PRJ14-STR-ZZ-03-M3-S-0001.ifc",
+            discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 21840,
+            diffSummary: { added: 18, modified: 34, removed: 3, propertyModified: 12, comparedRevision: 3 },
+            uploadedByRef: "prv-cnt-david", webStreamFileRef: "drive://cde/prj14/stream/PRJ14-STR-ZZ-03-M3-S-0001_v4.glb",
+            version: 4, status: "SHARED"
+          },
+          {
+            id: "prv-mdl-hvac1", containerId: "prv-cde-mmt", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", fileName: "PRJ14-MEP-ZZ-03-M3-M-0001.ifc",
+            discipline: "MEP_HVAC", format: "IFC_4_3", revisionNumber: 6, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 32410,
+            diffSummary: { added: 64, modified: 89, removed: 19, propertyModified: 41, comparedRevision: 5 },
+            uploadedByRef: "prv-cnt-carlos", webStreamFileRef: "drive://cde/prj14/stream/PRJ14-MEP-ZZ-03-M3-M-0001_v6.glb",
+            prefabRevisionRef: "prv-plm-skid", version: 6, status: "SHARED"
+          },
+          {
+            id: "prv-mdl-plm1", containerId: "prv-cde-mmt", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", fileName: "PRJ14-PLM-ZZ-03-M3-P-0002.ifc",
+            discipline: "MEP_PLUMB", format: "IFC_2X3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 19105,
+            diffSummary: { added: 22, modified: 16, removed: 5, propertyModified: 9, comparedRevision: 3 },
+            uploadedByRef: "prv-cnt-carlos", webStreamFileRef: "drive://cde/prj14/stream/PRJ14-PLM-ZZ-03-M3-P-0002_v4.glb",
+            version: 4, status: "SHARED"
+          },
+          {
+            id: "prv-mdl-elc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", fileName: "PRJ14-ELC-ZZ-XX-M3-E-0001.glb",
+            discipline: "MEP_ELEC", format: "GLTF_DERIVATIVE", revisionNumber: 3, cdeState: "SHARED", suitabilityCode: "S2", elementCount: 16740,
+            diffSummary: { added: 41, modified: 28, removed: 2, propertyModified: 15, comparedRevision: 2 },
+            uploadedByRef: "prv-cnt-priya", webStreamFileRef: "drive://cde/prj14/stream/PRJ14-ELC-ZZ-XX-M3-E-0001_v3.glb",
+            version: 3, status: "SHARED"
+          },
+          {
+            id: "prv-mdl-fir1", containerId: "prv-cde-mmt", modelCode: "PRJ14-FIR-ZZ-03-M3-F-0001", fileName: "PRJ14-FIR-ZZ-03-M3-F-0001.ifc",
+            discipline: "FIRE", format: "IFC_4_3", revisionNumber: 2, cdeState: "WIP", suitabilityCode: "S0", elementCount: 8920,
+            diffSummary: { added: 95, modified: 12, removed: 0, propertyModified: 7, comparedRevision: 1 },
+            uploadedByRef: "prv-cnt-priya", webStreamFileRef: "drive://cde/prj14/stream/wip/PRJ14-FIR-ZZ-03-M3-F-0001_v2.glb",
+            version: 2, status: "WIP"
+          },
+          {
+            id: "prv-mdl-hold1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-HOLD-001", fileName: "Struct_Level3.ifc",
+            discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 1, cdeState: "HOLDING_AREA", suitabilityCode: "S0", elementCount: 5410,
+            diffSummary: {
+              added: 0, modified: 0, removed: 0,
+              quarantineReason: "Filename does not match ISO 19650 pattern ^PRJ14-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\\.(ifc|pdf|glb)$",
+              suggestedFileName: "PRJ14-STR-ZZ-03-M3-S-0002.ifc"
+            },
+            uploadedByRef: "prv-cnt-david", webStreamFileRef: "",
+            version: 1, status: "HOLDING_AREA"
+          },
+          {
+            id: "prv-mdl-cvl1", containerId: "prv-cde-ctc", modelCode: "PRJ18-CVL-ZZ-00-M3-C-0001", fileName: "PRJ18-CVL-ZZ-00-M3-C-0001.e57",
+            discipline: "CIVIL", format: "POINT_CLOUD", revisionNumber: 2, cdeState: "PUBLISHED", suitabilityCode: "B1", elementCount: 142500,
+            diffSummary: { added: 420, modified: 18, removed: 0, propertyModified: 29, comparedRevision: 1 },
+            uploadedByRef: "prv-emp-noah", webStreamFileRef: "drive://cde/prj18/stream/PRJ18-CVL-ZZ-00-M3-C-0001_v2.glb",
+            version: 2, status: "PUBLISHED"
+          },
+          {
+            id: "prv-mdl-arc09", containerId: "prv-cde-nlh", modelCode: "PRJ09-ARC-ZZ-XX-M3-A-0001", fileName: "PRJ09-ARC-ZZ-XX-M3-A-0001.ifc",
+            discipline: "ARCH", format: "IFC_2X3", revisionNumber: 7, cdeState: "ARCHIVED", suitabilityCode: "B1", elementCount: 29300,
+            diffSummary: { added: 4, modified: 11, removed: 2, propertyModified: 19, comparedRevision: 6 },
+            uploadedByRef: "prv-emp-amira", webStreamFileRef: "drive://cde/prj09/stream/PRJ09-ARC-ZZ-XX-M3-A-0001_v7.glb",
+            version: 7, status: "ARCHIVED"
+          }
+        ],
+        ReaFederatedModelView: [
+          { id: "prv-view-l3", containerId: "prv-cde-mmt", name: "Meridian Level 3 Full Coordination Set", includedModelIds: ["prv-mdl-arc1", "prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-plm1", "prv-mdl-elc1"], isDefaultCoordinationSet: true },
+          { id: "prv-view-core", containerId: "prv-cde-mmt", name: "Meridian Core & Shell Structural-Envelope View", includedModelIds: ["prv-mdl-arc1", "prv-mdl-str1"], isDefaultCoordinationSet: false },
+          { id: "prv-view-l4", containerId: "prv-cde-mmt", name: "Meridian Level 4 Mechanical Plant View", includedModelIds: ["prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-elc1"], isDefaultCoordinationSet: false },
+          { id: "prv-view-ctc", containerId: "prv-cde-ctc", name: "Civic Transit Concourse B1 As-Built Digital Twin", includedModelIds: ["prv-mdl-cvl1"], isDefaultCoordinationSet: true }
+        ],
+        ReaClashTestRun: [
+          { id: "prv-cls-01", testCode: "CLASH-01", name: "Structural Steel (v4) vs. MEP_HVAC Ducts (v6)", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_HVAC", clashType: "HARD", toleranceMm: 10, rawClashCount: 19, status: "COMPLETED" },
+          { id: "prv-cls-02", testCode: "CLASH-02", name: "Structural Steel (v4) vs. Gravity Storm Piping (v4)", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_PLUMB", clashType: "HARD", toleranceMm: 10, rawClashCount: 12, status: "COMPLETED" },
+          { id: "prv-cls-08", testCode: "CLASH-08", name: "Fire Protection Mains (v2) vs. MEP_HVAC Supply Trunks", leftDisciplineOrSet: "FIRE", rightDisciplineOrSet: "MEP_HVAC", clashType: "CLEARANCE", toleranceMm: 75, rawClashCount: 0, status: "QUEUED" }
+        ],
+        ReaModelWatchGroup: [
+          { id: "prv-wg-1", containerId: "prv-cde-mmt", name: "Level 3 Structural Beam & Slab Penetrations", watchedDiscipline: "STRUCT", ifcEntityTypes: ["IfcBeam", "IfcColumn", "IfcSlabOpening"], lastTriggeredRevision: 4, status: "ACTIVE" },
+          { id: "prv-wg-2", containerId: "prv-cde-mmt", name: "Fire-Rated Partition & Door Assembly Schedule", watchedDiscipline: "ARCH", ifcEntityTypes: ["IfcWallStandardCase", "IfcDoor"], lastTriggeredRevision: 5, status: "ACTIVE" },
+          { id: "prv-wg-3", containerId: "prv-cde-mmt", name: "Level 4 Mechanical Equipment Pads & Vibration Curbs", watchedDiscipline: "MEP_HVAC", ifcEntityTypes: ["IfcAirHandlingUnit", "IfcPump"], lastTriggeredRevision: 6, status: "ACTIVE" }
+        ],
+        MfgProductRevision: [
+          { id: "prv-plm-cw", productId: "PREFAB-CW-P14", revisionCode: "REV-C", lifecycleStage: "PRODUCTION_RELEASED", status: "RELEASED" },
+          { id: "prv-plm-skid", productId: "PREFAB-MEP-SKID-03", revisionCode: "REV-B", lifecycleStage: "PRODUCTION_RELEASED", status: "RELEASED" },
+          { id: "prv-plm-hw", productId: "PREFAB-HEADWALL-OR", revisionCode: "REV-D", lifecycleStage: "ENGINEERING_REVIEW", status: "IN_REVIEW" },
+          { id: "prv-plm-chl", productId: "PREFAB-CHILLER-PLT", revisionCode: "REV-A", lifecycleStage: "PRODUCTION_RELEASED", status: "RELEASED" }
+        ],
+        CrmContact: [
+          { id: "prv-cnt-claire", fullName: "Claire Beaumont", title: "Principal Architect, AIA" },
+          { id: "prv-cnt-david", fullName: "David Park", title: "Structural Lead Engineer, PE" },
+          { id: "prv-cnt-carlos", fullName: "Carlos Mendez", title: "Senior MEP / HVAC Coordinator" },
+          { id: "prv-cnt-priya", fullName: "Priya Subramanian", title: "Electrical & Fire Protection Lead" },
+          { id: "prv-cnt-marcus", fullName: "Marcus Thorne", title: "Senior Field Superintendent" }
+        ],
+        HrEmployee: [
+          { id: "prv-emp-elena", firstName: "Elena", lastName: "Rostova", jobTitle: "Director of VDC & BIM Management" },
+          { id: "prv-emp-liam", firstName: "Liam", lastName: "Chen", jobTitle: "Lead BIM / Clash Coordination Manager" },
+          { id: "prv-emp-amira", firstName: "Amira", lastName: "Al-Mansoor", jobTitle: "ISO 19650 Document Controller" },
+          { id: "prv-emp-noah", firstName: "Noah", lastName: "Kowalski", jobTitle: "MEP Fabrication & COBie Specialist" }
+        ],
+        ReaConstructionJob: [
+          { id: "prv-job-140", jobNumber: "JOB-2026-140", name: "Meridian Medical Tower & Life Sciences Center" },
+          { id: "prv-job-142", jobNumber: "JOB-2026-142", name: "Harborview Data Center Campus — Building B" },
+          { id: "prv-job-118", jobNumber: "JOB-2025-118", name: "Civic Transit Intermodal Concourse" },
+          { id: "prv-job-089", jobNumber: "JOB-2024-089", name: "Northgate Logistics Hub Phase I" }
+        ]
+      };
+
+      var state = {
+        data: {},
+        selectedContainer: "ALL",
+        selectedState: "ALL",
+        selectedDiscipline: "ALL",
+        selectedFormat: "ALL",
+        searchQuery: "",
+        viewMode: "TABLE",
+        activePromoteId: null,
+        activeEditId: null,
+        activeWaiverId: null,
+        pendingDeleteId: null
+      };
+
+      function restorePersistedFilters() {
+        try {
+          var raw = sessionStorage.getItem(FILTER_STORAGE_KEY);
+          if (!raw) return;
+          var saved = JSON.parse(raw);
+          if (saved.selectedContainer) state.selectedContainer = saved.selectedContainer;
+          if (saved.selectedState) state.selectedState = saved.selectedState;
+          if (saved.selectedDiscipline) state.selectedDiscipline = saved.selectedDiscipline;
+          if (saved.selectedFormat) state.selectedFormat = saved.selectedFormat;
+          if (typeof saved.searchQuery === "string") state.searchQuery = saved.searchQuery;
+          if (saved.viewMode === "SWIMLANE" || saved.viewMode === "TABLE") state.viewMode = saved.viewMode;
+        } catch (_) {}
+      }
+
+      function persistFilters() {
+        try {
+          sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify({
+            selectedContainer: state.selectedContainer,
+            selectedState: state.selectedState,
+            selectedDiscipline: state.selectedDiscipline,
+            selectedFormat: state.selectedFormat,
+            searchQuery: state.searchQuery,
+            viewMode: state.viewMode
+          }));
+        } catch (_) {}
+      }
+
+      function getEntityId(row) {
+        return row ? (row.id || row._id || "") : "";
+      }
+
+      function filterLive(rows) {
+        if (!Array.isArray(rows)) return [];
+        return rows.filter(function (r) { return r && r.isDeleted !== true; });
+      }
+
+      function clearSwrEntityCache(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.clearCache === "function") {
+          try { window.rapiderApi.clearCache(entityName); } catch (_) {}
+        }
+        try {
+          Object.keys(sessionStorage).forEach(function (k) {
+            if (k.indexOf("swr_find_" + entityName) !== -1 || k.indexOf("swr_count_" + entityName) !== -1) {
+              sessionStorage.removeItem(k);
+            }
+          });
+        } catch (_) {}
+      }
+
+      function navigateRoute(routeSegments) {
+        persistFilters();
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate(routeSegments);
+          return;
+        }
+        var target = "#/" + routeSegments.map(function (seg) { return encodeURIComponent(String(seg)); }).join("/");
+        window.location.hash = target;
+      }
+
+      function buildLookup(rows) {
+        var map = {};
+        (rows || []).forEach(function (r) {
+          var id = getEntityId(r);
+          if (id) map[id] = r;
+        });
+        return map;
+      }
+
+      function resolveAuthorName(refId, contactMap, employeeMap) {
+        if (!refId) return "BIM Coordinator";
+        var c = contactMap[refId];
+        if (c) return c.fullName || c.name || ((c.firstName || "") + " " + (c.lastName || "")).trim() || "Project Consultant";
+        var e = employeeMap[refId];
+        if (e) return ((e.firstName || "") + " " + (e.lastName || "")).trim() || e.preferredName || "VDC Specialist";
+        return "Discipline Lead";
+      }
+
+      function resolvePrefabRecord(model, plmMap, plmList) {
+        var refId = model.prefabRevisionRef || (model.diffSummary && model.diffSummary.prefabRevisionRef);
+        if (refId && plmMap[refId]) return plmMap[refId];
+        var sku = model.diffSummary && model.diffSummary.prefabProductId;
+        if (sku) {
+          var found = (plmList || []).find(function (p) { return p.productId === sku; });
+          if (found) return found;
+        }
+        return null;
+      }
+
+      function testIsoFilename(fileName, container) {
+        var name = String(fileName || "").trim();
+        if (!name) return false;
+        if (container && container.isoNamingPattern) {
+          try {
+            var re = new RegExp(container.isoNamingPattern);
+            return re.test(name);
+          } catch (_) {}
+        }
+        return /^PRJ\d{2}-[A-Z]{3}-[A-Z0-9]{2}-[A-Z0-9]{2}-(M3|DR|SH)-[A-Z]-[0-9]{4}\.(ifc|pdf|glb|e57)$/i.test(name);
+      }
+
+      function deriveModelCodeFromFile(fileName) {
+        return String(fileName || "").trim().replace(/\.[^.]+$/, "");
+      }
+
+      function suggestIsoFilename(model, container) {
+        if (model.diffSummary && model.diffSummary.suggestedFileName) {
+          return model.diffSummary.suggestedFileName;
+        }
+        var prefix = container && container.code ? (container.code.split("-")[1] || "PRJ14") : "PRJ14";
+        var discMeta = DISCIPLINE_META[model.discipline] || { codeLetter: "S" };
+        var discSeg = model.discipline === "STRUCT" ? "STR" : (model.discipline === "ARCH" ? "ARC" : "MEP");
+        return prefix + "-" + discSeg + "-ZZ-03-M3-" + discMeta.codeLetter + "-0002.ifc";
+      }
+
+      function getContainerScopedModels() {
+        var models = state.data.ReaBimModel || [];
+        if (state.selectedContainer === "ALL") return models;
+        return models.filter(function (m) { return m.containerId === state.selectedContainer; });
+      }
+
+      function getFilteredModels() {
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var contacts = buildLookup(state.data.CrmContact);
+        var employees = buildLookup(state.data.HrEmployee);
+        var plmMap = buildLookup(state.data.MfgProductRevision);
+        var plmList = state.data.MfgProductRevision || [];
+        var q = state.searchQuery.trim().toLowerCase();
+
+        return getContainerScopedModels().filter(function (m) {
+          if (state.selectedState !== "ALL" && m.cdeState !== state.selectedState) return false;
+          if (state.selectedDiscipline !== "ALL" && m.discipline !== state.selectedDiscipline) return false;
+          if (state.selectedFormat !== "ALL" && m.format !== state.selectedFormat) return false;
+          if (q) {
+            var c = containers[m.containerId] || {};
+            var author = resolveAuthorName(m.uploadedByRef, contacts, employees);
+            var prefab = resolvePrefabRecord(m, plmMap, plmList);
+            var hay = [
+              m.modelCode, m.fileName, m.discipline, m.format, m.cdeState, m.suitabilityCode,
+              c.code, c.name, author, prefab ? (prefab.productId + " " + prefab.revisionCode) : ""
+            ].join(" ").toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderContainerStrip() {
+        var strip = document.getElementById("containerStrip");
+        var resetBtn = document.getElementById("btnResetContainer");
+        if (!strip) return;
+
+        var containers = state.data.ReaCdeContainer || [];
+        var models = state.data.ReaBimModel || [];
+        var jobs = buildLookup(state.data.ReaConstructionJob);
+
+        if (resetBtn) {
+          resetBtn.textContent = "All Containers (" + containers.length + ")";
+          resetBtn.classList.toggle("primary", state.selectedContainer === "ALL");
+          resetBtn.style.color = state.selectedContainer === "ALL" ? "#ffffff" : "";
+        }
+
+        strip.innerHTML = containers.map(function (c) {
+          var cId = getEntityId(c);
+          var cModels = models.filter(function (m) { return m.containerId === cId; });
+          var qCount = cModels.filter(function (m) { return m.cdeState === "HOLDING_AREA"; }).length;
+          var job = jobs[c.jobId] || {};
+          var isSelected = state.selectedContainer === cId;
+          var statusTag = c.status === "ACTIVE"
+            ? '<span class="tag tag-published">ACTIVE</span>'
+            : '<span class="tag tag-archived">ARCHIVED</span>';
+
+          return '<button type="button" class="container-card ' + (isSelected ? "selected" : "") + '" data-select-container="' + esc(cId) + '">' +
+            '<div class="container-card-top">' +
+              '<span class="biz-code" style="color:var(--primary);">' + esc(c.code) + '</span>' +
+              statusTag +
+            '</div>' +
+            '<div class="container-card-name">' + esc(c.name) + '</div>' +
+            '<div class="container-card-meta tabular">' +
+              '<span>' + esc(job.jobNumber || "REA-JOB") + '</span>' +
+              '<span>&middot;</span>' +
+              '<span>' + esc(c.lodStandard || "LOD_350") + '</span>' +
+              '<span>&middot;</span>' +
+              '<span>Default ' + esc(c.defaultSuitability || "S1") + '</span>' +
+            '</div>' +
+            '<div class="container-regex" title="' + esc(c.isoNamingPattern || "") + '">' + esc(c.isoNamingPattern || "ISO 19650 Regex") + '</div>' +
+            '<div class="container-card-meta tabular" style="margin-top:auto;padding-top:4px;justify-content:space-between;">' +
+              '<strong>' + cModels.length + ' model' + (cModels.length === 1 ? "" : "s") + '</strong>' +
+              (qCount > 0 ? '<span class="tag tag-quarantine">' + qCount + ' Quarantined</span>' : '<span style="color:var(--emerald);font-weight:600;">ISO Clean</span>') +
+            '</div>' +
+          '</button>';
+        }).join("");
+      }
+
+      function renderPortfolioBar() {
+        var bar = document.getElementById("portfolioTelemetryBar");
+        if (!bar) return;
+        var scoped = getContainerScopedModels();
+        var containers = state.data.ReaCdeContainer || [];
+        var totalModels = scoped.length;
+        var totalElements = scoped.reduce(function (sum, m) { return sum + (Number(m.elementCount) || 0); }, 0);
+        var quarantined = scoped.filter(function (m) { return m.cdeState === "HOLDING_AREA"; }).length;
+        var compliant = Math.max(0, totalModels - quarantined);
+        var compliancePct = totalModels > 0 ? ((compliant / totalModels) * 100).toFixed(1) : "100.0";
+        var fedEligible = scoped.filter(function (m) { return m.cdeState === "SHARED" || m.cdeState === "PUBLISHED"; }).length;
+        var publishedCount = scoped.filter(function (m) { return m.cdeState === "PUBLISHED"; }).length;
+
+        bar.innerHTML =
+          '<div class="portfolio-stat">' +
+            '<span class="portfolio-stat-label">BIM Models in Scope</span>' +
+            '<div class="portfolio-stat-val tabular">' + totalModels + '<span class="portfolio-stat-sub">across ' + (state.selectedContainer === "ALL" ? containers.length + " containers" : "1 selected container") + '</span></div>' +
+          '</div>' +
+          '<div class="portfolio-stat">' +
+            '<span class="portfolio-stat-label">Indexed 3D Elements</span>' +
+            '<div class="portfolio-stat-val tabular">' + totalElements.toLocaleString() + '<span class="portfolio-stat-sub">IfcElement &amp; Point Cloud</span></div>' +
+          '</div>' +
+          '<div class="portfolio-stat">' +
+            '<span class="portfolio-stat-label">ISO 19650 Naming Compliance</span>' +
+            '<div class="portfolio-stat-val tabular">' + compliancePct + '%<span class="portfolio-stat-sub">' + compliant + '/' + totalModels + ' compliant</span></div>' +
+          '</div>' +
+          '<div class="portfolio-stat">' +
+            '<span class="portfolio-stat-label">Federated-Eligible (SHARED / PUBLISHED)</span>' +
+            '<div class="portfolio-stat-val tabular">' + fedEligible + '<span class="portfolio-stat-sub">' + publishedCount + ' immutable baseline</span></div>' +
+          '</div>';
+      }
+
+      function renderHoldingAreaBanner() {
+        var banner = document.getElementById("holdingAreaBanner");
+        if (!banner) return;
+
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var contacts = buildLookup(state.data.CrmContact);
+        var employees = buildLookup(state.data.HrEmployee);
+        var quarantined = getContainerScopedModels().filter(function (m) { return m.cdeState === "HOLDING_AREA"; });
+
+        if (quarantined.length === 0) {
+          banner.innerHTML =
+            '<div class="quarantine-banner clear">' +
+              '<div class="quarantine-title-row">' +
+                '<span class="quarantine-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+                '<div>' +
+                  '<div style="font-weight:700;font-size:13.5px;color:var(--ink);">Holding Area Clear &mdash; 100% ISO 19650 Naming Compliance</div>' +
+                  '<div style="font-size:12px;color:var(--muted);">All models in the active scope conform to their container\'s ISO 19650 filename token template.</div>' +
+                '</div>' +
+              '</div>' +
+              '<a href="#/bep-lod-standards" class="btn sm" data-route="bep-lod-standards">Inspect Naming Rules</a>' +
+            '</div>';
+          return;
+        }
+
+        var item = quarantined[0];
+        var itemId = getEntityId(item);
+        var container = containers[item.containerId] || {};
+        var suggested = suggestIsoFilename(item, container);
+        var author = resolveAuthorName(item.uploadedByRef, contacts, employees);
+        var reason = (item.diffSummary && item.diffSummary.quarantineReason)
+          ? item.diffSummary.quarantineReason
+          : ("Filename fails ISO 19650 pattern " + (container.isoNamingPattern || ""));
+
+        banner.innerHTML =
+          '<div class="quarantine-banner">' +
+            '<div class="quarantine-head">' +
+              '<div class="quarantine-title-row">' +
+                '<span class="quarantine-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>' +
+                '<div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    '<strong style="font-size:14.5px;color:var(--ink);">Holding Area Quarantine (' + quarantined.length + ' File Blocked)</strong>' +
+                    '<span class="tag tag-quarantine">S0 QUARANTINE</span>' +
+                    '<span class="biz-code" style="color:var(--crimson);">' + esc(item.modelCode) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12.5px;color:var(--slate);margin-top:3px;">' +
+                    '<strong>' + esc(item.fileName) + '</strong> uploaded by ' + esc(author) + ' into <strong>' + esc(container.code || "CDE") + '</strong> &mdash; ' + esc(reason) +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="tag tag-warning">Promotion to SHARED / PUBLISHED Blocked</span>' +
+            '</div>' +
+            '<div class="quarantine-remediation">' +
+              '<div>' +
+                '<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--primary);">Grounded AI Naming Inspector (BIM-024) &mdash; Suggested Compliant Token</div>' +
+                '<div class="quarantine-input-row">' +
+                  '<input id="quarantineRenameInput" class="quarantine-input" type="text" value="' + esc(suggested) + '" data-quarantine-container="' + esc(item.containerId || "") + '" aria-label="Compliant ISO 19650 filename" />' +
+                  '<span id="quarantineValidationBadge" class="tag tag-published">Regex Match: PASS</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="quarantine-actions">' +
+                '<button type="button" class="btn primary" id="btnAcceptIsoRename" data-action="accept-quarantine-rename" data-model-id="' + esc(itemId) + '" style="color: #ffffff !important;">Accept ISO Rename &amp; Move to WIP</button>' +
+                '<button type="button" class="btn" id="btnRequestWaiver" data-action="open-waiver-modal" data-model-id="' + esc(itemId) + '">Request Naming Exception (Home WorkItem)</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderStateSwimlanePills() {
+        var host = document.getElementById("stateSwimlanePills");
+        if (!host) return;
+        var scoped = getContainerScopedModels();
+        var states = ["ALL", "HOLDING_AREA", "WIP", "SHARED", "PUBLISHED", "ARCHIVED"];
+
+        host.innerHTML = states.map(function (st) {
+          var count = st === "ALL" ? scoped.length : scoped.filter(function (m) { return m.cdeState === st; }).length;
+          var label = st === "ALL" ? "All States" : st;
+          var active = state.selectedState === st;
+          return '<button type="button" class="state-pill ' + (active ? "active" : "") + '" data-state-filter="' + esc(st) + '">' +
+            '<span>' + esc(label) + '</span>' +
+            '<span class="state-pill-count">' + count + '</span>' +
+          '</button>';
+        }).join("");
+      }
+
+      function renderActiveFilterTags() {
+        var bar = document.getElementById("activeFilterTagsBar");
+        var chips = document.getElementById("activeFilterChips");
+        if (!bar || !chips) return;
+
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var active = [];
+        if (state.selectedContainer !== "ALL") {
+          var c = containers[state.selectedContainer];
+          active.push({ key: "container", label: 'Container: "' + (c ? c.code : state.selectedContainer) + '"' });
+        }
+        if (state.selectedState !== "ALL") {
+          active.push({ key: "state", label: 'ISO State: "' + state.selectedState + '"' });
+        }
+        if (state.selectedDiscipline !== "ALL") {
+          active.push({ key: "discipline", label: 'Discipline: "' + state.selectedDiscipline + '"' });
+        }
+        if (state.selectedFormat !== "ALL") {
+          active.push({ key: "format", label: 'Format: "' + (FORMAT_LABELS[state.selectedFormat] || state.selectedFormat) + '"' });
+        }
+        if (state.searchQuery.trim()) {
+          active.push({ key: "search", label: 'Search: "' + state.searchQuery.trim() + '"' });
+        }
+
+        if (active.length === 0) {
+          bar.classList.remove("visible");
+          chips.innerHTML = "";
+          return;
+        }
+
+        bar.classList.add("visible");
+        chips.innerHTML = active.map(function (item) {
+          return '<span class="filter-chip">' +
+            '<span>' + esc(item.label) + '</span>' +
+            '<button type="button" data-remove-filter="' + esc(item.key) + '" aria-label="Remove filter">&times;</button>' +
+          '</span>';
+        }).join("");
+      }
+
+      function renderModelsView() {
+        var tbody = document.getElementById("modelsTableBody");
+        var board = document.getElementById("swimlaneBoardView");
+        var tableWrap = document.getElementById("tableViewWrap");
+        var emptyEl = document.getElementById("modelsEmptyState");
+        if (!tbody || !board || !tableWrap || !emptyEl) return;
+
+        var filtered = getFilteredModels();
+        var totalAll = (state.data.ReaBimModel || []).length;
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var contacts = buildLookup(state.data.CrmContact);
+        var employees = buildLookup(state.data.HrEmployee);
+        var plmMap = buildLookup(state.data.MfgProductRevision);
+        var plmList = state.data.MfgProductRevision || [];
+        var fedViews = state.data.ReaFederatedModelView || [];
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = "";
+          board.innerHTML = "";
+          tableWrap.style.display = "none";
+          board.classList.remove("active");
+          emptyEl.classList.add("visible");
+          var titleEl = document.getElementById("emptyStateTitle");
+          var descEl = document.getElementById("emptyStateDesc");
+          if (totalAll === 0) {
+            if (titleEl) titleEl.textContent = "No BIM models uploaded to this CDE workspace yet";
+            if (descEl) descEl.textContent = "Upload your first OpenBIM IFC, glTF, or point-cloud model to enforce ISO 19650 naming and start multi-discipline coordination.";
+          } else {
+            if (titleEl) titleEl.textContent = "No BIM models match the selected ISO 19650 state or discipline";
+            if (descEl) descEl.textContent = "Adjust active ISO state swimlanes, discipline filters, or search terms to inspect container deliverables.";
+          }
+          return;
+        }
+
+        emptyEl.classList.remove("visible");
+
+        if (state.viewMode === "SWIMLANE") {
+          tableWrap.style.display = "none";
+          board.classList.add("active");
+          renderSwimlaneBoard(filtered, containers, contacts, employees, plmMap, plmList);
+        } else {
+          board.classList.remove("active");
+          tableWrap.style.display = "block";
+          renderTableRows(filtered, containers, contacts, employees, plmMap, plmList, fedViews);
+        }
+      }
+
+      function renderTableRows(models, containers, contacts, employees, plmMap, plmList, fedViews) {
+        var tbody = document.getElementById("modelsTableBody");
+        tbody.innerHTML = models.map(function (m) {
+          var id = getEntityId(m);
+          var c = containers[m.containerId] || {};
+          var dm = DISCIPLINE_META[m.discipline] || { label: m.discipline, color: "#64748b" };
+          var sm = STATE_META[m.cdeState] || { label: m.cdeState, tagClass: "tag-archived" };
+          var author = resolveAuthorName(m.uploadedByRef, contacts, employees);
+          var prefab = resolvePrefabRecord(m, plmMap, plmList);
+          var diff = m.diffSummary || {};
+          var isPublished = m.cdeState === "PUBLISHED";
+          var isHolding = m.cdeState === "HOLDING_AREA";
+          var isWip = m.cdeState === "WIP";
+          var isArchived = m.cdeState === "ARCHIVED";
+
+          var fedLinks = fedViews.filter(function (v) {
+            return Array.isArray(v.includedModelIds) && v.includedModelIds.indexOf(id) !== -1;
+          });
+          var fedBadge = isHolding
+            ? '<span style="color:var(--crimson);font-size:11px;font-weight:600;">Quarantined</span>'
+            : (isWip
+              ? '<span style="color:var(--cobalt);font-size:11px;font-weight:600;">Private WIP</span>'
+              : (fedLinks.length > 0
+                ? '<span style="color:var(--emerald);font-size:11px;font-weight:600;">In ' + fedLinks.length + ' Federated Set' + (fedLinks.length > 1 ? "s" : "") + '</span>'
+                : '<span style="color:var(--muted);font-size:11px;">Eligible (' + esc(m.cdeState) + ')</span>'));
+
+          var diffHtml = "";
+          if (isHolding) {
+            diffHtml = '<div class="diff-deltas"><span class="d-rem">Regex Failed</span></div>';
+          } else if (diff.added != null || diff.modified != null || diff.removed != null) {
+            diffHtml = '<div class="diff-deltas tabular">' +
+              '<span class="d-add">+' + (diff.added || 0) + '</span>' +
+              '<span class="d-mod">~' + (diff.modified || 0) + '</span>' +
+              '<span class="d-rem">-' + (diff.removed || 0) + '</span>' +
+              (diff.comparedRevision ? '<span style="color:var(--muted);font-weight:500;">vs v' + diff.comparedRevision + '</span>' : "") +
+            '</div>';
+          }
+
+          var promoteBtnHtml = "";
+          if (isHolding) {
+            promoteBtnHtml = '<button type="button" class="btn xs danger-outline" data-action="focus-quarantine" data-model-id="' + esc(id) + '">Fix Naming First</button>';
+          } else if (isWip) {
+            promoteBtnHtml = '<button type="button" class="btn xs primary" data-action="promote-model" data-model-id="' + esc(id) + '" style="color: #ffffff !important;">Promote &rarr; SHARED</button>';
+          } else if (m.cdeState === "SHARED") {
+            promoteBtnHtml = '<button type="button" class="btn xs" data-action="promote-model" data-model-id="' + esc(id) + '" style="border-color:var(--primary);color:var(--primary);">Publish &rarr; A1/B1</button>';
+          } else if (isPublished) {
+            promoteBtnHtml = '<span class="tag tag-published">Immutable Baseline</span>';
+          } else {
+            promoteBtnHtml = '<span class="tag tag-archived">Archived Record</span>';
+          }
+
+          var editBtnHtml = '<button type="button" class="btn xs ' + (isPublished ? "muted-lock" : "") + '" data-action="edit-model" data-model-id="' + esc(id) + '" title="' + (isPublished ? "Immutable PUBLISHED model" : "Edit metadata") + '">' +
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+            '<span>Edit</span>' +
+          '</button>';
+
+          var deleteBtnHtml = '<button type="button" class="btn xs icon-only ' + (isPublished ? "muted-lock" : "danger-outline") + '" data-action="delete-model" data-model-id="' + esc(id) + '" title="' + (isPublished ? "Cannot delete immutable PUBLISHED model" : "Delete") + '" aria-label="Delete">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' +
+          '</button>';
+
+          var prefabHtml = prefab
+            ? '<div class="prefab-chip"><span style="color:var(--primary);">PLM</span> ' + esc(prefab.productId) + ' &middot; ' + esc(prefab.revisionCode) + '</div>'
+            : '<div style="font-size:11px;color:var(--muted);margin-top:3px;">Site-built assembly</div>';
+
+          return '<tr class="' + (isHolding ? "row-quarantine" : "") + '">' +
+            '<td>' +
+              '<a class="primary-id-link" href="#/sheet-model-detail/' + encodeURIComponent(id) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(id) + '" data-record-code="' + esc(m.modelCode) + '">' +
+                '<span>' + esc(m.modelCode) + '</span>' +
+                (isPublished ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0e9f6e" stroke-width="2.2" title="Immutable baseline"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' : "") +
+              '</a>' +
+              '<div class="file-sub">' +
+                '<span>' + esc(m.fileName) + '</span>' +
+                (!isHolding && (m.revisionNumber || 1) > 1
+                  ? '<a class="diff-link" href="#/sheet-model-detail/' + encodeURIComponent(id) + '?tab=diff" data-detail-route="sheet-model-detail" data-detail-id="' + esc(id) + '" data-detail-tab="diff">Diff v' + esc(m.revisionNumber) + ' vs v' + esc((m.revisionNumber || 2) - 1) + '</a>'
+                  : "") +
+              '</div>' +
+            '</td>' +
+            '<td>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                '<span class="disc-dot" style="background:' + esc(dm.color) + ';"></span>' +
+                '<strong style="font-size:12.5px;">' + esc(dm.label) + '</strong>' +
+                '<span style="color:var(--muted);font-size:12px;">&middot; ' + esc(c.code || "CDE") + '</span>' +
+              '</div>' +
+              '<div style="margin-top:3px;">' + fedBadge + '</div>' +
+            '</td>' +
+            '<td class="tabular">' +
+              '<div style="font-weight:600;">' + esc(FORMAT_LABELS[m.format] || m.format) + '</div>' +
+              '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Rev <strong>v' + esc(m.revisionNumber || 1) + '</strong>' + (m.webStreamFileRef ? " &middot; glTF Ready" : " &middot; No Stream") + '</div>' +
+            '</td>' +
+            '<td>' +
+              '<span class="tag ' + esc(sm.tagClass) + '">' + esc(sm.label) + ' &middot; ' + esc(m.suitabilityCode || "S0") + '</span>' +
+            '</td>' +
+            '<td class="tabular">' +
+              '<div style="font-weight:700;">' + Number(m.elementCount || 0).toLocaleString() + '</div>' +
+              diffHtml +
+            '</td>' +
+            '<td>' +
+              '<div style="font-weight:600;color:var(--ink);">' + esc(author) + '</div>' +
+              prefabHtml +
+            '</td>' +
+            '<td>' + promoteBtnHtml + '</td>' +
+            '<td><div class="actions-cell">' + editBtnHtml + deleteBtnHtml + '</div></td>' +
+          '</tr>';
+        }).join("");
+      }
+
+      function renderSwimlaneBoard(models, containers, contacts, employees, plmMap, plmList) {
+        var board = document.getElementById("swimlaneBoardView");
+        var lanes = [
+          { key: "HOLDING_AREA", title: "Holding Area (Quarantine)", tag: "tag-quarantine" },
+          { key: "WIP", title: "WIP (Private S0)", tag: "tag-wip" },
+          { key: "SHARED", title: "SHARED (Coordination)", tag: "tag-shared" },
+          { key: "PUBLISHED", title: "PUBLISHED & ARCHIVED", tag: "tag-published" }
+        ];
+
+        board.innerHTML = lanes.map(function (lane) {
+          var laneModels = models.filter(function (m) {
+            if (lane.key === "PUBLISHED") return m.cdeState === "PUBLISHED" || m.cdeState === "ARCHIVED";
+            return m.cdeState === lane.key;
+          });
+          var cardsHtml = laneModels.length === 0
+            ? '<div style="font-size:12px;color:var(--muted);padding:14px 8px;text-align:center;">No models in lane</div>'
+            : laneModels.map(function (m) {
+                var id = getEntityId(m);
+                var dm = DISCIPLINE_META[m.discipline] || { label: m.discipline, color: "#64748b" };
+                var c = containers[m.containerId] || {};
+                var author = resolveAuthorName(m.uploadedByRef, contacts, employees);
+                var prefab = resolvePrefabRecord(m, plmMap, plmList);
+                return '<div class="swimlane-card" style="border-top:3px solid ' + esc(dm.color) + ';">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                    '<a class="primary-id-link" href="#/sheet-model-detail/' + encodeURIComponent(id) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(id) + '">' + esc(m.modelCode) + '</a>' +
+                    '<span class="tag ' + esc((STATE_META[m.cdeState] || {}).tagClass || "tag-archived") + '">' + esc(m.suitabilityCode || "S0") + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:var(--muted);word-break:break-all;">' + esc(m.fileName) + '</div>' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--slate);" class="tabular">' +
+                    '<span>' + esc(dm.label) + ' &middot; v' + esc(m.revisionNumber || 1) + '</span>' +
+                    '<strong>' + Number(m.elementCount || 0).toLocaleString() + ' elem</strong>' +
+                  '</div>' +
+                  '<div style="font-size:11.5px;color:var(--muted);">' + esc(c.code || "CDE") + ' &middot; ' + esc(author) + '</div>' +
+                  (prefab ? '<div class="prefab-chip">' + esc(prefab.productId) + ' ' + esc(prefab.revisionCode) + '</div>' : "") +
+                '</div>';
+              }).join("");
+
+          return '<div class="swimlane-col">' +
+            '<div class="swimlane-col-head">' +
+              '<span>' + esc(lane.title) + '</span>' +
+              '<span class="tag ' + esc(lane.tag) + ' tabular">' + laneModels.length + '</span>' +
+            '</div>' +
+            cardsHtml +
+          '</div>';
+        }).join("");
+      }
+
+      function renderGovernanceFooter() {
+        var hooksEl = document.getElementById("governanceHooksList");
+        var plmEl = document.getElementById("prefabPlmList");
+        if (!hooksEl || !plmEl) return;
+
+        var clashRuns = (state.data.ReaClashTestRun || []).slice(0, 3);
+        var watchGroups = (state.data.ReaModelWatchGroup || []).slice(0, 2);
+        var models = state.data.ReaBimModel || [];
+        var plmList = state.data.MfgProductRevision || [];
+
+        var hookRows = [];
+        clashRuns.forEach(function (cr) {
+          var badge = cr.status === "QUEUED"
+            ? '<span class="tag tag-wip">QUEUED &middot; ' + esc(cr.toleranceMm) + 'mm</span>'
+            : '<span class="tag tag-warning">' + esc(cr.rawClashCount || 0) + ' Raw Clashes</span>';
+          hookRows.push(
+            '<div class="hook-item">' +
+              '<div>' +
+                '<div style="font-weight:600;color:var(--ink);">' + esc(cr.testCode) + ' &mdash; ' + esc(cr.leftDisciplineOrSet) + ' vs ' + esc(cr.rightDisciplineOrSet) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--muted);">Auto-Verify on Publish (' + esc(cr.clashType) + ', ' + esc(cr.toleranceMm) + ' mm)</div>' +
+              '</div>' +
+              badge +
+            '</div>'
+          );
+        });
+        watchGroups.forEach(function (wg) {
+          hookRows.push(
+            '<div class="hook-item">' +
+              '<div>' +
+                '<div style="font-weight:600;color:var(--ink);">Watch: ' + esc(wg.name) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--muted);">' + esc((wg.ifcEntityTypes || []).join(", ")) + ' &middot; Last Rev v' + esc(wg.lastTriggeredRevision || 1) + '</div>' +
+              '</div>' +
+              '<span class="tag tag-shared">ACTIVE</span>' +
+            '</div>'
+          );
+        });
+        hooksEl.innerHTML = hookRows.join("");
+
+        plmEl.innerHTML = plmList.map(function (plm) {
+          var linkedModel = models.find(function (m) {
+            return m.prefabRevisionRef === getEntityId(plm) ||
+              (m.diffSummary && (m.diffSummary.prefabRevisionRef === getEntityId(plm) || m.diffSummary.prefabProductId === plm.productId));
+          });
+          var tagClass = plm.status === "RELEASED" ? "tag-published" : "tag-warning";
+          return '<div class="hook-item">' +
+            '<div>' +
+              '<div style="font-weight:700;color:var(--ink);">' + esc(plm.productId) + ' <span style="color:var(--primary);">' + esc(plm.revisionCode) + '</span></div>' +
+              '<div style="font-size:11.5px;color:var(--muted);">' +
+                (linkedModel ? ('Linked to <a class="primary-id-link" style="font-size:11.5px;" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(linkedModel)) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(getEntityId(linkedModel)) + '">' + esc(linkedModel.modelCode) + '</a>') : "Not yet linked to a BIM model") +
+              '</div>' +
+            '</div>' +
+            '<span class="tag ' + tagClass + '">' + esc(plm.status || plm.lifecycleStage) + '</span>' +
+          '</div>';
+        }).join("");
+      }
+
+      function syncFilterControls() {
+        var s = document.getElementById("search");
+        if (s && s.value !== state.searchQuery) s.value = state.searchQuery;
+        var fd = document.getElementById("filterDiscipline");
+        if (fd) fd.value = state.selectedDiscipline;
+        var ff = document.getElementById("filterFormat");
+        if (ff) ff.value = state.selectedFormat;
+        document.querySelectorAll("[data-view-mode]").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-view-mode") === state.viewMode);
+        });
+      }
+
+      function renderAll() {
+        persistFilters();
+        syncFilterControls();
+        renderContainerStrip();
+        renderPortfolioBar();
+        renderHoldingAreaBanner();
+        renderStateSwimlanePills();
+        renderActiveFilterTags();
+        renderModelsView();
+        renderGovernanceFooter();
+      }
+
+      async function safeFindSwr(entityName, filter) {
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var res = await window.rapiderApi.findSWR(entityName, filter || {});
+            var arr = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : []);
+            var live = filterLive(arr);
+            if (live.length > 0) return live;
+          } catch (_) {}
+        }
+        return filterLive(INITIAL_BIM_SNAPSHOT[entityName] || []);
+      }
+
+      async function loadData() {
+        var results = await Promise.all([
+          safeFindSwr("ReaCdeContainer", { order: ["code ASC"] }),
+          safeFindSwr("ReaBimModel", { order: ["modelCode ASC"] }),
+          safeFindSwr("ReaFederatedModelView", {}),
+          safeFindSwr("ReaClashTestRun", {}),
+          safeFindSwr("ReaModelWatchGroup", {}),
+          safeFindSwr("MfgProductRevision", {}),
+          safeFindSwr("CrmContact", {}),
+          safeFindSwr("HrEmployee", {}),
+          safeFindSwr("ReaConstructionJob", {})
+        ]);
+
+        state.data = {
+          ReaCdeContainer: results[0],
+          ReaBimModel: results[1],
+          ReaFederatedModelView: results[2],
+          ReaClashTestRun: results[3],
+          ReaModelWatchGroup: results[4],
+          MfgProductRevision: results[5],
+          CrmContact: results[6],
+          HrEmployee: results[7],
+          ReaConstructionJob: results[8]
+        };
+
+        renderAll();
+      }
+
+      function closeDialog(id) {
+        var d = document.getElementById(id);
+        if (d && d.open) d.close();
+      }
+
+      function openPromoteDialog(modelId) {
+        var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+        if (!model) return;
+        if (model.cdeState === "PUBLISHED") {
+          showToast("409 IMMUTABLE_CDE_RECORD: PUBLISHED models cannot be altered.", "error");
+          return;
+        }
+        state.activePromoteId = modelId;
+        var summary = document.getElementById("promoteSummaryBox");
+        var targetSel = document.getElementById("promoteTargetState");
+        var suitSel = document.getElementById("promoteSuitability");
+        var revSel = document.getElementById("promoteReviewer");
+
+        if (summary) {
+          summary.innerHTML = '<strong>' + esc(model.modelCode) + '</strong> (' + esc(model.fileName) + ') &mdash; Current state: <strong>' + esc(model.cdeState) + ' &middot; ' + esc(model.suitabilityCode) + '</strong>';
+        }
+        if (targetSel) {
+          targetSel.value = model.cdeState === "WIP" ? "SHARED" : "PUBLISHED";
+        }
+        if (suitSel) {
+          suitSel.value = model.cdeState === "WIP" ? "S1" : "A1";
+        }
+        if (revSel) {
+          var reviewers = [].concat(state.data.HrEmployee || [], state.data.CrmContact || []);
+          revSel.innerHTML = reviewers.map(function (p) {
+            var name = p.fullName || p.name || ((p.firstName || "") + " " + (p.lastName || "")).trim();
+            var role = p.jobTitle || p.title || "Reviewer";
+            return '<option value="' + esc(getEntityId(p)) + '">' + esc(name) + ' (' + esc(role) + ')</option>';
+          }).join("");
+        }
+
+        var dlg = document.getElementById("promoteDialog");
+        if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+      }
+
+      function openEditModelDialog(modelId) {
+        var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+        if (!model) return;
+        if (model.cdeState === "PUBLISHED") {
+          showToast("409 IMMUTABLE_CDE_RECORD: PUBLISHED baseline models are append-only immutable. Upload a new revision instead.", "error");
+          return;
+        }
+        state.activeEditId = modelId;
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var container = containers[model.containerId] || null;
+
+        document.getElementById("editFileName").value = model.fileName || "";
+        document.getElementById("editDiscipline").value = model.discipline || "ARCH";
+        document.getElementById("editFormat").value = model.format || "IFC_4_3";
+        document.getElementById("editSuitability").value = model.suitabilityCode || "S0";
+        document.getElementById("editElementCount").value = Number(model.elementCount || 0);
+
+        var prefabSel = document.getElementById("editPrefabSku");
+        var plmList = state.data.MfgProductRevision || [];
+        var currentPrefab = resolvePrefabRecord(model, buildLookup(plmList), plmList);
+        prefabSel.innerHTML = '<option value="">None &mdash; Standard Site-Built Elements</option>' +
+          plmList.map(function (p) {
+            return '<option value="' + esc(p.productId) + '">' + esc(p.productId) + ' (' + esc(p.revisionCode) + ' &middot; ' + esc(p.status) + ')</option>';
+          }).join("");
+        prefabSel.value = currentPrefab ? currentPrefab.productId : "";
+
+        updateEditRegexFeedback(model.fileName || "", container);
+        var dlg = document.getElementById("editModelDialog");
+        if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+      }
+
+      function updateEditRegexFeedback(fileName, container) {
+        var fb = document.getElementById("editRegexFeedback");
+        if (!fb) return;
+        var ok = testIsoFilename(fileName, container);
+        if (ok) {
+          fb.innerHTML = '<span style="color:var(--emerald);font-weight:600;">Matches container ISO 19650 naming regex.</span>';
+        } else {
+          fb.innerHTML = '<span style="color:var(--crimson);font-weight:600;">Non-compliant filename &mdash; saving keeps model quarantined in HOLDING_AREA.</span>';
+        }
+      }
+
+      function openWaiverDialog(modelId) {
+        var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+        if (!model) return;
+        state.activeWaiverId = modelId;
+        var sum = document.getElementById("waiverTargetSummary");
+        if (sum) {
+          sum.innerHTML = 'Quarantined file <strong>' + esc(model.fileName) + '</strong> (' + esc(model.modelCode) + '). Submitting a naming exception routes a Home <code>WorkItem</code> to the ISO 19650 Document Controller.';
+        }
+        document.getElementById("waiverReason").value = "";
+        var dlg = document.getElementById("waiverDialog");
+        if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+      }
+
+      function openDeleteConfirm(modelId) {
+        var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+        if (!model) return;
+        if (model.cdeState === "PUBLISHED") {
+          showToast("409 IMMUTABLE_CDE_RECORD: PUBLISHED models cannot be deleted.", "error");
+          return;
+        }
+        state.pendingDeleteId = modelId;
+        var msg = document.getElementById("confirmDeleteMessage");
+        if (msg) {
+          msg.textContent = 'Are you sure you want to delete "' + (model.modelCode || model.fileName) + '" (' + model.cdeState + ')? This removes the model from active CDE coordination views.';
+        }
+        var dlg = document.getElementById("confirmDeleteDialog");
+        if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+      }
+
+      async function handleQuarantineRename(modelId, btn) {
+        var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+        if (!model) return;
+        var inp = document.getElementById("quarantineRenameInput");
+        var newName = inp ? inp.value.trim() : "";
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var container = containers[model.containerId] || null;
+        if (!testIsoFilename(newName, container)) {
+          showToast("Filename still fails the container ISO 19650 naming regex.", "error");
+          return;
+        }
+        var newCode = deriveModelCodeFromFile(newName);
+        var origHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Moving to WIP...";
+        }
+        try {
+          var nextDiff = Object.assign({}, model.diffSummary || {}, { quarantineReason: "", suggestedFileName: "" });
+          var patch = {
+            fileName: newName,
+            modelCode: newCode,
+            cdeState: "WIP",
+            status: "WIP",
+            suitabilityCode: "S0",
+            diffSummary: nextDiff,
+            version: (Number(model.version) || 1) + 1
+          };
+          state.data.ReaBimModel = (state.data.ReaBimModel || []).map(function (item) {
+            return getEntityId(item) === modelId ? Object.assign({}, item, patch) : item;
+          });
+          renderAll();
+
+          if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+            await window.rapiderApi.updateById("ReaBimModel", modelId, {
+              fileName: patch.fileName,
+              modelCode: patch.modelCode,
+              cdeState: patch.cdeState,
+              status: patch.status,
+              suitabilityCode: patch.suitabilityCode,
+              diffSummary: patch.diffSummary,
+              version: patch.version
+            });
+            clearSwrEntityCache("ReaBimModel");
+            if (typeof window.rapiderApi.broadcast === "function") {
+              window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaBimModel", id: modelId });
+            }
+          }
+          showToast("Renamed to " + newName + " and moved out of Holding Area into WIP (S0).", "success");
+        } catch (err) {
+          showToast("Could not update quarantined model: " + (err && err.message ? err.message : "Error"), "error");
+          await loadData();
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+          }
+        }
+      }
+
+      function buildAiAnswer(prompt) {
+        var models = state.data.ReaBimModel || [];
+        var containers = buildLookup(state.data.ReaCdeContainer);
+        var quarantined = models.filter(function (m) { return m.cdeState === "HOLDING_AREA"; });
+        var wip = models.filter(function (m) { return m.cdeState === "WIP"; });
+        var shared = models.filter(function (m) { return m.cdeState === "SHARED"; });
+        var published = models.filter(function (m) { return m.cdeState === "PUBLISHED"; });
+        var q = String(prompt || "").toLowerCase();
+
+        var html = '<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;">GROUNDED BIM LINEAGE AUDIT</div>';
+        if (q.indexOf("prefab") !== -1 || q.indexOf("diff") !== -1) {
+          var prefabModels = models.filter(function (m) { return m.prefabRevisionRef || (m.diffSummary && m.diffSummary.prefabProductId); });
+          html += '<p style="margin:0 0 8px;">Tracked <strong>' + models.length + '</strong> models across <strong>' + (state.data.ReaCdeContainer || []).length + '</strong> containers. Prefab PLM linkages:</p>' +
+            '<ul style="margin:0;padding-left:18px;">' +
+            (prefabModels.length ? prefabModels.map(function (m) {
+              return '<li><strong>' + esc(m.modelCode) + '</strong> (v' + esc(m.revisionNumber) + ', +' + esc((m.diffSummary || {}).added || 0) + '/~' + esc((m.diffSummary || {}).modified || 0) + '/-' + esc((m.diffSummary || {}).removed || 0) + ')</li>';
+            }).join("") : "<li>No prefab links configured yet.</li>") +
+            '</ul>';
+        } else {
+          html += '<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">' +
+            '<li><strong>Holding Area Quarantine (' + quarantined.length + '):</strong> ' +
+              (quarantined.length ? quarantined.map(function (m) {
+                var c = containers[m.containerId] || {};
+                return esc(m.fileName) + ' fails <code>' + esc(c.code || "CDE") + '</code> ISO regex; suggested rename: <strong>' + esc(suggestIsoFilename(m, c)) + '</strong>.';
+              }).join(" ") : "None — all models comply.") + '</li>' +
+            '<li><strong>WIP Isolation (' + wip.length + '):</strong> ' + (wip.length ? wip.map(function (m) { return esc(m.modelCode); }).join(", ") + " restricted to authoring discipline only." : "None.") + '</li>' +
+            '<li><strong>Federated-Eligible SHARED (' + shared.length + '):</strong> ' + (shared.length ? shared.map(function (m) { return esc(m.modelCode) + " (" + esc(m.suitabilityCode) + ")"; }).join(", ") : "None.") + '</li>' +
+            '<li><strong>Immutable PUBLISHED Baselines (' + published.length + '):</strong> ' + (published.length ? published.map(function (m) { return esc(m.modelCode) + " (" + esc(m.suitabilityCode) + ")"; }).join(", ") : "None.") + '</li>' +
+          '</ul>';
+        }
+        return html;
+      }
+
+      function openAskRapider(initialPrompt) {
+        var dlg = document.getElementById("askRapiderDialog");
+        var resp = document.getElementById("askRapiderResponse");
+        var inp = document.getElementById("askRapiderInput");
+        var prompt = initialPrompt || "Explain why Struct_Level3.ifc is quarantined in HOLDING_AREA, verify which models are eligible for cross-discipline SHARED coordination sets, and list PUBLISHED immutable models across all containers.";
+        if (inp) inp.value = prompt;
+        if (resp) resp.innerHTML = buildAiAnswer(prompt);
+
+        if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+          try {
+            window.rapiderApi.broadcast("RAPIDER_AI_ASSISTANT_QUERY", {
+              appSlug: "building-information-modeling-bim-collaboration",
+              route: "bim-models",
+              prompt: prompt,
+              selectedContainer: state.selectedContainer
+            });
+          } catch (_) {}
+        }
+        if (dlg && !dlg.open && typeof dlg.showModal === "function") dlg.showModal();
+      }
+
+      function bindEvents() {
+        var searchInp = document.getElementById("search");
+        if (searchInp) {
+          searchInp.addEventListener("input", function (e) {
+            state.searchQuery = e.target.value || "";
+            renderAll();
+          });
+        }
+
+        var discSel = document.getElementById("filterDiscipline");
+        if (discSel) {
+          discSel.addEventListener("change", function (e) {
+            state.selectedDiscipline = e.target.value || "ALL";
+            renderAll();
+          });
+        }
+
+        var fmtSel = document.getElementById("filterFormat");
+        if (fmtSel) {
+          fmtSel.addEventListener("change", function (e) {
+            state.selectedFormat = e.target.value || "ALL";
+            renderAll();
+          });
+        }
+
+        function clearAllFilters() {
+          state.selectedContainer = "ALL";
+          state.selectedState = "ALL";
+          state.selectedDiscipline = "ALL";
+          state.selectedFormat = "ALL";
+          state.searchQuery = "";
+          renderAll();
+        }
+        window.clearAllFilters = clearAllFilters;
+
+        var clearBtn = document.getElementById("btnClearAllFilters");
+        if (clearBtn) clearBtn.addEventListener("click", clearAllFilters);
+
+        var emptyClear = document.getElementById("btnEmptyClear");
+        if (emptyClear) emptyClear.addEventListener("click", clearAllFilters);
+
+        document.addEventListener("input", function (ev) {
+          if (ev.target && ev.target.id === "quarantineRenameInput") {
+            var cid = ev.target.getAttribute("data-quarantine-container");
+            var containers = buildLookup(state.data.ReaCdeContainer);
+            var pass = testIsoFilename(ev.target.value, containers[cid]);
+            var badge = document.getElementById("quarantineValidationBadge");
+            if (badge) {
+              badge.className = "tag " + (pass ? "tag-published" : "tag-quarantine");
+              badge.textContent = pass ? "Regex Match: PASS" : "Regex Match: FAIL";
+            }
+          }
+          if (ev.target && ev.target.id === "editFileName" && state.activeEditId) {
+            var m = (state.data.ReaBimModel || []).find(function (x) { return getEntityId(x) === state.activeEditId; });
+            var containersMap = buildLookup(state.data.ReaCdeContainer);
+            updateEditRegexFeedback(ev.target.value, m ? containersMap[m.containerId] : null);
+          }
+        });
+
+        document.addEventListener("click", function (ev) {
+          var dismissBtn = ev.target.closest("[data-dismiss]");
+          if (dismissBtn) {
+            closeDialog(dismissBtn.getAttribute("data-dismiss"));
+            return;
+          }
+
+          var containerCard = ev.target.closest("[data-select-container]");
+          if (containerCard) {
+            var cid = containerCard.getAttribute("data-select-container");
+            state.selectedContainer = state.selectedContainer === cid ? "ALL" : cid;
+            renderAll();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='reset-container']")) {
+            state.selectedContainer = "ALL";
+            renderAll();
+            return;
+          }
+
+          var statePill = ev.target.closest("[data-state-filter]");
+          if (statePill) {
+            state.selectedState = statePill.getAttribute("data-state-filter") || "ALL";
+            renderAll();
+            return;
+          }
+
+          var viewBtn = ev.target.closest("[data-view-mode]");
+          if (viewBtn) {
+            state.viewMode = viewBtn.getAttribute("data-view-mode") || "TABLE";
+            renderAll();
+            return;
+          }
+
+          var remChip = ev.target.closest("[data-remove-filter]");
+          if (remChip) {
+            var key = remChip.getAttribute("data-remove-filter");
+            if (key === "container") state.selectedContainer = "ALL";
+            if (key === "state") state.selectedState = "ALL";
+            if (key === "discipline") state.selectedDiscipline = "ALL";
+            if (key === "format") state.selectedFormat = "ALL";
+            if (key === "search") state.searchQuery = "";
+            renderAll();
+            return;
+          }
+
+          var renameBtn = ev.target.closest("[data-action='accept-quarantine-rename']");
+          if (renameBtn) {
+            handleQuarantineRename(renameBtn.getAttribute("data-model-id"), renameBtn);
+            return;
+          }
+
+          var waiverBtn = ev.target.closest("[data-action='open-waiver-modal']");
+          if (waiverBtn) {
+            openWaiverDialog(waiverBtn.getAttribute("data-model-id"));
+            return;
+          }
+
+          var focusQ = ev.target.closest("[data-action='focus-quarantine']");
+          if (focusQ) {
+            var qInput = document.getElementById("quarantineRenameInput");
+            if (qInput) {
+              qInput.scrollIntoView({ behavior: "smooth", block: "center" });
+              qInput.focus();
+            } else {
+              openEditModelDialog(focusQ.getAttribute("data-model-id"));
+            }
+            return;
+          }
+
+          var promBtn = ev.target.closest("[data-action='promote-model']");
+          if (promBtn) {
+            openPromoteDialog(promBtn.getAttribute("data-model-id"));
+            return;
+          }
+
+          var editBtn = ev.target.closest("[data-action='edit-model']");
+          if (editBtn) {
+            openEditModelDialog(editBtn.getAttribute("data-model-id"));
+            return;
+          }
+
+          var delBtn = ev.target.closest("[data-action='delete-model']");
+          if (delBtn) {
+            openDeleteConfirm(delBtn.getAttribute("data-model-id"));
+            return;
+          }
+
+          var detailLink = ev.target.closest("[data-detail-route]");
+          if (detailLink) {
+            ev.preventDefault();
+            var dRoute = detailLink.getAttribute("data-detail-route");
+            var dId = detailLink.getAttribute("data-detail-id");
+            navigateRoute([dRoute, dId]);
+            return;
+          }
+
+          var routeLink = ev.target.closest("[data-route]");
+          if (routeLink) {
+            ev.preventDefault();
+            navigateRoute([routeLink.getAttribute("data-route")]);
+            return;
+          }
+
+          if (ev.target.closest("#btnUploadModel") || ev.target.closest("[data-action='upload-model']")) {
+            navigateRoute(["upload-transmittal-drawer"]);
+            return;
+          }
+
+          if (ev.target.closest("#btnAskRapider") || ev.target.closest("[data-action='ai']")) {
+            openAskRapider();
+            return;
+          }
+
+          var promptBtn = ev.target.closest("[data-ai-prompt]");
+          if (promptBtn) {
+            openAskRapider(promptBtn.getAttribute("data-ai-prompt"));
+            return;
+          }
+        });
+
+        // Promote form submission
+        var promoteForm = document.getElementById("promoteForm");
+        if (promoteForm) {
+          promoteForm.addEventListener("submit", async function (ev) {
+            ev.preventDefault();
+            var modelId = state.activePromoteId;
+            var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+            if (!model) return;
+
+            var btn = document.getElementById("btnPromoteSubmit");
+            var origHtml = btn ? btn.innerHTML : "";
+            var targetState = document.getElementById("promoteTargetState").value;
+            var targetSuitability = document.getElementById("promoteSuitability").value;
+            var autoVerify = document.getElementById("promoteAutoVerify").checked;
+
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Promoting...";
+            }
+            try {
+              var patch = {
+                cdeState: targetState,
+                status: targetState,
+                suitabilityCode: targetSuitability,
+                version: (Number(model.version) || 1) + 1
+              };
+              state.data.ReaBimModel = (state.data.ReaBimModel || []).map(function (item) {
+                return getEntityId(item) === modelId ? Object.assign({}, item, patch) : item;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaBimModel", modelId, {
+                  cdeState: patch.cdeState,
+                  status: patch.status,
+                  suitabilityCode: patch.suitabilityCode,
+                  version: patch.version
+                });
+                clearSwrEntityCache("ReaBimModel");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaBimModel", id: modelId });
+                }
+              }
+              closeDialog("promoteDialog");
+              showToast("Promoted " + model.modelCode + " to " + targetState + " (" + targetSuitability + ")" + (autoVerify ? " · Clash & Watch hooks queued." : "."), "success");
+            } catch (err) {
+              showToast("Promotion failed: " + (err && err.message ? err.message : "Error"), "error");
+              await loadData();
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+              }
+            }
+          });
+        }
+
+        // Edit metadata form submission
+        var editForm = document.getElementById("editModelForm");
+        if (editForm) {
+          editForm.addEventListener("submit", async function (ev) {
+            ev.preventDefault();
+            var modelId = state.activeEditId;
+            var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+            if (!model) return;
+
+            var btn = document.getElementById("btnEditSave");
+            var origHtml = btn ? btn.innerHTML : "";
+            var newFileName = document.getElementById("editFileName").value.trim();
+            var newDisc = document.getElementById("editDiscipline").value;
+            var newFormat = document.getElementById("editFormat").value;
+            var newSuit = document.getElementById("editSuitability").value;
+            var newCount = Number(document.getElementById("editElementCount").value) || 0;
+            var newPrefabSku = document.getElementById("editPrefabSku").value;
+
+            var containers = buildLookup(state.data.ReaCdeContainer);
+            var passesIso = testIsoFilename(newFileName, containers[model.containerId]);
+            var nextState = passesIso ? (model.cdeState === "HOLDING_AREA" ? "WIP" : model.cdeState) : "HOLDING_AREA";
+            var nextCode = passesIso ? deriveModelCodeFromFile(newFileName) : model.modelCode;
+            var nextDiff = Object.assign({}, model.diffSummary || {}, {
+              prefabProductId: newPrefabSku || null
+            });
+
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Saving...";
+            }
+            try {
+              var patch = {
+                fileName: newFileName,
+                modelCode: nextCode,
+                discipline: newDisc,
+                format: newFormat,
+                suitabilityCode: newSuit,
+                elementCount: newCount,
+                cdeState: nextState,
+                status: nextState,
+                diffSummary: nextDiff,
+                version: (Number(model.version) || 1) + 1
+              };
+              state.data.ReaBimModel = (state.data.ReaBimModel || []).map(function (item) {
+                return getEntityId(item) === modelId ? Object.assign({}, item, patch) : item;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaBimModel", modelId, {
+                  fileName: patch.fileName,
+                  modelCode: patch.modelCode,
+                  discipline: patch.discipline,
+                  format: patch.format,
+                  suitabilityCode: patch.suitabilityCode,
+                  elementCount: patch.elementCount,
+                  cdeState: patch.cdeState,
+                  status: patch.status,
+                  diffSummary: patch.diffSummary,
+                  version: patch.version
+                });
+                clearSwrEntityCache("ReaBimModel");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaBimModel", id: modelId });
+                }
+              }
+              closeDialog("editModelDialog");
+              showToast("Saved metadata for " + patch.modelCode + ".", "success");
+            } catch (err) {
+              showToast("Update failed: " + (err && err.message ? err.message : "Error"), "error");
+              await loadData();
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+              }
+            }
+          });
+        }
+
+        // Waiver form submission
+        var waiverForm = document.getElementById("waiverForm");
+        if (waiverForm) {
+          waiverForm.addEventListener("submit", async function (ev) {
+            ev.preventDefault();
+            var modelId = state.activeWaiverId;
+            var model = (state.data.ReaBimModel || []).find(function (m) { return getEntityId(m) === modelId; });
+            if (!model) return;
+            var reason = document.getElementById("waiverReason").value.trim();
+            if (!reason) return;
+
+            var btn = document.getElementById("btnWaiverSubmit");
+            var origHtml = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Submitting...";
+            }
+            try {
+              var nextDiff = Object.assign({}, model.diffSummary || {}, {
+                waiverWorkItem: "WI-CDE-EX-2026",
+                waiverReason: reason
+              });
+              state.data.ReaBimModel = (state.data.ReaBimModel || []).map(function (item) {
+                return getEntityId(item) === modelId ? Object.assign({}, item, { cdeState: "WIP", status: "WIP", diffSummary: nextDiff }) : item;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaBimModel", modelId, {
+                  cdeState: "WIP",
+                  status: "WIP",
+                  diffSummary: nextDiff
+                });
+                clearSwrEntityCache("ReaBimModel");
+              }
+              closeDialog("waiverDialog");
+              showToast("Submitted Home WorkItem naming exception; " + model.fileName + " released to WIP.", "success");
+            } catch (err) {
+              showToast("Failed to submit naming waiver.", "error");
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+              }
+            }
+          });
+        }
+
+        // Delete confirmation handler
+        var confirmOk = document.getElementById("rapiderConfirmOkBtn");
+        if (confirmOk) {
+          confirmOk.addEventListener("click", async function () {
+            var modelId = state.pendingDeleteId;
+            if (!modelId) return;
+            var origText = confirmOk.textContent;
+            confirmOk.disabled = true;
+            confirmOk.textContent = "Deleting...";
+            try {
+              state.data.ReaBimModel = (state.data.ReaBimModel || []).filter(function (item) {
+                return getEntityId(item) !== modelId;
+              });
+              renderAll();
+
+              if (window.rapiderApi && typeof window.rapiderApi.deleteById === "function") {
+                await window.rapiderApi.deleteById("ReaBimModel", modelId);
+                clearSwrEntityCache("ReaBimModel");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaBimModel", id: modelId });
+                }
+              }
+              closeDialog("confirmDeleteDialog");
+              showToast("BIM model deleted from active CDE repository.", "success");
+            } catch (err) {
+              showToast("Failed to delete model: " + (err && err.message ? err.message : "Error"), "error");
+              await loadData();
+            } finally {
+              confirmOk.disabled = false;
+              confirmOk.textContent = origText;
+              state.pendingDeleteId = null;
+            }
+          });
+        }
+
+        // Ask Rapider form & backdrop/Esc dismissal
+        var aiForm = document.getElementById("askRapiderForm");
+        if (aiForm) {
+          aiForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var inp = document.getElementById("askRapiderInput");
+            var q = inp ? inp.value.trim() : "";
+            if (!q) {
+              showToast("Enter a question for the BIM & CDE assistant.", "error");
+              return;
+            }
+            openAskRapider(q);
+          });
+        }
+
+        ["promoteDialog", "editModelDialog", "waiverDialog", "confirmDeleteDialog", "askRapiderDialog"].forEach(function (id) {
+          var d = document.getElementById(id);
+          if (d) {
+            d.addEventListener("click", function (e) {
+              if (e.target === d) d.close();
+            });
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            ["promoteDialog", "editModelDialog", "waiverDialog", "confirmDeleteDialog", "askRapiderDialog"].forEach(closeDialog);
+          }
+        });
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        restorePersistedFilters();
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QTO Export &amp; COBie Handover — Rapider BIM Collaboration</title>
+  <script src="/assets/js/rapider-components.js" defer></script>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 26px 28px 44px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.danger {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #ffffff !important;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .btn.danger-outline {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .btn.danger-outline:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover:not(:disabled) {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+    }
+
+    .mobile-menu {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Semantic 5px Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    .disc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Executive Digital Twin Handover Cockpit */
+    .handover-cockpit {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .hero-spotlight {
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      border-radius: var(--radius-panel);
+      padding: 18px 20px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .hero-spotlight-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hero-ring-wrap {
+      width: 84px;
+      height: 84px;
+      position: relative;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-ring-val {
+      position: absolute;
+      font-size: 17px;
+      font-weight: 750;
+      color: #ffffff;
+    }
+
+    .hero-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #c4c9e2;
+    }
+
+    .hero-title {
+      margin: 4px 0 3px;
+      font-size: 21px;
+      font-weight: 750;
+      color: #ffffff;
+      letter-spacing: -0.4px;
+    }
+
+    .hero-meta {
+      font-size: 12.5px;
+      color: #c4c9e2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-spotlight-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hero-link {
+      color: #d6ccff;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hero-link:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .handover-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -0.6px;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .metric-value.accent {
+      color: var(--primary);
+    }
+
+    .metric-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Accessible Segmented Studio Switcher (modern-web-guidance: tabs) */
+    .studio-tabs-shell {
+      margin-bottom: 4px;
+    }
+
+    .studio-tablist {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+
+    .studio-tablist::-webkit-scrollbar {
+      display: none;
+    }
+
+    .studio-tab {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.14s ease;
+    }
+
+    .studio-tab:hover {
+      color: var(--ink);
+    }
+
+    .studio-tab:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      border-radius: 6px;
+    }
+
+    .studio-tab[aria-selected="true"] {
+      color: var(--primary);
+    }
+
+    .studio-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--primary);
+    }
+
+    .tab-badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--slate-soft);
+      color: var(--slate);
+    }
+
+    .studio-tab[aria-selected="true"] .tab-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Tab Panels: keep hidden="until-found" clean with zero border/padding on [role="tabpanel"] */
+    [role="tabpanel"] {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .studio-panel-inner {
+      padding-top: 16px;
+    }
+
+    /* Batch Readiness Ring Selector Strip */
+    .batch-ring-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .batch-ring-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .batch-ring-card:hover {
+      border-color: #c8cbe4;
+      background: var(--surface-subtle);
+    }
+
+    .batch-ring-card.selected {
+      border-color: var(--primary);
+      background: #fcfbff;
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .mini-ring {
+      width: 48px;
+      height: 48px;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mini-ring-pct {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .batch-ring-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .batch-ring-code {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .batch-ring-prop {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Split Master-Inspector Studio */
+    .cobie-split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(350px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sticky-inspector {
+      position: sticky;
+      top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Panels & Surfaces */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+
+    .panel-pad {
+      padding: 16px 18px;
+    }
+
+    .panel-head {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .panel-sub {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Toolbars, Search & Filter Tags Bar */
+    .toolbar-shell {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 11px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      flex: 1;
+      min-width: 220px;
+      color: var(--muted);
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(104, 84, 223, 0.12);
+    }
+
+    .search-box input {
+      border: 0;
+      outline: 0;
+      background: transparent;
+      width: 100%;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .filter-select {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 33, 55, 0.08);
+    }
+
+    #activeFilterTagsBar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    #activeFilterTagsBar.visible {
+      display: flex;
+    }
+
+    .filter-bar-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .filter-chip button {
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .btn-clear-all {
+      margin-left: auto;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-clear-all:hover {
+      text-decoration: underline;
+    }
+
+    /* Responsive Data Tables (modern-web-guidance: responsive-table) */
+    .table-wrap {
+      width: 100%;
+      overflow: auto;
+      max-inline-size: 100%;
+      container-type: inline-size;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+
+    table.data-table thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    table.data-table th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--ink);
+    }
+
+    table.data-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    table.data-table tbody tr:hover {
+      background: #fafafe;
+    }
+
+    table.data-table tbody tr.row-selected {
+      background: #f5f2fe;
+    }
+
+    .primary-id-link {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      text-decoration: none;
+    }
+
+    .primary-id-link:hover {
+      text-decoration: underline;
+    }
+
+    .model-chip-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--slate-soft);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      margin: 2px 4px 2px 0;
+      border: 1px solid var(--border);
+    }
+
+    .model-chip-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .pct-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 115px;
+    }
+
+    .pct-bar-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .pct-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+    }
+
+    .action-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    /* COBie 2.4 Schema Worksheets & Deficiency List */
+    .cobie-sheets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .cobie-sheet-pill {
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .cobie-sheet-pill.ok {
+      background: #f6fef9;
+      border-color: #bbf7d0;
+    }
+
+    .cobie-sheet-pill.gap {
+      background: #fff7f7;
+      border-color: #fecaca;
+    }
+
+    .warning-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .warning-item.critical {
+      background: #fff8f8;
+      border-color: #fecaca;
+    }
+
+    .warning-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gate-banner {
+      border-radius: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .gate-banner.blocked {
+      background: var(--crimson-soft);
+      border-color: #fecaca;
+      color: #7f1d1d;
+    }
+
+    .gate-banner.ready {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .gate-banner.commissioned {
+      background: var(--indigo-soft);
+      border-color: #d4cbf7;
+      color: #3730a3;
+    }
+
+    /* Accessible Switch Control (modern-web-guidance: switch) */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"][switch] {
+      accent-color: var(--primary);
+      margin: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="checkbox"][switch]:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 3px;
+    }
+
+    html.no-native-switch input[type="checkbox"][switch] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      position: relative;
+      transition: background 0.16s ease;
+    }
+
+    html.no-native-switch input[type="checkbox"][switch]::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(23, 33, 55, 0.25);
+      transition: transform 0.16s ease;
+    }
+
+    html.no-native-switch input[type="checkbox"][switch]:checked {
+      background: var(--primary);
+    }
+
+    html.no-native-switch input[type="checkbox"][switch]:checked::before {
+      transform: translateX(18px);
+    }
+
+    /* Commissioned Assets Cards */
+    .asset-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .asset-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* QTO Studio */
+    .qto-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .qto-pill-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .export-log-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      flex-wrap: wrap;
+    }
+
+    /* IfcSpace Studio */
+    .spaces-split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .space-svg-box {
+      background: #1a1e33;
+      border: 1px solid #2f3554;
+      border-radius: 12px;
+      padding: 14px;
+      color: #ffffff;
+    }
+
+    .space-polygon {
+      cursor: pointer;
+      transition: opacity 0.14s ease, stroke-width 0.14s ease;
+    }
+
+    .space-polygon:hover {
+      opacity: 0.9;
+    }
+
+    .boma-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    /* Form Fields & Dialogs (modern-web-guidance: dialog + prevent-page-scroll-under-modal-dialog) */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .field input:not([type="checkbox"]):not([type="radio"]),
+    .field select {
+      height: 37px;
+    }
+
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      width: min(640px, calc(100vw - 28px));
+      max-height: calc(100vh - 40px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+      overflow: hidden;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgba(23, 33, 55, 0.48);
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn.active {
+      background: var(--primary-soft);
+      border-color: #d4cbf7;
+      color: var(--primary);
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 44px 20px;
+      gap: 10px;
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Toast Region */
+    .toast-region {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 10px 26px rgba(23, 33, 55, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 480px;
+    }
+
+    @media (max-width: 1200px) {
+      .handover-cockpit,
+      .cobie-split-grid,
+      .spaces-split-grid {
+        grid-template-columns: 1fr;
+      }
+      .sticky-inspector {
+        position: static;
+      }
+      .batch-ring-strip,
+      .boma-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 244px !important;
+        transform: translateX(-100%);
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 18px 16px 32px;
+      }
+      .handover-kpis,
+      .batch-ring-strip,
+      .qto-summary-bar,
+      .boma-strip,
+      .form-grid-2,
+      .check-grid,
+      .cobie-sheets-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-spotlight {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .hero-spotlight-actions {
+        align-items: flex-start;
+      }
+    }
+  </style>
+          <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link active" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · DIGITAL TWIN HANDOVER, COBie B1 &amp; QTO EXTRACTION</span>
+              <h1 class="page-title">QTO Export &amp; COBie Handover</h1>
+              <p class="subtitle">Validate B1 As-Built COBie completeness gates, commission equipment into EAM operations assets, extract grouped IfcElement takeoffs for cost estimation, and publish BOMA/IPMS room spaces.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+            <button type="button" id="btnNewCobieBatch" class="btn primary" data-action="new-batch" style="color: #ffffff !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Run COBie Validation Batch</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Executive Digital Twin Handover Cockpit -->
+        <section class="handover-cockpit" id="handoverCockpit" aria-label="Digital twin handover readiness cockpit"></section>
+
+        <!-- Accessible Segmented Studio Switcher (modern-web-guidance: tabs) -->
+        <div class="studio-tabs-shell">
+          <div class="studio-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="QTO and COBie handover studios">
+            <button type="button" class="studio-tab" id="tab-cobie" role="tab" aria-selected="true" data-studio="cobie" focusgroupstart>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span>COBie B1 Validator &amp; Asset Push</span>
+              <span class="tab-badge tabular" id="badgeCobieCount">4 Batches</span>
+            </button>
+            <button type="button" class="studio-tab" id="tab-qto" role="tab" aria-selected="false" data-studio="qto">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              <span>IfcElement QTO &rarr; #148</span>
+              <span class="tab-badge tabular" id="badgeQtoCount">10 Assemblies</span>
+            </button>
+            <button type="button" class="studio-tab" id="tab-spaces" role="tab" aria-selected="false" data-studio="spaces">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              <span>IfcSpace Sync &rarr; #141 / #146</span>
+              <span class="tab-badge tabular" id="badgeSpaceCount">5 Spaces</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="studioPanelsRoot">
+          <!-- STUDIO 1: COBie B1 Validator & Asset Commissioning Gate -->
+          <section id="panel-cobie" role="tabpanel" aria-labelledby="tab-cobie" tabindex="0">
+            <div class="studio-panel-inner">
+              <!-- Batch Readiness Ring Selector Strip -->
+              <div class="batch-ring-strip" id="batchRingStrip" aria-label="COBie batch readiness selector"></div>
+
+              <div class="cobie-split-grid">
+                <!-- Left: COBie Handover Batch Register -->
+                <div class="panel">
+                  <div class="panel-head">
+                    <div>
+                      <h2 class="panel-title">COBie Handover Batch Validator (`ReaCobieHandoverBatch`)</h2>
+                      <p class="panel-sub">Select a batch to audit `Facility / Floor / Space / Type / Component / Warranty` deficiencies before commissioning.</p>
+                    </div>
+                    <a href="#/bep-lod-standards" class="btn sm">BEP &amp; LOIN Matrix &rarr;</a>
+                  </div>
+
+                  <div class="toolbar-shell">
+                    <div class="filter-controls">
+                      <div class="search-box">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input id="cobieSearch" type="search" placeholder="Search batch code, property, container, or missing field..." aria-label="Search COBie batches" />
+                      </div>
+                      <select id="cobieContainerFilter" class="filter-select" aria-label="Filter batches by CDE container">
+                        <option value="ALL">All CDE Containers</option>
+                      </select>
+                      <div class="seg-tabs" id="cobieStatusPills" role="group" aria-label="Filter batches by status">
+                        <button type="button" class="seg-tab active" data-action="cobie-status" data-status="ALL">All</button>
+                        <button type="button" class="seg-tab" data-action="cobie-status" data-status="READY_FOR_HANDOVER">Ready</button>
+                        <button type="button" class="seg-tab" data-action="cobie-status" data-status="DEFICIENT">Deficient</button>
+                        <button type="button" class="seg-tab" data-action="cobie-status" data-status="VALIDATING">Validating</button>
+                        <button type="button" class="seg-tab" data-action="cobie-status" data-status="COMMISSIONED">Commissioned</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="activeFilterTagsBar" aria-live="polite"></div>
+
+                  <div id="cobieTableRegion" tabindex="0" role="region" aria-labelledby="cobieTableCaption" class="table-wrap">
+                    <table class="data-table" id="cobieTable">
+                      <caption id="cobieTableCaption" class="sr-only">COBie B1 Handover Batches and Commissioning Gate Status</caption>
+                      <thead>
+                        <tr>
+                          <th>COBie Batch &amp; Property</th>
+                          <th>B1 As-Built Models</th>
+                          <th>Completeness</th>
+                          <th>Spaces / Assets</th>
+                          <th>Deficiency Gate</th>
+                          <th>Handover Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="cobieTableBody"></tbody>
+                    </table>
+                  </div>
+
+                  <div id="cobieEmptyState" class="empty-state">
+                    <div class="empty-icon">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    </div>
+                    <strong style="font-size:15px;color:var(--ink);" id="cobieEmptyTitle">No COBie handover batches created yet</strong>
+                    <p style="margin:0;font-size:13px;color:var(--muted);max-width:440px;">Run a COBie 2.4 validation batch against `B1 As-Built` models to verify serial numbers, warranties, and asset identifiers prior to EAM handover.</p>
+                    <div style="display:flex;gap:8px;margin-top:6px;">
+                      <button type="button" id="btnEmptyClearCobie" class="btn sm" data-action="clear-cobie-filters">Clear Filters</button>
+                      <button type="button" id="btnEmptyNewCobie" class="btn sm primary" data-action="new-batch" style="color: #ffffff !important;">+ Run COBie Validation Batch</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: Sticky COBie Gate Inspector & EAM Commissioning -->
+                <div class="sticky-inspector">
+                  <div class="panel" id="batchInspectorPanel"></div>
+                  <div class="panel" id="commissionedAssetsPanel"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STUDIO 2: IfcElement QTO Extraction -> #148 Cost Estimation -->
+          <section id="panel-qto" role="tabpanel" aria-labelledby="tab-qto" hidden="until-found">
+            <div class="studio-panel-inner">
+              <div class="qto-summary-bar" id="qtoSummaryBar"></div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Grouped `IfcElement` Quantity Extraction &rarr; `#148` Cost Estimation (`BIM-019`)</h2>
+                    <p class="panel-sub">Inspect net areas (`m²`), structural volumes (`m³`), linear MEP runs (`m`), and equipment counts grouped by Uniclass / CSI assembly code.</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btnExportQtoCsv" class="btn sm" data-action="export-qto-csv">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      <span>Export QTO CSV</span>
+                    </button>
+                    <button type="button" id="btnPushQto" class="btn sm primary" data-action="push-qto" style="color: #ffffff !important;">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                      <span>Push QTO Payload to #148 Cost Estimation</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="toolbar-shell">
+                  <div class="filter-controls">
+                    <div class="search-box">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <input id="qtoSearch" type="search" placeholder="Search IfcClass, assembly description, Uniclass or CSI code..." aria-label="Search QTO assemblies" />
+                    </div>
+                    <select id="qtoContainerFilter" class="filter-select" aria-label="Filter QTO by container">
+                      <option value="ALL">All Containers</option>
+                    </select>
+                    <select id="qtoDisciplineFilter" class="filter-select" aria-label="Filter QTO by discipline">
+                      <option value="ALL">All Disciplines</option>
+                      <option value="ARCH">ARCH</option>
+                      <option value="STRUCT">STRUCT</option>
+                      <option value="MEP_HVAC">MEP_HVAC</option>
+                      <option value="MEP_PLUMB">MEP_PLUMB</option>
+                      <option value="MEP_ELEC">MEP_ELEC</option>
+                      <option value="CIVIL">CIVIL</option>
+                    </select>
+                    <div class="seg-tabs" role="group" aria-label="Classification standard">
+                      <button type="button" class="seg-tab active" data-action="qto-scheme" data-scheme="uniclass">Uniclass 2015</button>
+                      <button type="button" class="seg-tab" data-action="qto-scheme" data-scheme="csi">CSI MasterFormat</button>
+                    </div>
+                    <div class="seg-tabs" role="group" aria-label="Unit system">
+                      <button type="button" class="seg-tab active" data-action="qto-units" data-units="metric">Metric (m² / m³ / m)</button>
+                      <button type="button" class="seg-tab" data-action="qto-units" data-units="imperial">Imperial (sf / cy / lf)</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div tabindex="0" role="region" aria-labelledby="qtoTableCaption" class="table-wrap">
+                  <table class="data-table" id="qtoTable">
+                    <caption id="qtoTableCaption" class="sr-only">Grouped IfcElement Quantity Takeoff Assemblies</caption>
+                    <thead>
+                      <tr>
+                        <th style="width:40px;"><input type="checkbox" id="qtoSelectAll" aria-label="Select all QTO assemblies" checked /></th>
+                        <th>IFC Element &amp; Assembly</th>
+                        <th>Uniclass / CSI Code</th>
+                        <th>Source BIM Model</th>
+                        <th>Discipline</th>
+                        <th>Extracted Quantity</th>
+                        <th>#148 Estimate Sync</th>
+                      </tr>
+                    </thead>
+                    <tbody id="qtoTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="panel" style="margin-top:14px;">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Recent `#148` QTO Event Ledger (`rea.qto_quantities.exported`)</h2>
+                    <p class="panel-sub">Idempotent quantity takeoff payloads dispatched to `ReaTakeoffItem` in Construction Cost Estimation (`#148`).</p>
+                  </div>
+                  <span class="tag tag-published mono">Kafka Event Stream</span>
+                </div>
+                <div class="panel-pad" id="qtoExportLog" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STUDIO 3: IfcSpace Room Polygon Sync -> #141 & #146 -->
+          <section id="panel-spaces" role="tabpanel" aria-labelledby="tab-spaces" hidden="until-found">
+            <div class="studio-panel-inner">
+              <div class="boma-strip" id="bomaSummaryStrip"></div>
+
+              <div class="spaces-split-grid">
+                <!-- Left: Synced ReaUnit / IfcSpace Register -->
+                <div class="panel">
+                  <div class="panel-head">
+                    <div>
+                      <h2 class="panel-title">`IfcSpace` Room Boundaries (`ReaUnit` &rarr; `#141` / `#146`)</h2>
+                      <p class="panel-sub">Measured `BOMA / IPMS` net rentable areas synchronized from `B1` &amp; `A1` Architectural models (`BIM-022`).</p>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <button type="button" id="btnAddIfcSpace" class="btn sm" data-action="new-space">+ Register IfcSpace</button>
+                      <button type="button" id="btnPublishSpaces" class="btn sm primary" data-action="publish-spaces" style="color: #ffffff !important;">Publish Space Polygons to #141 &amp; #146</button>
+                    </div>
+                  </div>
+
+                  <div class="toolbar-shell">
+                    <div class="filter-controls">
+                      <div class="search-box">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input id="spaceSearch" type="search" placeholder="Search unit code, floor, building, or room amenity..." aria-label="Search spaces" />
+                      </div>
+                      <select id="spacePropertyFilter" class="filter-select" aria-label="Filter spaces by property">
+                        <option value="ALL">All Properties</option>
+                      </select>
+                      <select id="spaceOccupancyFilter" class="filter-select" aria-label="Filter spaces by occupancy">
+                        <option value="ALL">All Occupancy Types</option>
+                        <option value="UNDER_FITOUT">UNDER_FITOUT</option>
+                        <option value="COMMON_CIRCULATION">COMMON_CIRCULATION</option>
+                        <option value="MECHANICAL_PLANT">MECHANICAL_PLANT</option>
+                        <option value="COMMISSIONING">COMMISSIONING</option>
+                        <option value="OCCUPIED">OCCUPIED</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div tabindex="0" role="region" aria-labelledby="spacesTableCaption" class="table-wrap">
+                    <table class="data-table" id="spacesTable">
+                      <caption id="spacesTableCaption" class="sr-only">Synced IfcSpace Room Boundaries and BOMA Net Areas</caption>
+                      <thead>
+                        <tr>
+                          <th>IfcSpace / Unit Code</th>
+                          <th>Property &amp; Floor</th>
+                          <th>Occupancy Status</th>
+                          <th>Net Area (BOMA / IPMS)</th>
+                          <th>Room Spec &amp; Amenities</th>
+                          <th>#141 / #146 Sync</th>
+                        </tr>
+                      </thead>
+                      <tbody id="spacesTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Right: Interactive SVG Room Polygon Floor-Plate Preview -->
+                <div class="panel">
+                  <div class="panel-head">
+                    <div>
+                      <h2 class="panel-title">Interactive `IfcSpace` Floor-Plate Polygon Map</h2>
+                      <p class="panel-sub">Click a room boundary to inspect `BOMA / IPMS` net-to-gross telemetry.</p>
+                    </div>
+                    <span class="tag tag-shared mono" id="spaceMapBadge">PROP-MMT-01</span>
+                  </div>
+                  <div class="panel-pad" style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="space-svg-box" id="spaceSvgContainer"></div>
+                    <div id="selectedSpaceInspector" style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--surface-subtle);"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Native Modal 1: Create / Edit COBie Handover Batch (modern-web-guidance: dialog) -->
+  <dialog id="batchFormDialog" closedby="any" aria-labelledby="batchFormTitle">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="batchFormTitle">Run COBie Validation Batch</h1>
+      <button type="button" class="btn icon-only quiet" data-action="close-dialog" data-dialog="batchFormDialog" aria-label="Close dialog">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="batchForm">
+      <div class="dialog-body">
+        <input type="hidden" id="bfEditId" />
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bfBatchCode">COBie Batch Code</label>
+            <input id="bfBatchCode" class="mono" type="text" required autofocus placeholder="e.g. COBIE-2026-MMT-L4" />
+          </div>
+          <div class="field">
+            <label for="bfContainerId">CDE Container</label>
+            <select id="bfContainerId" required></select>
+          </div>
+          <div class="field">
+            <label for="bfPropertyId">Target Property (`#141`)</label>
+            <select id="bfPropertyId" required></select>
+          </div>
+          <div class="field">
+            <label for="bfStatus">Validation Status</label>
+            <select id="bfStatus">
+              <option value="VALIDATING">VALIDATING</option>
+              <option value="DEFICIENT">DEFICIENT</option>
+              <option value="READY_FOR_HANDOVER">READY_FOR_HANDOVER</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bfCompleteness">Completeness (%)</label>
+            <input id="bfCompleteness" type="number" step="0.1" min="0" max="100" value="96.5" required />
+          </div>
+          <div class="field">
+            <label for="bfSpacesCount">Facility Spaces Count (`IfcSpace`)</label>
+            <input id="bfSpacesCount" type="number" min="0" value="48" required />
+          </div>
+          <div class="field">
+            <label for="bfAssetsCount">Maintainable Assets Count</label>
+            <input id="bfAssetsCount" type="number" min="0" value="72" required />
+          </div>
+          <div class="field full">
+            <label>Source `B1 / A1 / S1` BIM Models (`asBuiltModelIds`)</label>
+            <div class="check-grid" id="bfModelChecks"></div>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-action="close-dialog" data-dialog="batchFormDialog">Cancel</button>
+        <button type="submit" id="btnSaveBatch" class="btn primary" style="color: #ffffff !important;">Save Validation Batch</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal 2: Remediate COBie Missing Attribute Deficiency -->
+  <dialog id="remediateDeficiencyDialog" closedby="any" aria-labelledby="remediateTitle">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="remediateTitle">Remediate COBie Attribute Deficiency</h1>
+      <button type="button" class="btn icon-only quiet" data-action="close-dialog" data-dialog="remediateDeficiencyDialog" aria-label="Close dialog">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="remediateForm">
+      <div class="dialog-body">
+        <input type="hidden" id="remBatchId" />
+        <input type="hidden" id="remWarnIndex" />
+        <div id="remWarningSummary" style="padding:11px 13px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);font-size:12.5px;"></div>
+        <div class="field">
+          <label for="remValueInput">Verified Engineering Attribute Value</label>
+          <input id="remValueInput" type="text" required autofocus placeholder="Enter SerialNumber, WarrantyStart date, or AssetIdentifier..." />
+        </div>
+        <div class="field">
+          <label for="remSourceDoc">Supporting Submittal / O&amp;M Reference</label>
+          <input id="remSourceDoc" type="text" value="SUB-23-014 / Vendor O&amp;M Certificate" />
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-action="close-dialog" data-dialog="remediateDeficiencyDialog">Cancel</button>
+        <button type="submit" id="btnApplyRemediation" class="btn primary" style="color: #ffffff !important;">Apply &amp; Re-Validate Batch</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal 3: Register IfcSpace -> ReaUnit -->
+  <dialog id="spaceFormDialog" closedby="any" aria-labelledby="spaceFormTitle">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="spaceFormTitle">Register `IfcSpace` Room Polygon (`ReaUnit`)</h1>
+      <button type="button" class="btn icon-only quiet" data-action="close-dialog" data-dialog="spaceFormDialog" aria-label="Close dialog">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="spaceForm">
+      <div class="dialog-body">
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="spUnitNumber">IfcSpace / Unit Code</label>
+            <input id="spUnitNumber" class="mono" type="text" required autofocus placeholder="e.g. LVL03-ICU-305" />
+          </div>
+          <div class="field">
+            <label for="spPropertyId">Target Property (`#141`)</label>
+            <select id="spPropertyId" required></select>
+          </div>
+          <div class="field">
+            <label for="spFloor">Floor Level</label>
+            <input id="spFloor" type="text" required value="03" />
+          </div>
+          <div class="field">
+            <label for="spAreaSqFt">Rentable Area (sq ft · BOMA)</label>
+            <input id="spAreaSqFt" type="number" min="50" required value="1640" />
+          </div>
+          <div class="field">
+            <label for="spOccupancy">Occupancy Status</label>
+            <select id="spOccupancy">
+              <option value="UNDER_FITOUT">UNDER_FITOUT</option>
+              <option value="COMMON_CIRCULATION">COMMON_CIRCULATION</option>
+              <option value="MECHANICAL_PLANT">MECHANICAL_PLANT</option>
+              <option value="COMMISSIONING">COMMISSIONING</option>
+              <option value="OCCUPIED">OCCUPIED</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="spAmenities">Room Spec / Amenities (comma-separated)</label>
+            <input id="spAmenities" type="text" value="Negative Pressure Isolation, Med-Gas Outlet" />
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-action="close-dialog" data-dialog="spaceFormDialog">Cancel</button>
+        <button type="submit" id="btnSaveSpace" class="btn primary" style="color: #ffffff !important;">Sync Space to #141 &amp; #146</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal 4: Custom Delete Confirmation (modern-web-guidance: dialog) -->
+  <dialog id="confirmDeleteDialog" closedby="closerequest" aria-labelledby="confirmDeleteTitle">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="confirmDeleteTitle">Delete COBie Validation Batch</h1>
+      <button type="button" class="btn icon-only quiet" data-action="close-dialog" data-dialog="confirmDeleteDialog" aria-label="Close dialog">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <p id="confirmDeleteMsg" style="margin:0;font-size:13.5px;color:var(--ink);line-height:1.5;">Are you sure you want to delete this COBie handover batch?</p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" autofocus data-action="close-dialog" data-dialog="confirmDeleteDialog">Cancel</button>
+      <button type="button" id="rapiderConfirmOkBtn" class="btn danger" style="color: #ffffff !important;">Delete Batch</button>
+    </div>
+  </dialog>
+
+  <!-- Native Modal 5: Grounded Ask Rapider COBie & QTO Assistant (BIM-025) -->
+  <dialog id="askRapiderDialog" closedby="any" aria-labelledby="askRapiderTitle">
+    <div class="dialog-head">
+      <h1 class="dialog-title" id="askRapiderTitle">Ask Rapider — COBie B1 &amp; QTO Assistant (`BIM-025`)</h1>
+      <button type="button" class="btn icon-only quiet" data-action="close-dialog" data-dialog="askRapiderDialog" aria-label="Close dialog">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="askRapiderForm">
+      <div class="dialog-body">
+        <div style="font-size:12.5px;color:var(--muted);">Grounded in live `ReaCobieHandoverBatch`, `OpsOperationsAsset`, `OpsMaintenanceWorkOrder`, `ReaUnit`, and `IfcElement` QTO takeoff records.</div>
+        <div class="pill-row">
+          <button type="button" class="pill-btn" data-action="ai-prompt" data-prompt="Compare COBIE-2026-MMT-L3 against COBIE-2026-MMT-L1 and list the 4 CRITICAL missing attributes">Compare MMT-L3 vs MMT-L1 gaps</button>
+          <button type="button" class="pill-btn" data-action="ai-prompt" data-prompt="List commissioned OpsOperationsAsset equipment and linked preventive maintenance work orders">Commissioned assets &amp; PMs</button>
+          <button type="button" class="pill-btn" data-action="ai-prompt" data-prompt="Summarize IfcElement QTO quantities ready for #148 Cost Estimation">Summarize QTO for #148</button>
+          <button type="button" class="pill-btn" data-action="ai-prompt" data-prompt="Summarize BOMA IfcSpace room polygons synced to #141 and #146">IfcSpace BOMA summary</button>
+        </div>
+        <div class="field">
+          <label for="askRapiderInput">Digital Twin Handover Query</label>
+          <textarea id="askRapiderInput" rows="2" autofocus placeholder="Query missing serial numbers, warranty dates, ifcGuids, QTO quantities, or BOMA room areas..."></textarea>
+        </div>
+        <div id="askRapiderAnswer" style="padding:12px 14px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border);font-size:13px;line-height:1.55;color:var(--ink);"></div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn" data-action="close-dialog" data-dialog="askRapiderDialog">Close</button>
+        <button type="submit" id="btnAskRapiderSubmit" class="btn primary" style="color: #ffffff !important;">Analyze Handover Data</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var SIDEBAR_KEY = "rapider_sidebar_collapsed";
+      function applySidebarState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+        if (shell) shell.classList.toggle("sidebar-collapsed", Boolean(collapsed));
+      }
+      try {
+        if (localStorage.getItem(SIDEBAR_KEY) === "true") applySidebarState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (e) {
+        var target = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+        if (!target) return;
+        var act = target.getAttribute("data-action");
+        var aside = document.getElementById("suiteSidebar");
+        var shade = document.querySelector(".shade");
+        if (act === "collapse-sidebar") {
+          e.preventDefault();
+          e.stopPropagation();
+          applySidebarState(true);
+          try { localStorage.setItem(SIDEBAR_KEY, "true"); } catch (_) {}
+        } else if (act === "expand-sidebar") {
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            e.preventDefault();
+            e.stopPropagation();
+            applySidebarState(false);
+            try { localStorage.setItem(SIDEBAR_KEY, "false"); } catch (_) {}
+          }
+        } else if (act === "menu") {
+          e.preventDefault();
+          if (aside) aside.classList.add("mobile-open");
+          if (shade) shade.classList.add("open");
+        } else if (act === "close-menu") {
+          e.preventDefault();
+          if (aside) aside.classList.remove("mobile-open");
+          if (shade) shade.classList.remove("open");
+        }
+      }, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      if (!("switch" in HTMLInputElement.prototype)) {
+        document.documentElement.classList.add("no-native-switch");
+      }
+
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        var outsideDialog = function (e, dialog) {
+          var r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        document.querySelectorAll('dialog[closedby="any"]').forEach(function (dlg) {
+          var pressedOutside = false;
+          dlg.addEventListener("pointerdown", function (e) { pressedOutside = outsideDialog(e, dlg); });
+          dlg.addEventListener("pointerup", function (e) {
+            if (pressedOutside && outsideDialog(e, dlg)) dlg.close();
+          });
+        });
+      }
+
+      var DISC_COLORS = {
+        ARCH: "#64748b",
+        STRUCT: "#dc2626",
+        MEP_HVAC: "#0ea5e9",
+        MEP_PLUMB: "#10b981",
+        MEP_ELEC: "#f59e0b",
+        FIRE: "#ef4444",
+        CIVIL: "#8b5cf6"
+      };
+
+      var ASSET_IFC_MAP = {
+        "AST-AHU-3B01": "6mN8bVcX34Za9QWsd2ERty",
+        "AST-CHW-P02": "5bC0dEfG23Hi4JKlm5NOpq",
+        "AST-MSB-01": "4xZ7cVbN21As5DFgh8JKlm",
+        "AST-FPM-01": "8eF3gHiJ56Kl7MNop8QRst",
+        "AST-UPS-B01": "9fG4hIjK67Lm8NOpq9RStu"
+      };
+
+      var PREVIEW_SEED = {
+        ReaCdeContainer: [
+          { id: "prv-cde-prj14", code: "CDE-PRJ14-MMT", name: "Meridian Medical Tower CDE", lodStandard: "LOD_350", status: "ACTIVE" },
+          { id: "prv-cde-prj22", code: "CDE-PRJ22-HDC", name: "Harborview Data Center B CDE", lodStandard: "LOD_400", status: "ACTIVE" },
+          { id: "prv-cde-prj18", code: "CDE-PRJ18-CTC", name: "Civic Transit Concourse As-Built CDE", lodStandard: "LOD_500", status: "ACTIVE" },
+          { id: "prv-cde-prj09", code: "CDE-PRJ09-NLH", name: "Northgate Logistics Phase I Archive", lodStandard: "LOD_300", status: "ARCHIVED" }
+        ],
+        ReaProperty: [
+          { id: "prv-prop-01", code: "PROP-MMT-01", name: "Meridian Medical Tower", assetClass: "HEALTHCARE", grossAreaSqFt: 420000, status: "UNDER_CONSTRUCTION" },
+          { id: "prv-prop-02", code: "PROP-HDC-02", name: "Harborview Data Center B", assetClass: "DATA_CENTER", grossAreaSqFt: 215000, status: "UNDER_CONSTRUCTION" },
+          { id: "prv-prop-03", code: "PROP-CTC-03", name: "Civic Transit Concourse", assetClass: "MIXED_USE", grossAreaSqFt: 165000, status: "OPERATIONAL" },
+          { id: "prv-prop-04", code: "PROP-NLH-01", name: "Northgate Logistics Hub", assetClass: "INDUSTRIAL", grossAreaSqFt: 310000, status: "OPERATIONAL" }
+        ],
+        ReaBimModel: [
+          { id: "prv-mdl-01", containerId: "prv-cde-prj14", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", discipline: "ARCH", cdeState: "PUBLISHED", suitabilityCode: "A1", elementCount: 48620 },
+          { id: "prv-mdl-02", containerId: "prv-cde-prj14", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", discipline: "STRUCT", cdeState: "SHARED", suitabilityCode: "S1", elementCount: 21840 },
+          { id: "prv-mdl-03", containerId: "prv-cde-prj14", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", discipline: "MEP_HVAC", cdeState: "SHARED", suitabilityCode: "S1", elementCount: 32410 },
+          { id: "prv-mdl-04", containerId: "prv-cde-prj14", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", discipline: "MEP_PLUMB", cdeState: "SHARED", suitabilityCode: "S1", elementCount: 19105 },
+          { id: "prv-mdl-05", containerId: "prv-cde-prj14", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", discipline: "MEP_ELEC", cdeState: "SHARED", suitabilityCode: "S2", elementCount: 16740 },
+          { id: "prv-mdl-08", containerId: "prv-cde-prj18", modelCode: "PRJ18-CVL-ZZ-00-M3-C-0001", discipline: "CIVIL", cdeState: "PUBLISHED", suitabilityCode: "B1", elementCount: 142500 }
+        ],
+        ReaCobieHandoverBatch: [
+          {
+            id: "prv-cob-mmt-l3",
+            containerId: "prv-cde-prj14",
+            targetPropertyId: "prv-prop-01",
+            asBuiltModelIds: ["prv-mdl-01", "prv-mdl-03", "prv-mdl-05"],
+            createdAssetRefs: ["prv-ast-ahu", "prv-ast-chw", "prv-ast-msb"],
+            batchCode: "COBIE-2026-MMT-L3",
+            completenessPct: 98.5,
+            facilitySpacesCount: 64,
+            maintainableAssetsCount: 84,
+            missingAttributeWarnings: [
+              { severity: "MINOR", ifcGuid: "6mN8bVcX34Za9QWsd2ERty", field: "SparePartLeadTime", message: "Optional spare lead time omitted on 2 VAV terminal boxes" }
+            ],
+            status: "READY_FOR_HANDOVER",
+            commissionedAt: null,
+            version: 2
+          },
+          {
+            id: "prv-cob-mmt-l1",
+            containerId: "prv-cde-prj14",
+            targetPropertyId: "prv-prop-01",
+            asBuiltModelIds: ["prv-mdl-01", "prv-mdl-04"],
+            createdAssetRefs: [],
+            batchCode: "COBIE-2026-MMT-L1",
+            completenessPct: 78.2,
+            facilitySpacesCount: 38,
+            maintainableAssetsCount: 52,
+            missingAttributeWarnings: [
+              { severity: "CRITICAL", ifcGuid: "4aB9cDeF12Gh3IJkl4MNop", field: "SerialNumber", message: "Missing manufacturer SerialNumber on 6 Lobby Fan-Coil Units" },
+              { severity: "CRITICAL", ifcGuid: "5bC0dEfG23Hi4JKlm5NOpq", field: "WarrantyStart", message: "Missing WarrantyStart date on Domestic Booster Pump P-102" },
+              { severity: "CRITICAL", ifcGuid: "6cD1eFgH34Ij5KLmn6OPqr", field: "AssetIdentifier", message: "Missing COBie AssetIdentifier tag on Med-Gas Zone Valve Box MVB-1A" },
+              { severity: "CRITICAL", ifcGuid: "7dE2fGhI45Jk6LMno7PQrs", field: "ComponentType", message: "Unclassified ComponentType (Uniclass Pr) on Lobby Air Curtain AC-01" }
+            ],
+            status: "DEFICIENT",
+            commissionedAt: null,
+            version: 1
+          },
+          {
+            id: "prv-cob-ctc-b1",
+            containerId: "prv-cde-prj18",
+            targetPropertyId: "prv-prop-03",
+            asBuiltModelIds: ["prv-mdl-08"],
+            createdAssetRefs: ["prv-ast-fpm"],
+            batchCode: "COBIE-2026-CTC-B1",
+            completenessPct: 99.4,
+            facilitySpacesCount: 42,
+            maintainableAssetsCount: 68,
+            missingAttributeWarnings: [],
+            status: "COMMISSIONED",
+            commissionedAt: "2026-10-18T14:30:00Z",
+            version: 3
+          },
+          {
+            id: "prv-cob-hdc-b1",
+            containerId: "prv-cde-prj22",
+            targetPropertyId: "prv-prop-02",
+            asBuiltModelIds: ["prv-mdl-05"],
+            createdAssetRefs: ["prv-ast-ups"],
+            batchCode: "COBIE-2026-HDC-B1",
+            completenessPct: 86.0,
+            facilitySpacesCount: 24,
+            maintainableAssetsCount: 110,
+            missingAttributeWarnings: [
+              { severity: "WARNING", ifcGuid: "8eF3gHiJ56Kl7MNop8QRst", field: "WarrantyDurationParts", message: "Battery rack warranty duration pending vendor certificate" },
+              { severity: "WARNING", ifcGuid: "9fG4hIjK67Lm8NOpq9RStu", field: "BarCode", message: "CRAC Unit #14 QR asset barcode awaiting field scan" }
+            ],
+            status: "VALIDATING",
+            commissionedAt: null,
+            version: 1
+          }
+        ],
+        OpsOperationsAsset: [
+          { id: "prv-ast-ahu", assetTag: "AST-AHU-3B01", name: "Air Handling Unit AHU-3B (24,000 CFM)", serialNumber: "SN-TRN-2026-88412", assetClass: "HVAC_AHU", facilityId: "prv-prop-01", condition: "NEW", status: "ACTIVE", warrantyExpiry: "2031-10-18" },
+          { id: "prv-ast-chw", assetTag: "AST-CHW-P02", name: "Primary Chilled Water Pump CHWP-02", serialNumber: "SN-BNG-2026-54109", assetClass: "HVAC_PUMP", facilityId: "prv-prop-01", condition: "NEW", status: "ACTIVE", warrantyExpiry: "2029-10-18" },
+          { id: "prv-ast-msb", assetTag: "AST-MSB-01", name: "Main Electrical Switchboard MSB-01 (4000A)", serialNumber: "SN-SCH-2026-30921", assetClass: "ELECTRICAL_SWITCHGEAR", facilityId: "prv-prop-01", condition: "NEW", status: "ACTIVE", warrantyExpiry: "2031-10-18" },
+          { id: "prv-ast-fpm", assetTag: "AST-FPM-01", name: "Electric Fire Pump 1500 GPM FP-01", serialNumber: "SN-PTR-2026-71204", assetClass: "FIRE_PROTECTION", facilityId: "prv-prop-03", condition: "NEW", status: "ACTIVE", warrantyExpiry: "2030-10-18" },
+          { id: "prv-ast-ups", assetTag: "AST-UPS-B01", name: "Data Hall B Modular UPS Module UPS-B1", serialNumber: "SN-VRT-2026-99015", assetClass: "CRITICAL_POWER", facilityId: "prv-prop-02", condition: "NEW", status: "COMMISSIONING", warrantyExpiry: "2031-12-01" }
+        ],
+        OpsMaintenanceWorkOrder: [
+          { id: "prv-mwo-501", workOrderNumber: "MWO-2026-501", assetId: "prv-ast-ahu", type: "PREVENTIVE", priority: "MEDIUM", status: "SCHEDULED", scheduledDate: "2027-01-15" },
+          { id: "prv-mwo-502", workOrderNumber: "MWO-2026-502", assetId: "prv-ast-msb", type: "PREVENTIVE", priority: "HIGH", status: "SCHEDULED", scheduledDate: "2027-01-22" },
+          { id: "prv-mwo-503", workOrderNumber: "MWO-2026-503", assetId: "prv-ast-fpm", type: "COMPLIANCE", priority: "HIGH", status: "IN_PROGRESS", scheduledDate: "2026-11-28" },
+          { id: "prv-mwo-504", workOrderNumber: "MWO-2026-504", assetId: "prv-ast-chw", type: "PREVENTIVE", priority: "LOW", status: "COMPLETED", scheduledDate: "2026-11-10" }
+        ],
+        ReaUnit: [
+          { id: "prv-unit-or301", propertyId: "prv-prop-01", unitNumber: "LVL03-OR-301", buildingName: "Meridian Medical Tower", floor: "03", rentableAreaSqFt: 4850, occupancyStatus: "UNDER_FITOUT", amenities: ["ISO Class 7 Positive Pressure", "Medical Gas Boom", "2-Hr Fire Barrier"], status: "ACTIVE" },
+          { id: "prv-unit-cor3b", propertyId: "prv-prop-01", unitNumber: "LVL03-COR-3B", buildingName: "Meridian Medical Tower", floor: "03", rentableAreaSqFt: 2140, occupancyStatus: "COMMON_CIRCULATION", amenities: ["Main MEP Distribution Corridor", "Smoke Compartment Boundary"], status: "ACTIVE" },
+          { id: "prv-unit-mech401", propertyId: "prv-prop-01", unitNumber: "LVL04-MECH-401", buildingName: "Meridian Medical Tower", floor: "04", rentableAreaSqFt: 3620, occupancyStatus: "MECHANICAL_PLANT", amenities: ["AHU-3B Service Bay", "Chilled Water Header", "Vibration Isolation Curb"], status: "ACTIVE" },
+          { id: "prv-unit-hallA", propertyId: "prv-prop-02", unitNumber: "B1-HALL-A", buildingName: "Harborview Data Center B", floor: "01", rentableAreaSqFt: 18400, occupancyStatus: "COMMISSIONING", amenities: ["Hot Aisle Containment", "2N Busway Grid", "Clean Agent Suppression"], status: "ACTIVE" },
+          { id: "prv-unit-conc104", propertyId: "prv-prop-03", unitNumber: "CONC-L1-104", buildingName: "Civic Transit Concourse", floor: "01", rentableAreaSqFt: 1920, occupancyStatus: "OCCUPIED", amenities: ["Retail Concourse Frontage", "Sub-Metered HVAC"], status: "ACTIVE" }
+        ]
+      };
+
+      var QTO_ASSEMBLIES = [
+        { id: "qto-1", ifcClass: "IfcWallStandardCase", assembly: "2-Hr Fire-Rated Shaft & OR Partition (Type F2)", uniclass: "Ss_25_10_32", csi: "09 21 16", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", discipline: "ARCH", elementCount: 412, metricQty: 6420.5, metricUnit: "m2", imperialQty: 69110, imperialUnit: "sq ft", synced: true },
+        { id: "qto-2", ifcClass: "IfcCurtainWall", assembly: "Unitized Triple-Glazed Curtain Wall Panel (PREFAB-CW-P14)", uniclass: "Ss_25_10_20", csi: "08 44 13", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", discipline: "ARCH", elementCount: 148, metricQty: 3890.0, metricUnit: "m2", imperialQty: 41871, imperialUnit: "sq ft", synced: true },
+        { id: "qto-3", ifcClass: "IfcDoor", assembly: "Hollow Metal 2-Hr Fire Door + HW-14 Assembly", uniclass: "Pr_30_59_24", csi: "08 11 13", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", discipline: "ARCH", elementCount: 186, metricQty: 186, metricUnit: "ea", imperialQty: 186, imperialUnit: "ea", synced: false },
+        { id: "qto-4", ifcClass: "IfcSlab", assembly: "Post-Tensioned Composite Elevated Floor Slab (200mm)", uniclass: "Ss_20_10_75", csi: "03 30 00", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", discipline: "STRUCT", elementCount: 68, metricQty: 4180.4, metricUnit: "m3", imperialQty: 5467.8, imperialUnit: "yd3", synced: true },
+        { id: "qto-5", ifcClass: "IfcBeam", assembly: "Wide-Flange Structural Steel Girder (W18x35 / W24x55)", uniclass: "Ss_20_30_85", csi: "05 12 23", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", discipline: "STRUCT", elementCount: 524, metricQty: 2940.0, metricUnit: "m", imperialQty: 9645.7, imperialUnit: "lf", synced: true },
+        { id: "qto-6", ifcClass: "IfcDuctSegment", assembly: "Galvanized Supply Trunk Ductwork (900x450 Acoustic Lined)", uniclass: "Ss_65_40_33", csi: "23 31 13", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", discipline: "MEP_HVAC", elementCount: 1290, metricQty: 1845.2, metricUnit: "m", imperialQty: 6053.8, imperialUnit: "lf", synced: false },
+        { id: "qto-7", ifcClass: "IfcAirHandlingUnit", assembly: "Custom Rooftop / Penthouse AHU-3B & VAV Terminals", uniclass: "Pr_65_60_04", csi: "23 73 13", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", discipline: "MEP_HVAC", elementCount: 64, metricQty: 64, metricUnit: "ea", imperialQty: 64, imperialUnit: "ea", synced: true },
+        { id: "qto-8", ifcClass: "IfcPipeSegment", assembly: "Gravity Storm & Medical Gas Copper Piping Loops", uniclass: "Ss_55_50_36", csi: "22 14 13", containerCode: "CDE-PRJ14-MMT", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", discipline: "MEP_PLUMB", elementCount: 980, metricQty: 2310.6, metricUnit: "m", imperialQty: 7580.7, imperialUnit: "lf", synced: false },
+        { id: "qto-9", ifcClass: "IfcCableCarrierSegment", assembly: "4000A Enclosed Busway & Ladder Cable Tray Racks", uniclass: "Ss_70_10_25", csi: "26 05 36", containerCode: "CDE-PRJ22-HDC", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", discipline: "MEP_ELEC", elementCount: 615, metricQty: 1420.0, metricUnit: "m", imperialQty: 4658.8, imperialUnit: "lf", synced: true },
+        { id: "qto-10", ifcClass: "IfcSite", assembly: "Civic Transit Concourse As-Built Civil Sub-Base", uniclass: "Ss_15_10_30", csi: "31 20 00", containerCode: "CDE-PRJ18-CTC", modelCode: "PRJ18-CVL-ZZ-00-M3-C-0001", discipline: "CIVIL", elementCount: 92, metricQty: 1960.0, metricUnit: "m3", imperialQty: 2563.6, imperialUnit: "yd3", synced: true }
+      ];
+
+      var SPACE_POLYGONS = {
+        "LVL03-OR-301": { x: 24, y: 24, w: 190, h: 120, color: "#6854df", label: "OR-301" },
+        "LVL03-COR-3B": { x: 226, y: 24, w: 170, h: 68, color: "#0ea5e9", label: "COR-3B" },
+        "LVL04-MECH-401": { x: 226, y: 104, w: 170, h: 108, color: "#10b981", label: "MECH-401" },
+        "B1-HALL-A": { x: 24, y: 24, w: 372, h: 188, color: "#f59e0b", label: "B1-HALL-A" },
+        "CONC-L1-104": { x: 24, y: 24, w: 230, h: 150, color: "#0e9f6e", label: "CONC-L1-104" }
+      };
+
+      var state = {
+        activeStudio: "cobie",
+        selectedBatchId: "prv-cob-mmt-l3",
+        ownerWaiverEnabled: false,
+        waiverWorkItemId: "",
+        cobieFilters: { search: "", containerId: "ALL", status: "ALL" },
+        qtoFilters: { search: "", containerCode: "ALL", discipline: "ALL", scheme: "uniclass", units: "metric" },
+        qtoSelectedIds: {},
+        qtoExportLog: [
+          {
+            timestamp: "2026-11-28T16:40:00Z",
+            key: "QTO-MMT-2026-1128",
+            assemblies: 6,
+            estimator: "Sofia Navarro",
+            target: "#148 Cost Estimation (JOB-2026-140)"
+          }
+        ],
+        spaceFilters: { search: "", propertyId: "ALL", occupancy: "ALL" },
+        selectedSpaceId: "prv-unit-or301",
+        spacesSyncedAt: "2026-11-28T15:12:00Z",
+        pendingDeleteId: null,
+        data: {
+          ReaCobieHandoverBatch: [],
+          ReaCdeContainer: [],
+          ReaProperty: [],
+          ReaBimModel: [],
+          OpsOperationsAsset: [],
+          OpsMaintenanceWorkOrder: [],
+          ReaUnit: []
+        }
+      };
+
+      QTO_ASSEMBLIES.forEach(function (q) {
+        state.qtoSelectedIds[q.id] = true;
+      });
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, type) {
+        if (window.rapiderApi && typeof window.rapiderApi.showNotification === "function") {
+          window.rapiderApi.showNotification({ type: type || "info", message: String(message || "") });
+        }
+        var region = document.getElementById("toastRegion");
+        if (!region) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        region.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 4200);
+      }
+      window.toast = showToast;
+
+      function getEntityId(obj) {
+        return obj ? (obj.id || obj._id || "") : "";
+      }
+
+      function clearSwrEntityCache(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.clearCache === "function") {
+          try { window.rapiderApi.clearCache(entityName); } catch (_) {}
+        }
+        try {
+          Object.keys(sessionStorage).forEach(function (k) {
+            if (k.indexOf("swr_find_" + entityName) === 0 || k.indexOf("swr_count_" + entityName) === 0) {
+              sessionStorage.removeItem(k);
+            }
+          });
+        } catch (_) {}
+      }
+
+      function navigateToRoute(routeKey, recordId) {
+        var segs = recordId ? [routeKey, recordId] : [routeKey];
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate(segs);
+          return;
+        }
+        location.hash = "#/" + segs.map(encodeURIComponent).join("/");
+      }
+
+      function openDialog(id) {
+        var dlg = document.getElementById(id);
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) {
+          dlg.showModal();
+        }
+      }
+
+      function closeDialog(id) {
+        var dlg = document.getElementById(id);
+        if (dlg && dlg.open) {
+          dlg.close();
+        }
+      }
+
+      function buildLookup(list) {
+        var map = {};
+        (list || []).forEach(function (item) {
+          var id = getEntityId(item);
+          if (id) map[id] = item;
+        });
+        return map;
+      }
+
+      function statusTagClass(status) {
+        if (status === "COMMISSIONED") return "tag-published";
+        if (status === "READY_FOR_HANDOVER") return "tag-shared";
+        if (status === "VALIDATING") return "tag-wip";
+        if (status === "DEFICIENT") return "tag-quarantine";
+        return "tag-archived";
+      }
+
+      function formatUtcShort(iso) {
+        if (!iso) return "Pending";
+        return String(iso).replace("T", " ").slice(0, 16) + "Z";
+      }
+
+      function svgRingMarkup(pct, size, strokeW, color, trackColor) {
+        var clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+        var r = (size - strokeW) / 2;
+        var c = 2 * Math.PI * r;
+        var offset = c - (clamped / 100) * c;
+        return (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" style="transform:rotate(-90deg);">' +
+            '<circle cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" fill="none" stroke="' + (trackColor || "#e9ecf3") + '" stroke-width="' + strokeW + '"/>' +
+            '<circle cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="' + strokeW + '" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"/>' +
+          "</svg>"
+        );
+      }
+
+      function getSelectedBatch() {
+        var list = state.data.ReaCobieHandoverBatch || [];
+        var found = list.find(function (b) { return getEntityId(b) === state.selectedBatchId; });
+        if (!found && list.length > 0) {
+          found = list[0];
+          state.selectedBatchId = getEntityId(found);
+        }
+        return found || null;
+      }
+
+      async function fetchEntitySWR(entityName) {
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var rows = await window.rapiderApi.findSWR(entityName, {});
+            if (Array.isArray(rows) && rows.length > 0) {
+              return rows.filter(function (item) { return item && item.isDeleted !== true; });
+            }
+          } catch (_) {}
+        }
+        return (PREVIEW_SEED[entityName] || []).slice();
+      }
+
+      async function loadData() {
+        var keys = [
+          "ReaCobieHandoverBatch",
+          "ReaCdeContainer",
+          "ReaProperty",
+          "ReaBimModel",
+          "OpsOperationsAsset",
+          "OpsMaintenanceWorkOrder",
+          "ReaUnit"
+        ];
+        var results = await Promise.all(keys.map(fetchEntitySWR));
+        keys.forEach(function (k, idx) {
+          state.data[k] = results[idx];
+        });
+        if (!state.data.ReaCobieHandoverBatch.some(function (b) { return getEntityId(b) === state.selectedBatchId; })) {
+          var preferred = state.data.ReaCobieHandoverBatch.find(function (b) { return b.status === "READY_FOR_HANDOVER"; }) || state.data.ReaCobieHandoverBatch[0];
+          state.selectedBatchId = preferred ? getEntityId(preferred) : "";
+        }
+        if (!state.data.ReaUnit.some(function (u) { return getEntityId(u) === state.selectedSpaceId; })) {
+          state.selectedSpaceId = state.data.ReaUnit[0] ? getEntityId(state.data.ReaUnit[0]) : "";
+        }
+        populateFiltersAndFormSelects();
+        renderAll();
+      }
+
+      function populateFiltersAndFormSelects() {
+        var containers = state.data.ReaCdeContainer || [];
+        var props = state.data.ReaProperty || [];
+
+        var cFilter = document.getElementById("cobieContainerFilter");
+        if (cFilter) {
+          var curC = state.cobieFilters.containerId || "ALL";
+          cFilter.innerHTML = '<option value="ALL">All CDE Containers</option>' + containers.map(function (c) {
+            return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code) + " — " + esc(c.name) + "</option>";
+          }).join("");
+          cFilter.value = curC;
+        }
+
+        var qcFilter = document.getElementById("qtoContainerFilter");
+        if (qcFilter) {
+          var curQc = state.qtoFilters.containerCode || "ALL";
+          qcFilter.innerHTML = '<option value="ALL">All Containers</option>' + containers.map(function (c) {
+            return '<option value="' + esc(c.code) + '">' + esc(c.code) + "</option>";
+          }).join("");
+          qcFilter.value = curQc;
+        }
+
+        var spFilter = document.getElementById("spacePropertyFilter");
+        if (spFilter) {
+          var curSp = state.spaceFilters.propertyId || "ALL";
+          spFilter.innerHTML = '<option value="ALL">All Properties</option>' + props.map(function (p) {
+            return '<option value="' + esc(getEntityId(p)) + '">' + esc(p.code) + " — " + esc(p.name) + "</option>";
+          }).join("");
+          spFilter.value = curSp;
+        }
+
+        var bfC = document.getElementById("bfContainerId");
+        if (bfC) {
+          bfC.innerHTML = containers.map(function (c) {
+            return '<option value="' + esc(getEntityId(c)) + '">' + esc(c.code) + " — " + esc(c.name) + "</option>";
+          }).join("");
+        }
+
+        var bfP = document.getElementById("bfPropertyId");
+        var spP = document.getElementById("spPropertyId");
+        var propOpts = props.map(function (p) {
+          return '<option value="' + esc(getEntityId(p)) + '">' + esc(p.code) + " — " + esc(p.name) + "</option>";
+        }).join("");
+        if (bfP) bfP.innerHTML = propOpts;
+        if (spP) spP.innerHTML = propOpts;
+      }
+
+      function renderCockpit() {
+        var cockpit = document.getElementById("handoverCockpit");
+        if (!cockpit) return;
+
+        var batches = state.data.ReaCobieHandoverBatch || [];
+        var cMap = buildLookup(state.data.ReaCdeContainer);
+        var pMap = buildLookup(state.data.ReaProperty);
+        var assets = state.data.OpsOperationsAsset || [];
+        var wos = state.data.OpsMaintenanceWorkOrder || [];
+        var units = state.data.ReaUnit || [];
+
+        var sel = getSelectedBatch();
+        var selProp = sel ? pMap[sel.targetPropertyId] : null;
+        var selCont = sel ? cMap[sel.containerId] : null;
+        var selPct = sel ? Number(sel.completenessPct || 0) : 0;
+        var selCrit = sel ? (sel.missingAttributeWarnings || []).filter(function (w) { return w.severity === "CRITICAL"; }).length : 0;
+        var ringColor = sel && sel.status === "DEFICIENT" ? "#f87171" : (sel && sel.status === "COMMISSIONED" ? "#34d399" : "#9e8fff");
+
+        var totalAssets = batches.reduce(function (acc, b) { return acc + (Number(b.maintainableAssetsCount) || 0); }, 0);
+        var totalSpaces = batches.reduce(function (acc, b) { return acc + (Number(b.facilitySpacesCount) || 0); }, 0);
+        var commissionedCount = batches.filter(function (b) { return b.status === "COMMISSIONED"; }).length;
+        var readyCount = batches.filter(function (b) { return b.status === "READY_FOR_HANDOVER"; }).length;
+        var deficientCount = batches.filter(function (b) { return b.status === "DEFICIENT"; }).length;
+        var totalSqFt = units.reduce(function (acc, u) { return acc + (Number(u.rentableAreaSqFt) || 0); }, 0);
+
+        var heroCtaHtml = "";
+        if (sel) {
+          if (sel.status === "READY_FOR_HANDOVER") {
+            heroCtaHtml = '<button type="button" class="btn sm primary" data-action="commission-batch" data-id="' + esc(getEntityId(sel)) + '" style="color: #ffffff !important;">Commission to EAM Assets &rarr;</button>';
+          } else if (sel.status === "DEFICIENT") {
+            heroCtaHtml = '<button type="button" class="btn sm danger" data-action="focus-inspector" style="color: #ffffff !important;">Inspect ' + selCrit + ' Critical Gaps</button>';
+          } else {
+            heroCtaHtml = '<button type="button" class="btn sm" data-action="export-cobie" data-id="' + esc(getEntityId(sel)) + '">Export COBie Workbook</button>';
+          }
+        }
+
+        cockpit.innerHTML =
+          '<div class="hero-spotlight">' +
+            '<div class="hero-spotlight-left">' +
+              '<div class="hero-ring-wrap">' +
+                svgRingMarkup(selPct, 84, 7, ringColor, "rgba(255,255,255,0.14)") +
+                '<span class="hero-ring-val tabular">' + esc(selPct.toFixed(1)) + "%</span>" +
+              "</div>" +
+              '<div style="min-width:0;">' +
+                '<div class="hero-kicker">Active COBie B1 Handover Spotlight</div>' +
+                '<div class="hero-title mono">' + esc(sel ? sel.batchCode : "No Batch Selected") + "</div>" +
+                '<div class="hero-meta">' +
+                  "<span>" + esc(selProp ? selProp.code + " · " + selProp.name : "Target Facility") + "</span>" +
+                  '<span class="mono">' + esc(selCont ? selCont.code : "CDE") + "</span>" +
+                  '<span class="tabular">' + (sel ? sel.facilitySpacesCount : 0) + " spaces · " + (sel ? sel.maintainableAssetsCount : 0) + " assets</span>" +
+                "</div>" +
+              "</div>" +
+            "</div>" +
+            '<div class="hero-spotlight-actions">' +
+              '<span class="tag ' + statusTagClass(sel ? sel.status : "") + '">' + esc(sel ? sel.status : "NONE") + "</span>" +
+              heroCtaHtml +
+              '<a class="hero-link" href="#/federated-viewer">Inspect 3D Twin Geometry &rarr;</a>' +
+            "</div>" +
+          "</div>" +
+          '<div class="handover-kpis">' +
+            '<div class="metric-card">' +
+              '<div class="metric-label">COBie Batches</div>' +
+              '<div class="metric-value tabular">' + batches.length + "</div>" +
+              '<div class="metric-sub"><span>' + commissionedCount + " Commissioned · " + readyCount + ' Ready</span><span style="color:var(--crimson);font-weight:700;">' + deficientCount + " Deficient</span></div>" +
+            "</div>" +
+            '<div class="metric-card">' +
+              '<div class="metric-label">Maintainable Assets</div>' +
+              '<div class="metric-value accent tabular">' + totalAssets + "</div>" +
+              '<div class="metric-sub"><span class="tabular">' + assets.length + ' EAM Commissioned</span><span class="tabular">' + wos.length + ' PM Work Orders</span></div>' +
+            "</div>" +
+            '<div class="metric-card">' +
+              '<div class="metric-label">Facility Spaces</div>' +
+              '<div class="metric-value tabular">' + totalSpaces + "</div>" +
+              '<div class="metric-sub"><span class="tabular">' + units.length + ' Synced Polygons</span><span class="tabular">' + totalSqFt.toLocaleString() + " sq ft</span></div>" +
+            "</div>" +
+          "</div>";
+
+        var bCob = document.getElementById("badgeCobieCount");
+        var bQto = document.getElementById("badgeQtoCount");
+        var bSp = document.getElementById("badgeSpaceCount");
+        if (bCob) bCob.textContent = batches.length + " Batches";
+        if (bQto) bQto.textContent = QTO_ASSEMBLIES.length + " Assemblies";
+        if (bSp) bSp.textContent = units.length + " Spaces";
+      }
+
+      function renderBatchRingStrip() {
+        var strip = document.getElementById("batchRingStrip");
+        if (!strip) return;
+        var batches = state.data.ReaCobieHandoverBatch || [];
+        var pMap = buildLookup(state.data.ReaProperty);
+
+        strip.innerHTML = batches.map(function (b) {
+          var id = getEntityId(b);
+          var isSel = id === state.selectedBatchId;
+          var prop = pMap[b.targetPropertyId];
+          var pct = Number(b.completenessPct || 0);
+          var color = b.status === "DEFICIENT" ? "#dc2626" : (b.status === "COMMISSIONED" ? "#0e9f6e" : (b.status === "READY_FOR_HANDOVER" ? "#6854df" : "#2563eb"));
+
+          return (
+            '<button type="button" class="batch-ring-card' + (isSel ? " selected" : "") + '" data-action="select-batch" data-id="' + esc(id) + '">' +
+              '<div class="mini-ring">' +
+                svgRingMarkup(pct, 48, 5, color, "#e9ecf3") +
+                '<span class="mini-ring-pct tabular">' + Math.round(pct) + "%</span>" +
+              "</div>" +
+              '<div class="batch-ring-info">' +
+                '<div class="batch-ring-code mono">' + esc(b.batchCode) + "</div>" +
+                '<div class="batch-ring-prop">' + esc(prop ? prop.name : "Facility") + "</div>" +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                  '<span class="tag ' + statusTagClass(b.status) + '">' + esc(b.status) + "</span>" +
+                "</div>" +
+              "</div>" +
+            "</button>"
+          );
+        }).join("");
+      }
+
+      function getFilteredBatches() {
+        var batches = state.data.ReaCobieHandoverBatch || [];
+        var cMap = buildLookup(state.data.ReaCdeContainer);
+        var pMap = buildLookup(state.data.ReaProperty);
+        var term = (state.cobieFilters.search || "").trim().toLowerCase();
+        var cid = state.cobieFilters.containerId || "ALL";
+        var status = state.cobieFilters.status || "ALL";
+
+        return batches.filter(function (b) {
+          if (cid !== "ALL" && b.containerId !== cid) return false;
+          if (status !== "ALL" && b.status !== status) return false;
+          if (term) {
+            var cont = cMap[b.containerId];
+            var prop = pMap[b.targetPropertyId];
+            var warnText = (b.missingAttributeWarnings || []).map(function (w) { return (w.field || "") + " " + (w.ifcGuid || "") + " " + (w.message || ""); }).join(" ");
+            var hay = [
+              b.batchCode,
+              b.status,
+              cont ? cont.code + " " + cont.name : "",
+              prop ? prop.code + " " + prop.name : "",
+              warnText
+            ].join(" ").toLowerCase();
+            if (hay.indexOf(term) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderActiveFilterTagsBar() {
+        var bar = document.getElementById("activeFilterTagsBar");
+        if (!bar) return;
+        var cMap = buildLookup(state.data.ReaCdeContainer);
+        var chips = [];
+        if (state.cobieFilters.search && state.cobieFilters.search.trim()) {
+          chips.push({ key: "search", label: 'Search: "' + state.cobieFilters.search.trim() + '"' });
+        }
+        if (state.cobieFilters.containerId !== "ALL") {
+          var c = cMap[state.cobieFilters.containerId];
+          chips.push({ key: "containerId", label: 'Container: "' + (c ? c.code : "Selected") + '"' });
+        }
+        if (state.cobieFilters.status !== "ALL") {
+          chips.push({ key: "status", label: 'Status: "' + state.cobieFilters.status + '"' });
+        }
+
+        if (chips.length === 0) {
+          bar.classList.remove("visible");
+          bar.innerHTML = "";
+          return;
+        }
+        bar.classList.add("visible");
+        bar.innerHTML =
+          '<span class="filter-bar-label">Active:</span>' +
+          chips.map(function (ch) {
+            return (
+              '<span class="filter-chip">' +
+                "<span>" + esc(ch.label) + "</span>" +
+                '<button type="button" data-action="remove-cobie-chip" data-key="' + esc(ch.key) + '" aria-label="Remove ' + esc(ch.label) + '">&times;</button>' +
+              "</span>"
+            );
+          }).join("") +
+          '<button type="button" id="btnClearAllFilters" class="btn-clear-all" data-action="clear-cobie-filters">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
+            "<span>Clear all</span>" +
+          "</button>";
+      }
+
+      function renderCobieTable() {
+        var tbody = document.getElementById("cobieTableBody");
+        var region = document.getElementById("cobieTableRegion");
+        var empty = document.getElementById("cobieEmptyState");
+        var emptyTitle = document.getElementById("cobieEmptyTitle");
+        if (!tbody || !region || !empty) return;
+
+        renderActiveFilterTagsBar();
+        var rows = getFilteredBatches();
+        var total = (state.data.ReaCobieHandoverBatch || []).length;
+        var cMap = buildLookup(state.data.ReaCdeContainer);
+        var pMap = buildLookup(state.data.ReaProperty);
+        var mMap = buildLookup(state.data.ReaBimModel);
+
+        if (rows.length === 0) {
+          tbody.innerHTML = "";
+          region.style.display = "none";
+          empty.classList.add("visible");
+          if (emptyTitle) {
+            emptyTitle.textContent = total === 0
+              ? "No COBie handover batches created yet"
+              : "No COBie handover batches match active filters";
+          }
+          return;
+        }
+
+        region.style.display = "block";
+        empty.classList.remove("visible");
+
+        tbody.innerHTML = rows.map(function (b) {
+          var id = getEntityId(b);
+          var isSel = id === state.selectedBatchId;
+          var cont = cMap[b.containerId];
+          var prop = pMap[b.targetPropertyId];
+          var pct = Number(b.completenessPct || 0);
+          var barColor = b.status === "DEFICIENT" ? "#dc2626" : (b.status === "COMMISSIONED" ? "#0e9f6e" : "#6854df");
+          var warns = b.missingAttributeWarnings || [];
+          var critCount = warns.filter(function (w) { return w.severity === "CRITICAL"; }).length;
+          var isCommissioned = b.status === "COMMISSIONED";
+
+          var modelChips = (b.asBuiltModelIds || []).map(function (mid) {
+            var m = mMap[mid];
+            var label = m ? m.modelCode : "Model";
+            return '<a class="model-chip-link mono" href="#/sheet-model-detail/' + encodeURIComponent(mid) + '" data-nav-route="sheet-model-detail" data-nav-id="' + esc(mid) + '">' + esc(label) + "</a>";
+          }).join("");
+
+          var gateSummary = critCount > 0
+            ? '<span class="tag tag-quarantine tabular">' + critCount + " CRITICAL Blocked</span>"
+            : (warns.length > 0
+              ? '<span class="tag tag-warning tabular">' + warns.length + " Minor / Warn</span>"
+              : '<span class="tag tag-published">0 Gaps · Gate Clear</span>');
+
+          return (
+            '<tr class="' + (isSel ? "row-selected" : "") + '">' +
+              "<td>" +
+                '<button type="button" class="primary-id-link mono" data-action="select-batch" data-id="' + esc(id) + '" data-record-code="' + esc(b.batchCode) + '">' + esc(b.batchCode) + "</button>" +
+                '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(prop ? prop.code + " · " + prop.name : "Property") + " · " + esc(cont ? cont.code : "CDE") + "</div>" +
+              "</td>" +
+              "<td>" + (modelChips || '<span style="color:var(--muted);font-size:12px;">No models linked</span>') + "</td>" +
+              "<td>" +
+                '<div class="pct-bar-wrap">' +
+                  '<div class="pct-bar-track"><div class="pct-bar-fill" style="width:' + pct + "%;background:" + barColor + ';"></div></div>' +
+                  '<strong class="tabular" style="font-size:12.5px;">' + pct.toFixed(1) + "%</strong>" +
+                "</div>" +
+              "</td>" +
+              '<td class="tabular">' +
+                '<div><strong>' + (b.facilitySpacesCount || 0) + '</strong> <span style="color:var(--muted);font-size:12px;">spaces</span></div>' +
+                '<div style="font-size:12px;color:var(--muted);"><strong>' + (b.maintainableAssetsCount || 0) + "</strong> assets</div>" +
+              "</td>" +
+              "<td>" + gateSummary + "</td>" +
+              "<td>" +
+                '<span class="tag ' + statusTagClass(b.status) + '">' + esc(b.status) + "</span>" +
+                (b.commissionedAt ? '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + esc(formatUtcShort(b.commissionedAt)) + "</div>" : "") +
+              "</td>" +
+              "<td>" +
+                '<div class="action-cell">' +
+                  '<button type="button" class="btn xs" data-action="edit-batch" data-id="' + esc(id) + '"' + (isCommissioned ? ' disabled title="Commissioned batches are audit-locked"' : "") + ">" +
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+                    "<span>Edit</span>" +
+                  "</button>" +
+                  '<button type="button" class="btn xs danger-outline icon-only" data-action="delete-batch" data-id="' + esc(id) + '" title="Delete" aria-label="Delete"' + (isCommissioned ? ' disabled title="Commissioned batches cannot be deleted"' : "") + ">" +
+                    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+                  "</button>" +
+                "</div>" +
+              "</td>" +
+            "</tr>"
+          );
+        }).join("");
+      }
+
+      function renderBatchInspector() {
+        var panel = document.getElementById("batchInspectorPanel");
+        var assetsPanel = document.getElementById("commissionedAssetsPanel");
+        if (!panel || !assetsPanel) return;
+
+        var sel = getSelectedBatch();
+        var pMap = buildLookup(state.data.ReaProperty);
+        var cMap = buildLookup(state.data.ReaCdeContainer);
+        var assets = state.data.OpsOperationsAsset || [];
+        var wos = state.data.OpsMaintenanceWorkOrder || [];
+
+        if (!sel) {
+          panel.innerHTML = '<div class="panel-pad" style="color:var(--muted);">Select a COBie validation batch to inspect deficiencies and commissioning eligibility.</div>';
+          assetsPanel.innerHTML = "";
+          return;
+        }
+
+        var warns = sel.missingAttributeWarnings || [];
+        var critWarns = warns.filter(function (w) { return w.severity === "CRITICAL"; });
+        var prop = pMap[sel.targetPropertyId];
+        var cont = cMap[sel.containerId];
+
+        var worksheets = [
+          { name: "Facility", ok: true },
+          { name: "Floor", ok: true },
+          { name: "Space", ok: Number(sel.facilitySpacesCount) > 0 },
+          { name: "Zone", ok: true },
+          { name: "Type", ok: !warns.some(function (w) { return w.field === "ComponentType"; }) },
+          { name: "Component", ok: !warns.some(function (w) { return w.field === "SerialNumber" || w.field === "AssetIdentifier"; }) },
+          { name: "System", ok: true },
+          { name: "Spare", ok: !warns.some(function (w) { return w.field === "SparePartLeadTime"; }) },
+          { name: "Job / Warranty", ok: !warns.some(function (w) { return String(w.field || "").indexOf("Warranty") === 0; }) }
+        ];
+
+        var canCommission = sel.status !== "COMMISSIONED" && (
+          critWarns.length === 0 || (state.ownerWaiverEnabled && state.waiverWorkItemId.trim().length > 0)
+        );
+
+        var gateHtml = "";
+        if (sel.status === "COMMISSIONED") {
+          gateHtml =
+            '<div class="gate-banner commissioned">' +
+              "<strong>Commissioned into EAM Assets (`OpsOperationsAsset`)</strong>" +
+              "<span>Completed " + esc(formatUtcShort(sel.commissionedAt)) + ". Equipment serials, warranties, and `ifcGuid` links are live in Operations &amp; Maintenance.</span>" +
+            "</div>";
+        } else if (critWarns.length > 0) {
+          gateHtml =
+            '<div class="gate-banner blocked">' +
+              "<strong>COBie Commissioning Gate Blocked (" + critWarns.length + " CRITICAL gaps)</strong>" +
+              "<span>`CommissionCobieBatch` blocks transition to `COMMISSIONED` while `SerialNumber`, `WarrantyStart`, `AssetIdentifier`, or `ComponentType` deficiencies remain unresolved — unless waived via an approved Owner `WorkItem`.</span>" +
+              '<label class="toggle-row" for="ownerWaiverSwitch">' +
+                '<span style="font-size:12px;font-weight:600;color:var(--ink);">Owner `WorkItem` Exception Waiver</span>' +
+                '<input id="ownerWaiverSwitch" type="checkbox" switch ' + (state.ownerWaiverEnabled ? "checked" : "") + " />" +
+              "</label>" +
+              (state.ownerWaiverEnabled
+                ? '<div class="field"><label for="waiverWorkItemInput">Approved Owner WorkItem ID</label><input id="waiverWorkItemInput" class="mono" type="text" value="' + esc(state.waiverWorkItemId) + '" placeholder="e.g. WI-OWN-2026-091" /></div>'
+                : "") +
+            "</div>";
+        } else {
+          gateHtml =
+            '<div class="gate-banner ready">' +
+              "<strong>COBie Gate Passed — Ready for 1-Click EAM Commissioning</strong>" +
+              "<span>0 CRITICAL missing attributes detected across " + (sel.maintainableAssetsCount || 0) + " equipment items.</span>" +
+            "</div>";
+        }
+
+        var warnsHtml = warns.length === 0
+          ? '<div style="padding:12px;border-radius:10px;border:1px dashed var(--border-strong);text-align:center;font-size:12.5px;color:var(--emerald);font-weight:600;">Zero missing attribute warnings on ' + esc(sel.batchCode) + "</div>"
+          : warns.map(function (w, idx) {
+              var sevClass = w.severity === "CRITICAL" ? "tag-quarantine" : (w.severity === "WARNING" ? "tag-warning" : "tag-archived");
+              return (
+                '<div class="warning-item ' + (w.severity === "CRITICAL" ? "critical" : "") + '">' +
+                  '<div class="warning-item-top">' +
+                    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                      '<span class="tag ' + sevClass + '">' + esc(w.severity) + "</span>" +
+                      '<strong class="mono" style="font-size:12px;">' + esc(w.field) + "</strong>" +
+                    "</div>" +
+                    '<button type="button" class="btn xs" data-action="remediate-warning" data-batch-id="' + esc(getEntityId(sel)) + '" data-index="' + idx + '">Remediate</button>' +
+                  "</div>" +
+                  '<div style="font-size:12.5px;color:var(--ink);">' + esc(w.message) + "</div>" +
+                  '<div style="font-size:11px;color:var(--muted);">ifcGuid: <span class="mono">' + esc(w.ifcGuid) + "</span></div>" +
+                "</div>"
+              );
+            }).join("");
+
+        panel.innerHTML =
+          '<div class="panel-head">' +
+            "<div>" +
+              '<h2 class="panel-title mono">' + esc(sel.batchCode) + " — Gate Inspector</h2>" +
+              '<p class="panel-sub">' + esc(prop ? prop.name : "Facility") + " · " + esc(cont ? cont.code : "CDE") + " · v" + (sel.version || 1) + "</p>" +
+            "</div>" +
+            '<span class="tag ' + statusTagClass(sel.status) + '">' + esc(sel.status) + "</span>" +
+          "</div>" +
+          '<div class="panel-pad" style="display:flex;flex-direction:column;gap:14px;">' +
+            '<div>' +
+              '<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:7px;">COBie 2.4 Dataset Worksheets</div>' +
+              '<div class="cobie-sheets-grid">' +
+                worksheets.map(function (ws) {
+                  return '<div class="cobie-sheet-pill ' + (ws.ok ? "ok" : "gap") + '"><span>' + esc(ws.name) + '</span><span>' + (ws.ok ? "OK" : "Gap") + "</span></div>";
+                }).join("") +
+              "</div>" +
+            "</div>" +
+            gateHtml +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              (sel.status !== "COMMISSIONED"
+                ? '<button type="button" id="btnCommissionBatch" class="btn sm primary" data-action="commission-batch" data-id="' + esc(getEntityId(sel)) + '"' + (canCommission ? "" : " disabled") + ' style="color: #ffffff !important;flex:1;">Commission to OpsOperationsAsset &amp; PM</button>'
+                : "") +
+              '<button type="button" class="btn sm" data-action="export-cobie" data-id="' + esc(getEntityId(sel)) + '">Export COBie JSON</button>' +
+            "</div>" +
+            '<div>' +
+              '<div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:7px;">Missing Attribute Deficiencies (' + warns.length + ")</div>" +
+              '<div style="display:flex;flex-direction:column;gap:8px;">' + warnsHtml + "</div>" +
+            "</div>" +
+          "</div>";
+
+        // Commissioned OpsOperationsAsset & OpsMaintenanceWorkOrder list scoped to targetPropertyId (or all if none)
+        var linkedAssets = assets.filter(function (a) {
+          return !sel.targetPropertyId || a.facilityId === sel.targetPropertyId;
+        });
+        if (linkedAssets.length === 0) linkedAssets = assets.slice(0, 3);
+
+        assetsPanel.innerHTML =
+          '<div class="panel-head">' +
+            "<div>" +
+              '<h2 class="panel-title">Commissioned `OpsOperationsAsset` &amp; `PM` Links (`BIM-021`)</h2>' +
+              '<p class="panel-sub">Preserves `ifcGuid` for 3D equipment pinpointing during facility maintenance.</p>' +
+            "</div>" +
+            '<span class="tag tag-published tabular">' + linkedAssets.length + " Assets</span>" +
+          "</div>" +
+          '<div class="panel-pad" style="display:flex;flex-direction:column;gap:9px;">' +
+            linkedAssets.map(function (ast) {
+              var aid = getEntityId(ast);
+              var linkedWos = wos.filter(function (w) { return w.assetId === aid; });
+              var guid = ast.ifcGuid || ASSET_IFC_MAP[ast.assetTag] || "6mN8bVcX34Za9QWsd2ERty";
+              return (
+                '<div class="asset-card">' +
+                  '<div class="asset-card-head">' +
+                    '<strong class="mono" style="font-size:12.5px;color:var(--primary);">' + esc(ast.assetTag) + "</strong>" +
+                    '<span class="tag ' + (ast.status === "ACTIVE" ? "tag-published" : "tag-wip") + '">' + esc(ast.status) + "</span>" +
+                  "</div>" +
+                  '<div style="font-size:13px;font-weight:600;color:var(--ink);">' + esc(ast.name) + "</div>" +
+                  '<div style="font-size:11.5px;color:var(--muted);">S/N: <span class="mono">' + esc(ast.serialNumber) + '</span> · Warranty: ' + esc(ast.warrantyExpiry) + ' · ifcGuid: <span class="mono">' + esc(guid) + "</span></div>" +
+                  (linkedWos.length > 0
+                    ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">' +
+                        linkedWos.map(function (w) {
+                          return '<span class="tag tag-shared mono">' + esc(w.workOrderNumber) + " · " + esc(w.type) + " (" + esc(w.status) + ")</span>";
+                        }).join("") +
+                      "</div>"
+                    : "") +
+                "</div>"
+              );
+            }).join("") +
+          "</div>";
+      }
+
+      function getFilteredQtoAssemblies() {
+        var term = (state.qtoFilters.search || "").trim().toLowerCase();
+        var cont = state.qtoFilters.containerCode || "ALL";
+        var disc = state.qtoFilters.discipline || "ALL";
+
+        return QTO_ASSEMBLIES.filter(function (q) {
+          if (cont !== "ALL" && q.containerCode !== cont) return false;
+          if (disc !== "ALL" && q.discipline !== disc) return false;
+          if (term) {
+            var hay = [q.ifcClass, q.assembly, q.uniclass, q.csi, q.modelCode, q.discipline].join(" ").toLowerCase();
+            if (hay.indexOf(term) === -1) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderQtoStudio() {
+        var summaryBar = document.getElementById("qtoSummaryBar");
+        var tbody = document.getElementById("qtoTableBody");
+        var logBox = document.getElementById("qtoExportLog");
+        if (!summaryBar || !tbody || !logBox) return;
+
+        var rows = getFilteredQtoAssemblies();
+        var selectedRows = rows.filter(function (r) { return Boolean(state.qtoSelectedIds[r.id]); });
+        var totalElements = selectedRows.reduce(function (acc, r) { return acc + r.elementCount; }, 0);
+        var syncedCount = QTO_ASSEMBLIES.filter(function (r) { return r.synced; }).length;
+        var mList = state.data.ReaBimModel || [];
+        var modelIdByCode = {};
+        mList.forEach(function (m) { modelIdByCode[m.modelCode] = getEntityId(m); });
+
+        summaryBar.innerHTML =
+          '<div class="qto-pill-card"><div><div class="metric-label">Selected Assemblies</div><strong class="tabular" style="font-size:20px;">' + selectedRows.length + " / " + rows.length + '</strong></div><span class="tag tag-shared">Ready for #148</span></div>' +
+          '<div class="qto-pill-card"><div><div class="metric-label">Indexed `IfcElement`s</div><strong class="tabular" style="font-size:20px;">' + totalElements.toLocaleString() + '</strong></div><span class="tag tag-wip">IFC 4.3 / 2x3</span></div>' +
+          '<div class="qto-pill-card"><div><div class="metric-label">`#148` Synced Lines</div><strong class="tabular" style="font-size:20px;">' + syncedCount + " / " + QTO_ASSEMBLIES.length + '</strong></div><span class="tag tag-published">Takeoff Parity</span></div>';
+
+        var useImperial = state.qtoFilters.units === "imperial";
+        var useCsi = state.qtoFilters.scheme === "csi";
+
+        tbody.innerHTML = rows.map(function (q) {
+          var checked = Boolean(state.qtoSelectedIds[q.id]);
+          var code = useCsi ? q.csi : q.uniclass;
+          var qtyVal = useImperial ? q.imperialQty : q.metricQty;
+          var qtyUnit = useImperial ? q.imperialUnit : q.metricUnit;
+          var mid = modelIdByCode[q.modelCode] || "prv-mdl-01";
+          var dColor = DISC_COLORS[q.discipline] || "#64748b";
+
+          return (
+            "<tr>" +
+              '<td><input type="checkbox" class="qto-row-check" data-qto-id="' + esc(q.id) + '" ' + (checked ? "checked" : "") + ' aria-label="Select ' + esc(q.assembly) + '" /></td>' +
+              "<td>" +
+                '<div style="font-weight:700;color:var(--ink);">' + esc(q.assembly) + "</div>" +
+                '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;"><span class="mono">' + esc(q.ifcClass) + '</span> · <span class="tabular">' + q.elementCount.toLocaleString() + " elements</span></div>" +
+              "</td>" +
+              '<td><span class="tag tag-archived mono">' + esc(code) + "</span></td>" +
+              '<td><a class="primary-id-link mono" href="#/sheet-model-detail/' + encodeURIComponent(mid) + '" data-nav-route="sheet-model-detail" data-nav-id="' + esc(mid) + '">' + esc(q.modelCode) + "</a></td>" +
+              '<td><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;"><span class="disc-dot" style="background:' + dColor + ';"></span>' + esc(q.discipline) + "</span></td>" +
+              '<td class="tabular"><strong>' + Number(qtyVal).toLocaleString(undefined, { maximumFractionDigits: 1 }) + "</strong> <span style=\"color:var(--muted);\">" + esc(qtyUnit) + "</span></td>" +
+              "<td>" + (q.synced ? '<span class="tag tag-published">SYNCED TO #148</span>' : '<span class="tag tag-warning">PENDING EXPORT</span>') + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        logBox.innerHTML = state.qtoExportLog.map(function (entry) {
+          return (
+            '<div class="export-log-row">' +
+              '<div><strong class="mono" style="color:var(--primary);">' + esc(entry.key) + "</strong> · " + esc(entry.target) + "</div>" +
+              '<div style="color:var(--muted);">' + entry.assemblies + " assemblies pushed by <strong>" + esc(entry.estimator) + '</strong> · <span class="mono">' + esc(formatUtcShort(entry.timestamp)) + "</span></div>" +
+            "</div>"
+          );
+        }).join("");
+      }
+
+      function renderSpacesStudio() {
+        var bomaStrip = document.getElementById("bomaSummaryStrip");
+        var tbody = document.getElementById("spacesTableBody");
+        var svgBox = document.getElementById("spaceSvgContainer");
+        var inspector = document.getElementById("selectedSpaceInspector");
+        var mapBadge = document.getElementById("spaceMapBadge");
+        if (!bomaStrip || !tbody || !svgBox || !inspector) return;
+
+        var units = state.data.ReaUnit || [];
+        var pMap = buildLookup(state.data.ReaProperty);
+        var term = (state.spaceFilters.search || "").trim().toLowerCase();
+        var propFilter = state.spaceFilters.propertyId || "ALL";
+        var occFilter = state.spaceFilters.occupancy || "ALL";
+
+        var filtered = units.filter(function (u) {
+          if (propFilter !== "ALL" && u.propertyId !== propFilter) return false;
+          if (occFilter !== "ALL" && u.occupancyStatus !== occFilter) return false;
+          if (term) {
+            var hay = [u.unitNumber, u.buildingName, u.floor, u.occupancyStatus, (u.amenities || []).join(" ")].join(" ").toLowerCase();
+            if (hay.indexOf(term) === -1) return false;
+          }
+          return true;
+        });
+
+        var totalNetSqFt = units.reduce(function (acc, u) { return acc + (Number(u.rentableAreaSqFt) || 0); }, 0);
+        var totalGrossSqFt = (state.data.ReaProperty || []).reduce(function (acc, p) { return acc + (Number(p.grossAreaSqFt) || 0); }, 0);
+        var totalMetricM2 = Math.round(totalNetSqFt * 0.092903);
+
+        bomaStrip.innerHTML =
+          '<div class="metric-card"><div class="metric-label">Indexed `IfcSpace` Rooms</div><div class="metric-value tabular">' + units.length + '</div><div class="metric-sub"><span>Synced to `#141` ReaUnit</span></div></div>' +
+          '<div class="metric-card"><div class="metric-label">Net Rentable (BOMA)</div><div class="metric-value accent tabular">' + totalNetSqFt.toLocaleString() + ' sf</div><div class="metric-sub"><span class="tabular">' + totalMetricM2.toLocaleString() + " m² IPMS</span></div></div>" +
+          '<div class="metric-card"><div class="metric-label">Portfolio Gross Area</div><div class="metric-value tabular">' + totalGrossSqFt.toLocaleString() + ' sf</div><div class="metric-sub"><span>Across ' + (state.data.ReaProperty || []).length + " properties</span></div></div>" +
+          '<div class="metric-card"><div class="metric-label">Last `#146` Space Sync</div><div class="metric-value tabular" style="font-size:17px;">' + esc(formatUtcShort(state.spacesSyncedAt)) + '</div><div class="metric-sub"><span class="tag tag-published">Space Parity OK</span></div></div>';
+
+        tbody.innerHTML = filtered.map(function (u) {
+          var uid = getEntityId(u);
+          var prop = pMap[u.propertyId];
+          var isSel = uid === state.selectedSpaceId;
+          var sqM = Math.round((Number(u.rentableAreaSqFt) || 0) * 0.092903);
+          var ams = (u.amenities || []).slice(0, 2).map(function (a) {
+            return '<span class="tag tag-archived">' + esc(a) + "</span>";
+          }).join(" ");
+
+          return (
+            '<tr class="' + (isSel ? "row-selected" : "") + '">' +
+              '<td><button type="button" class="primary-id-link mono" data-action="select-space" data-id="' + esc(uid) + '">' + esc(u.unitNumber) + "</button></td>" +
+              "<td><div style=\"font-weight:600;\">" + esc(prop ? prop.name : u.buildingName) + '</div><div style="font-size:11.5px;color:var(--muted);">Level ' + esc(u.floor || "01") + "</div></td>" +
+              '<td><span class="tag tag-shared">' + esc(u.occupancyStatus || "ACTIVE") + "</span></td>" +
+              '<td class="tabular"><strong>' + Number(u.rentableAreaSqFt || 0).toLocaleString() + ' sq ft</strong><div style="font-size:11.5px;color:var(--muted);">' + sqM.toLocaleString() + " m²</div></td>" +
+              "<td>" + (ams || "—") + "</td>" +
+              '<td><span class="tag tag-published">#141 &amp; #146 Live</span></td>' +
+            "</tr>"
+          );
+        }).join("");
+
+        var selSpace = units.find(function (u) { return getEntityId(u) === state.selectedSpaceId; }) || filtered[0] || units[0];
+        if (selSpace) {
+          state.selectedSpaceId = getEntityId(selSpace);
+          var selProp = pMap[selSpace.propertyId];
+          if (mapBadge) mapBadge.textContent = selProp ? selProp.code : "PROP-MMT-01";
+
+          var samePropUnits = units.filter(function (u) { return u.propertyId === selSpace.propertyId; });
+          var polys = samePropUnits.map(function (u, idx) {
+            var uid = getEntityId(u);
+            var active = uid === getEntityId(selSpace);
+            var geom = SPACE_POLYGONS[u.unitNumber] || { x: 24 + (idx % 2) * 190, y: 24 + Math.floor(idx / 2) * 110, w: 170, h: 90, color: "#6854df", label: u.unitNumber };
+            return (
+              '<g class="space-polygon" data-action="select-space" data-id="' + esc(uid) + '">' +
+                '<rect x="' + geom.x + '" y="' + geom.y + '" width="' + geom.w + '" height="' + geom.h + '" rx="8" fill="' + geom.color + '" fill-opacity="' + (active ? "0.42" : "0.18") + '" stroke="' + (active ? "#ffffff" : geom.color) + '" stroke-width="' + (active ? "2.5" : "1.5") + '" />' +
+                '<text x="' + (geom.x + 12) + '" y="' + (geom.y + 26) + '" fill="#ffffff" font-size="12" font-weight="700" font-family="ui-monospace, monospace">' + esc(u.unitNumber) + "</text>" +
+                '<text x="' + (geom.x + 12) + '" y="' + (geom.y + 44) + '" fill="#c4c9e2" font-size="11">' + Number(u.rentableAreaSqFt || 0).toLocaleString() + " sq ft</text>" +
+              "</g>"
+            );
+          }).join("");
+
+          svgBox.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:11.5px;color:#c4c9e2;">' +
+              "<span>" + esc(selProp ? selProp.name : selSpace.buildingName) + " · BOMA / IPMS Plan</span>" +
+              '<span class="mono">Level ' + esc(selSpace.floor || "01") + "</span>" +
+            "</div>" +
+            '<svg viewBox="0 0 420 236" width="100%" height="210" role="img" aria-label="IfcSpace floor plate polygon map">' +
+              '<defs><pattern id="gridPat" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/></pattern></defs>' +
+              '<rect width="420" height="236" rx="8" fill="url(#gridPat)" />' +
+              polys +
+            "</svg>";
+
+          inspector.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+              '<strong class="mono" style="color:var(--primary);font-size:13.5px;">' + esc(selSpace.unitNumber) + "</strong>" +
+              '<span class="tag tag-shared">' + esc(selSpace.occupancyStatus) + "</span>" +
+            "</div>" +
+            '<div style="font-size:12.5px;color:var(--ink);margin-bottom:6px;"><strong>' + Number(selSpace.rentableAreaSqFt || 0).toLocaleString() + " sq ft</strong> (" + Math.round(Number(selSpace.rentableAreaSqFt || 0) * 0.092903) + ' m²) · Floor ' + esc(selSpace.floor || "01") + "</div>" +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+              (selSpace.amenities || []).map(function (a) { return '<span class="tag tag-archived">' + esc(a) + "</span>"; }).join("") +
+            "</div>";
+        }
+      }
+
+      function selectStudio(studioKey, moveFocus) {
+        state.activeStudio = studioKey;
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('.studio-tab[role="tab"]'));
+        var panels = {
+          cobie: document.getElementById("panel-cobie"),
+          qto: document.getElementById("panel-qto"),
+          spaces: document.getElementById("panel-spaces")
+        };
+
+        tabs.forEach(function (t) {
+          var active = t.getAttribute("data-studio") === studioKey;
+          t.setAttribute("aria-selected", active ? "true" : "false");
+          if (active) {
+            t.setAttribute("focusgroupstart", "");
+            if (!Object.hasOwn(HTMLElement.prototype, "focusGroup")) t.setAttribute("tabindex", "0");
+            t.scrollIntoView({ block: "nearest", inline: "nearest" });
+            if (moveFocus) t.focus();
+          } else {
+            t.removeAttribute("focusgroupstart");
+            if (!Object.hasOwn(HTMLElement.prototype, "focusGroup")) t.setAttribute("tabindex", "-1");
+          }
+        });
+
+        Object.keys(panels).forEach(function (k) {
+          var p = panels[k];
+          if (!p) return;
+          if (k === studioKey) {
+            p.removeAttribute("hidden");
+            p.setAttribute("tabindex", "0");
+          } else {
+            p.setAttribute("hidden", "until-found");
+            p.removeAttribute("tabindex");
+          }
+        });
+      }
+
+      function computeAskRapiderAnswer(promptText) {
+        var q = String(promptText || "").toLowerCase();
+        var batches = state.data.ReaCobieHandoverBatch || [];
+        var mmtL3 = batches.find(function (b) { return b.batchCode === "COBIE-2026-MMT-L3"; });
+        var mmtL1 = batches.find(function (b) { return b.batchCode === "COBIE-2026-MMT-L1"; });
+        var assets = state.data.OpsOperationsAsset || [];
+        var units = state.data.ReaUnit || [];
+
+        if (q.indexOf("qto") !== -1 || q.indexOf("148") !== -1 || q.indexOf("quantity") !== -1) {
+          var pending = QTO_ASSEMBLIES.filter(function (a) { return !a.synced; });
+          return (
+            "<strong>IfcElement QTO Summary for `#148` Cost Estimation:</strong><br/>" +
+            "• <strong>" + QTO_ASSEMBLIES.length + "</strong> Uniclass/CSI assembly groups indexed across `ARCH`, `STRUCT`, `MEP_HVAC`, `MEP_PLUMB`, `MEP_ELEC`, and `CIVIL`.<br/>" +
+            "• <strong>" + pending.length + " assemblies pending `#148` push:</strong> " + pending.map(function (p) { return "<code>" + esc(p.ifcClass) + "</code> (" + p.metricQty + " " + esc(p.metricUnit) + ")"; }).join(", ") + "."
+          );
+        }
+
+        if (q.indexOf("space") !== -1 || q.indexOf("boma") !== -1 || q.indexOf("141") !== -1 || q.indexOf("146") !== -1) {
+          var netSf = units.reduce(function (acc, u) { return acc + (Number(u.rentableAreaSqFt) || 0); }, 0);
+          return (
+            "<strong>IfcSpace BOMA / IPMS Space Sync (`#141` &amp; `#146`):</strong><br/>" +
+            "• <strong>" + units.length + "</strong> verified room polygons totaling <strong>" + netSf.toLocaleString() + " sq ft</strong>.<br/>" +
+            "• Includes `LVL03-OR-301` (4,850 sq ft), `LVL03-COR-3B` (2,140 sq ft), `LVL04-MECH-401` (3,620 sq ft), `B1-HALL-A` (18,400 sq ft), and `CONC-L1-104` (1,920 sq ft)."
+          );
+        }
+
+        if (q.indexOf("asset") !== -1 || q.indexOf("work order") !== -1 || q.indexOf("pm") !== -1 || q.indexOf("commission") !== -1) {
+          return (
+            "<strong>Commissioned `OpsOperationsAsset` &amp; Maintenance Registry (`BIM-021`):</strong><br/>" +
+            assets.map(function (a) {
+              var g = ASSET_IFC_MAP[a.assetTag] || "6mN8bVcX34Za9QWsd2ERty";
+              return "• <code>" + esc(a.assetTag) + "</code> — " + esc(a.name) + " (S/N <code>" + esc(a.serialNumber) + "</code>, ifcGuid <code>" + esc(g) + "</code>)";
+            }).join("<br/>")
+          );
+        }
+
+        var l1Gaps = mmtL1 ? (mmtL1.missingAttributeWarnings || []) : [];
+        return (
+          "<strong>COBie B1 Gate Comparison (`COBIE-2026-MMT-L3` vs `COBIE-2026-MMT-L1`):</strong><br/>" +
+          "• <strong>" + esc(mmtL3 ? mmtL3.batchCode : "COBIE-2026-MMT-L3") + ":</strong> <code>" + (mmtL3 ? mmtL3.completenessPct : 98.5) + "%</code> (<code>" + esc(mmtL3 ? mmtL3.status : "READY_FOR_HANDOVER") + "</code>) — 0 CRITICAL blockers; ready for 1-click commissioning.<br/>" +
+          "• <strong>" + esc(mmtL1 ? mmtL1.batchCode : "COBIE-2026-MMT-L1") + ":</strong> <code>" + (mmtL1 ? mmtL1.completenessPct : 78.2) + "%</code> (<code>" + esc(mmtL1 ? mmtL1.status : "DEFICIENT") + "</code>) — blocked by <strong>" + l1Gaps.length + "</strong> CRITICAL gaps:<br/>" +
+          l1Gaps.map(function (w) { return "&nbsp;&nbsp;- <code>" + esc(w.field) + "</code> (ifcGuid <code>" + esc(w.ifcGuid) + "</code>): " + esc(w.message); }).join("<br/>")
+        );
+      }
+
+      function clearAllCobieFilters() {
+        state.cobieFilters = { search: "", containerId: "ALL", status: "ALL" };
+        var s = document.getElementById("cobieSearch");
+        var c = document.getElementById("cobieContainerFilter");
+        if (s) s.value = "";
+        if (c) c.value = "ALL";
+        document.querySelectorAll('[data-action="cobie-status"]').forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-status") === "ALL");
+        });
+        renderCobieTable();
+      }
+      window.clearAllFilters = clearAllCobieFilters;
+
+      function openBatchFormDialog(editBatch) {
+        var title = document.getElementById("batchFormTitle");
+        var models = state.data.ReaBimModel || [];
+        var checksEl = document.getElementById("bfModelChecks");
+        var selModels = editBatch ? (editBatch.asBuiltModelIds || []) : (models[0] ? [getEntityId(models[0])] : []);
+
+        if (checksEl) {
+          checksEl.innerHTML = models.map(function (m) {
+            var mid = getEntityId(m);
+            return '<label class="check-row"><input type="checkbox" name="bfModels" value="' + esc(mid) + '" ' + (selModels.indexOf(mid) !== -1 ? "checked" : "") + ' /><span class="mono">' + esc(m.modelCode) + "</span></label>";
+          }).join("");
+        }
+
+        if (editBatch) {
+          if (title) title.textContent = "Edit Batch " + (editBatch.batchCode || "");
+          document.getElementById("bfEditId").value = getEntityId(editBatch);
+          document.getElementById("bfBatchCode").value = editBatch.batchCode || "";
+          document.getElementById("bfContainerId").value = editBatch.containerId || "";
+          document.getElementById("bfPropertyId").value = editBatch.targetPropertyId || "";
+          document.getElementById("bfStatus").value = editBatch.status || "VALIDATING";
+          document.getElementById("bfCompleteness").value = editBatch.completenessPct != null ? editBatch.completenessPct : 90;
+          document.getElementById("bfSpacesCount").value = editBatch.facilitySpacesCount != null ? editBatch.facilitySpacesCount : 24;
+          document.getElementById("bfAssetsCount").value = editBatch.maintainableAssetsCount != null ? editBatch.maintainableAssetsCount : 48;
+        } else {
+          if (title) title.textContent = "Run COBie Validation Batch";
+          document.getElementById("bfEditId").value = "";
+          document.getElementById("bfBatchCode").value = "COBIE-2026-MMT-L4";
+          document.getElementById("bfStatus").value = "VALIDATING";
+          document.getElementById("bfCompleteness").value = "94.5";
+          document.getElementById("bfSpacesCount").value = "44";
+          document.getElementById("bfAssetsCount").value = "76";
+        }
+        openDialog("batchFormDialog");
+      }
+
+      async function executeCommissionBatch(batchId) {
+        var batches = state.data.ReaCobieHandoverBatch || [];
+        var target = batches.find(function (b) { return getEntityId(b) === batchId; });
+        if (!target) return;
+        var critCount = (target.missingAttributeWarnings || []).filter(function (w) { return w.severity === "CRITICAL"; }).length;
+        if (critCount > 0 && !(state.ownerWaiverEnabled && state.waiverWorkItemId.trim())) {
+          showToast("COBie Gate Blocked: resolve " + critCount + " CRITICAL deficiencies or attach an Owner WorkItem waiver.", "error");
+          return;
+        }
+
+        var btn = document.getElementById("btnCommissionBatch");
+        var orig = btn ? btn.innerHTML : "";
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Commissioning...";
+        }
+        try {
+          var nowIso = new Date().toISOString();
+          var patch = {
+            status: "COMMISSIONED",
+            commissionedAt: nowIso,
+            version: (Number(target.version) || 1) + 1
+          };
+          state.data.ReaCobieHandoverBatch = batches.map(function (b) {
+            return getEntityId(b) === batchId ? Object.assign({}, b, patch) : b;
+          });
+          if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+            await window.rapiderApi.updateById("ReaCobieHandoverBatch", batchId, patch);
+            clearSwrEntityCache("ReaCobieHandoverBatch");
+            if (typeof window.rapiderApi.broadcast === "function") {
+              window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaCobieHandoverBatch", id: batchId, event: "rea.cobie_handover.commissioned" });
+            }
+          }
+          renderAll();
+          showToast("Commissioned " + target.batchCode + " (" + (target.maintainableAssetsCount || 0) + " assets) into OpsOperationsAsset & Maintenance.", "success");
+        } catch (err) {
+          showToast("Commissioning failed: " + (err && err.message ? err.message : "Error"), "error");
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+          }
+        }
+      }
+
+      function renderAll() {
+        renderCockpit();
+        renderBatchRingStrip();
+        renderCobieTable();
+        renderBatchInspector();
+        renderQtoStudio();
+        renderSpacesStudio();
+      }
+
+      function bindEvents() {
+        // Accessible Studio Tablist
+        var tablist = document.querySelector('.studio-tablist[role="tablist"]');
+        if (tablist) {
+          tablist.addEventListener("click", function (e) {
+            var tab = e.target && e.target.closest ? e.target.closest('[role="tab"]') : null;
+            if (!tab) return;
+            selectStudio(tab.getAttribute("data-studio"), false);
+          });
+          if (!Object.hasOwn(HTMLElement.prototype, "focusGroup")) {
+            tablist.addEventListener("keydown", function (e) {
+              var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
+              var idx = tabs.indexOf(document.activeElement);
+              if (idx === -1) return;
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                selectStudio(tabs[(idx + 1) % tabs.length].getAttribute("data-studio"), true);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                selectStudio(tabs[(idx - 1 + tabs.length) % tabs.length].getAttribute("data-studio"), true);
+              } else if (e.key === "Home") {
+                e.preventDefault();
+                selectStudio(tabs[0].getAttribute("data-studio"), true);
+              } else if (e.key === "End") {
+                e.preventDefault();
+                selectStudio(tabs[tabs.length - 1].getAttribute("data-studio"), true);
+              }
+            });
+          }
+        }
+
+        // search-hidden-content: sync active studio on Find-in-Page match
+        var panelsRoot = document.getElementById("studioPanelsRoot");
+        if (panelsRoot) {
+          panelsRoot.addEventListener("beforematch", function (e) {
+            var panel = e.target && e.target.closest ? e.target.closest('[role="tabpanel"]') : null;
+            if (panel && panel.id) {
+              selectStudio(panel.id.replace("panel-", ""), false);
+            }
+          });
+          if (!("onbeforematch" in HTMLElement.prototype)) {
+            document.querySelectorAll('[hidden="until-found"]').forEach(function (el) {
+              el.setAttribute("hidden", "");
+            });
+          }
+        }
+
+        // Search & Filter controls
+        var cobieSearch = document.getElementById("cobieSearch");
+        if (cobieSearch) {
+          cobieSearch.addEventListener("input", function () {
+            state.cobieFilters.search = cobieSearch.value;
+            renderCobieTable();
+          });
+        }
+        var cobieCont = document.getElementById("cobieContainerFilter");
+        if (cobieCont) {
+          cobieCont.addEventListener("change", function () {
+            state.cobieFilters.containerId = cobieCont.value;
+            renderCobieTable();
+          });
+        }
+
+        var qtoSearch = document.getElementById("qtoSearch");
+        if (qtoSearch) {
+          qtoSearch.addEventListener("input", function () {
+            state.qtoFilters.search = qtoSearch.value;
+            renderQtoStudio();
+          });
+        }
+        var qtoCont = document.getElementById("qtoContainerFilter");
+        if (qtoCont) {
+          qtoCont.addEventListener("change", function () {
+            state.qtoFilters.containerCode = qtoCont.value;
+            renderQtoStudio();
+          });
+        }
+        var qtoDisc = document.getElementById("qtoDisciplineFilter");
+        if (qtoDisc) {
+          qtoDisc.addEventListener("change", function () {
+            state.qtoFilters.discipline = qtoDisc.value;
+            renderQtoStudio();
+          });
+        }
+        var qtoSelectAll = document.getElementById("qtoSelectAll");
+        if (qtoSelectAll) {
+          qtoSelectAll.addEventListener("change", function () {
+            getFilteredQtoAssemblies().forEach(function (q) {
+              state.qtoSelectedIds[q.id] = qtoSelectAll.checked;
+            });
+            renderQtoStudio();
+          });
+        }
+
+        var spaceSearch = document.getElementById("spaceSearch");
+        if (spaceSearch) {
+          spaceSearch.addEventListener("input", function () {
+            state.spaceFilters.search = spaceSearch.value;
+            renderSpacesStudio();
+          });
+        }
+        var spaceProp = document.getElementById("spacePropertyFilter");
+        if (spaceProp) {
+          spaceProp.addEventListener("change", function () {
+            state.spaceFilters.propertyId = spaceProp.value;
+            renderSpacesStudio();
+          });
+        }
+        var spaceOcc = document.getElementById("spaceOccupancyFilter");
+        if (spaceOcc) {
+          spaceOcc.addEventListener("change", function () {
+            state.spaceFilters.occupancy = spaceOcc.value;
+            renderSpacesStudio();
+          });
+        }
+
+        // Dynamic inspector inputs (Owner waiver switch & WorkItem ID)
+        document.addEventListener("change", function (e) {
+          var t = e.target;
+          if (!t) return;
+          if (t.id === "ownerWaiverSwitch") {
+            state.ownerWaiverEnabled = Boolean(t.checked);
+            renderBatchInspector();
+          } else if (t.classList && t.classList.contains("qto-row-check")) {
+            state.qtoSelectedIds[t.getAttribute("data-qto-id")] = Boolean(t.checked);
+            renderQtoStudio();
+          }
+        });
+
+        document.addEventListener("input", function (e) {
+          var t = e.target;
+          if (t && t.id === "waiverWorkItemInput") {
+            state.waiverWorkItemId = t.value;
+            var btn = document.getElementById("btnCommissionBatch");
+            if (btn) btn.disabled = !t.value.trim();
+          }
+        });
+
+        // Delegated Click Handlers
+        document.addEventListener("click", function (e) {
+          var navLink = e.target && e.target.closest ? e.target.closest("[data-nav-route]") : null;
+          if (navLink) {
+            e.preventDefault();
+            navigateToRoute(navLink.getAttribute("data-nav-route"), navLink.getAttribute("data-nav-id"));
+            return;
+          }
+
+          var btn = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+          if (!btn) return;
+          var act = btn.getAttribute("data-action");
+
+          if (act === "select-batch") {
+            state.selectedBatchId = btn.getAttribute("data-id");
+            state.ownerWaiverEnabled = false;
+            state.waiverWorkItemId = "";
+            renderCockpit();
+            renderBatchRingStrip();
+            renderCobieTable();
+            renderBatchInspector();
+          } else if (act === "focus-inspector") {
+            var insp = document.getElementById("batchInspectorPanel");
+            if (insp) insp.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          } else if (act === "cobie-status") {
+            state.cobieFilters.status = btn.getAttribute("data-status") || "ALL";
+            document.querySelectorAll('[data-action="cobie-status"]').forEach(function (p) {
+              p.classList.toggle("active", p === btn);
+            });
+            renderCobieTable();
+          } else if (act === "remove-cobie-chip") {
+            var key = btn.getAttribute("data-key");
+            if (key === "search") {
+              state.cobieFilters.search = "";
+              var s = document.getElementById("cobieSearch");
+              if (s) s.value = "";
+            } else if (key === "containerId") {
+              state.cobieFilters.containerId = "ALL";
+              var cf = document.getElementById("cobieContainerFilter");
+              if (cf) cf.value = "ALL";
+            } else if (key === "status") {
+              state.cobieFilters.status = "ALL";
+              document.querySelectorAll('[data-action="cobie-status"]').forEach(function (p) {
+                p.classList.toggle("active", p.getAttribute("data-status") === "ALL");
+              });
+            }
+            renderCobieTable();
+          } else if (act === "clear-cobie-filters") {
+            clearAllCobieFilters();
+          } else if (act === "new-batch") {
+            openBatchFormDialog(null);
+          } else if (act === "edit-batch") {
+            var eid = btn.getAttribute("data-id");
+            var batch = (state.data.ReaCobieHandoverBatch || []).find(function (b) { return getEntityId(b) === eid; });
+            if (batch) openBatchFormDialog(batch);
+          } else if (act === "delete-batch") {
+            var did = btn.getAttribute("data-id");
+            var target = (state.data.ReaCobieHandoverBatch || []).find(function (b) { return getEntityId(b) === did; });
+            if (!target) return;
+            if (target.status === "COMMISSIONED") {
+              showToast("Commissioned COBie batches are audit-locked and cannot be deleted.", "warning");
+              return;
+            }
+            state.pendingDeleteId = did;
+            var msg = document.getElementById("confirmDeleteMsg");
+            if (msg) msg.textContent = 'Are you sure you want to delete COBie batch "' + (target.batchCode || "Batch") + '"? This action cannot be undone.';
+            openDialog("confirmDeleteDialog");
+          } else if (act === "remediate-warning") {
+            var bid = btn.getAttribute("data-batch-id");
+            var wIdx = Number(btn.getAttribute("data-index"));
+            var bObj = (state.data.ReaCobieHandoverBatch || []).find(function (b) { return getEntityId(b) === bid; });
+            var warn = bObj && bObj.missingAttributeWarnings ? bObj.missingAttributeWarnings[wIdx] : null;
+            if (!bObj || !warn) return;
+            document.getElementById("remBatchId").value = bid;
+            document.getElementById("remWarnIndex").value = String(wIdx);
+            var sum = document.getElementById("remWarningSummary");
+            if (sum) {
+              sum.innerHTML =
+                '<div style="font-weight:700;margin-bottom:4px;">' + esc(bObj.batchCode) + ' · <span class="mono">' + esc(warn.field) + "</span></div>" +
+                '<div>' + esc(warn.message) + '</div><div style="font-size:11.5px;color:var(--muted);margin-top:4px;">ifcGuid: <span class="mono">' + esc(warn.ifcGuid) + "</span></div>";
+            }
+            document.getElementById("remValueInput").value = "";
+            openDialog("remediateDeficiencyDialog");
+          } else if (act === "commission-batch") {
+            executeCommissionBatch(btn.getAttribute("data-id"));
+          } else if (act === "export-cobie") {
+            var exId = btn.getAttribute("data-id") || state.selectedBatchId;
+            var exBatch = (state.data.ReaCobieHandoverBatch || []).find(function (b) { return getEntityId(b) === exId; });
+            if (!exBatch) return;
+            var payload = {
+              schema: "COBie-2.4-OpenBIM",
+              exportedAt: new Date().toISOString(),
+              batchCode: exBatch.batchCode,
+              completenessPct: exBatch.completenessPct,
+              status: exBatch.status,
+              facilitySpacesCount: exBatch.facilitySpacesCount,
+              maintainableAssetsCount: exBatch.maintainableAssetsCount,
+              missingAttributeWarnings: exBatch.missingAttributeWarnings || [],
+              commissionedAssets: state.data.OpsOperationsAsset || []
+            };
+            var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = (exBatch.batchCode || "cobie-handover") + ".json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            showToast("Exported COBie 2.4 workbook for " + exBatch.batchCode + ".", "success");
+          } else if (act === "qto-scheme") {
+            state.qtoFilters.scheme = btn.getAttribute("data-scheme") || "uniclass";
+            document.querySelectorAll('[data-action="qto-scheme"]').forEach(function (p) { p.classList.toggle("active", p === btn); });
+            renderQtoStudio();
+          } else if (act === "qto-units") {
+            state.qtoFilters.units = btn.getAttribute("data-units") || "metric";
+            document.querySelectorAll('[data-action="qto-units"]').forEach(function (p) { p.classList.toggle("active", p === btn); });
+            renderQtoStudio();
+          } else if (act === "push-qto") {
+            var selQto = QTO_ASSEMBLIES.filter(function (q) { return Boolean(state.qtoSelectedIds[q.id]); });
+            if (selQto.length === 0) {
+              showToast("Select at least one IfcElement assembly row before pushing to #148.", "warning");
+              return;
+            }
+            var origQtoHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.textContent = "Pushing QTO...";
+            try {
+              selQto.forEach(function (q) { q.synced = true; });
+              var stamp = new Date().toISOString();
+              var keyStr = "QTO-MMT-" + stamp.slice(11, 19).replace(/:/g, "");
+              state.qtoExportLog.unshift({
+                timestamp: stamp,
+                key: keyStr,
+                assemblies: selQto.length,
+                estimator: "Sofia Navarro",
+                target: "#148 Cost Estimation (JOB-2026-140)"
+              });
+              if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+                window.rapiderApi.broadcast("rea.qto_quantities.exported", {
+                  idempotencyKey: keyStr,
+                  assemblies: selQto.map(function (q) { return { ifcClass: q.ifcClass, code: q.uniclass, qty: q.metricQty, unit: q.metricUnit }; })
+                });
+              }
+              renderQtoStudio();
+              showToast("Pushed " + selQto.length + " grouped IfcElement takeoff assemblies to #148 Cost Estimation.", "success");
+            } finally {
+              btn.disabled = false;
+              btn.innerHTML = origQtoHtml;
+            }
+          } else if (act === "export-qto-csv") {
+            var useImp = state.qtoFilters.units === "imperial";
+            var lines = ["IfcClass,Assembly,Uniclass,CSI,Model,Discipline,Quantity,Unit"];
+            getFilteredQtoAssemblies().forEach(function (q) {
+              lines.push([
+                q.ifcClass,
+                '"' + q.assembly.replace(/"/g, '""') + '"',
+                q.uniclass,
+                q.csi,
+                q.modelCode,
+                q.discipline,
+                useImp ? q.imperialQty : q.metricQty,
+                useImp ? q.imperialUnit : q.metricUnit
+              ].join(","));
+            });
+            var csvBlob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            var csvUrl = URL.createObjectURL(csvBlob);
+            var link = document.createElement("a");
+            link.href = csvUrl;
+            link.download = "bim-qto-takeoff.csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(function () { URL.revokeObjectURL(csvUrl); }, 1000);
+            showToast("Downloaded QTO assembly takeoff CSV.", "success");
+          } else if (act === "select-space") {
+            state.selectedSpaceId = btn.getAttribute("data-id");
+            renderSpacesStudio();
+          } else if (act === "new-space") {
+            openDialog("spaceFormDialog");
+          } else if (act === "publish-spaces") {
+            state.spacesSyncedAt = new Date().toISOString();
+            if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+              window.rapiderApi.broadcast("IFCSPACE_PUBLISHED", {
+                count: (state.data.ReaUnit || []).length,
+                syncedAt: state.spacesSyncedAt
+              });
+            }
+            renderSpacesStudio();
+            showToast("Published " + (state.data.ReaUnit || []).length + " BOMA/IPMS IfcSpace polygons to #141 & #146.", "success");
+          } else if (act === "ai") {
+            var ans = document.getElementById("askRapiderAnswer");
+            var inp = document.getElementById("askRapiderInput");
+            var defaultQ = "Compare COBIE-2026-MMT-L3 (98.5% READY_FOR_HANDOVER) against COBIE-2026-MMT-L1 (78.2% DEFICIENT), list the 4 CRITICAL missing attributes blocking commissioning, and prepare the QTO export for #148.";
+            if (inp) inp.value = defaultQ;
+            if (ans) ans.innerHTML = computeAskRapiderAnswer(defaultQ);
+            openDialog("askRapiderDialog");
+          } else if (act === "ai-prompt") {
+            var pt = btn.getAttribute("data-prompt") || "";
+            var aiInp = document.getElementById("askRapiderInput");
+            var aiAns = document.getElementById("askRapiderAnswer");
+            if (aiInp) aiInp.value = pt;
+            if (aiAns) aiAns.innerHTML = computeAskRapiderAnswer(pt);
+          } else if (act === "close-dialog") {
+            closeDialog(btn.getAttribute("data-dialog"));
+          }
+        });
+
+        // Batch Create / Edit Submit
+        var bForm = document.getElementById("batchForm");
+        if (bForm) {
+          bForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var editId = document.getElementById("bfEditId").value.trim();
+            var modelIds = Array.prototype.slice.call(document.querySelectorAll('input[name="bfModels"]:checked')).map(function (c) { return c.value; });
+            var payload = {
+              batchCode: document.getElementById("bfBatchCode").value.trim().toUpperCase(),
+              containerId: document.getElementById("bfContainerId").value,
+              targetPropertyId: document.getElementById("bfPropertyId").value,
+              status: document.getElementById("bfStatus").value,
+              completenessPct: Number(document.getElementById("bfCompleteness").value) || 0,
+              facilitySpacesCount: Number(document.getElementById("bfSpacesCount").value) || 0,
+              maintainableAssetsCount: Number(document.getElementById("bfAssetsCount").value) || 0,
+              asBuiltModelIds: modelIds,
+              missingAttributeWarnings: [],
+              version: 1,
+              isDeleted: false
+            };
+
+            var btn = document.getElementById("btnSaveBatch");
+            var orig = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Saving...";
+            }
+            try {
+              if (editId) {
+                var existing = (state.data.ReaCobieHandoverBatch || []).find(function (b) { return getEntityId(b) === editId; });
+                payload.missingAttributeWarnings = existing ? (existing.missingAttributeWarnings || []) : [];
+                payload.version = (Number(existing && existing.version) || 1) + 1;
+                state.data.ReaCobieHandoverBatch = (state.data.ReaCobieHandoverBatch || []).map(function (b) {
+                  return getEntityId(b) === editId ? Object.assign({}, b, payload) : b;
+                });
+                if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                  await window.rapiderApi.updateById("ReaCobieHandoverBatch", editId, payload);
+                  clearSwrEntityCache("ReaCobieHandoverBatch");
+                  if (typeof window.rapiderApi.broadcast === "function") {
+                    window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaCobieHandoverBatch", id: editId });
+                  }
+                }
+                showToast("Updated COBie batch " + payload.batchCode + ".", "success");
+              } else {
+                var created = Object.assign({ id: "prv-cob-" + Date.now() }, payload);
+                if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                  var res = await window.rapiderApi.create("ReaCobieHandoverBatch", payload);
+                  if (res && getEntityId(res)) created = res;
+                  clearSwrEntityCache("ReaCobieHandoverBatch");
+                  if (typeof window.rapiderApi.broadcast === "function") {
+                    window.rapiderApi.broadcast("RECORD_CREATED", { entity: "ReaCobieHandoverBatch", id: getEntityId(created) });
+                  }
+                }
+                state.data.ReaCobieHandoverBatch = [created].concat(state.data.ReaCobieHandoverBatch || []);
+                state.selectedBatchId = getEntityId(created);
+                showToast("Created COBie validation batch " + payload.batchCode + ".", "success");
+              }
+              closeDialog("batchFormDialog");
+              renderAll();
+            } catch (err) {
+              showToast("Failed to save COBie batch: " + (err && err.message ? err.message : "Error"), "error");
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+              }
+            }
+          });
+        }
+
+        // Remediate Deficiency Submit
+        var remForm = document.getElementById("remediateForm");
+        if (remForm) {
+          remForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var bid = document.getElementById("remBatchId").value;
+            var idx = Number(document.getElementById("remWarnIndex").value);
+            var val = document.getElementById("remValueInput").value.trim();
+            if (!val) return;
+            var batch = (state.data.ReaCobieHandoverBatch || []).find(function (b) { return getEntityId(b) === bid; });
+            if (!batch) return;
+
+            var btn = document.getElementById("btnApplyRemediation");
+            var orig = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Applying...";
+            }
+            try {
+              var nextWarns = (batch.missingAttributeWarnings || []).filter(function (_, i) { return i !== idx; });
+              var nextCrit = nextWarns.filter(function (w) { return w.severity === "CRITICAL"; }).length;
+              var nextPct = nextWarns.length === 0 ? 100.0 : Math.min(99.5, Number(batch.completenessPct || 80) + 5.2);
+              var nextStatus = nextCrit === 0 ? "READY_FOR_HANDOVER" : batch.status;
+              var patch = {
+                missingAttributeWarnings: nextWarns,
+                completenessPct: Number(nextPct.toFixed(1)),
+                status: nextStatus,
+                version: (Number(batch.version) || 1) + 1
+              };
+
+              state.data.ReaCobieHandoverBatch = (state.data.ReaCobieHandoverBatch || []).map(function (b) {
+                return getEntityId(b) === bid ? Object.assign({}, b, patch) : b;
+              });
+              if (window.rapiderApi && typeof window.rapiderApi.updateById === "function") {
+                await window.rapiderApi.updateById("ReaCobieHandoverBatch", bid, patch);
+                clearSwrEntityCache("ReaCobieHandoverBatch");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaCobieHandoverBatch", id: bid });
+                }
+              }
+              closeDialog("remediateDeficiencyDialog");
+              renderAll();
+              showToast("Attribute remediated (" + val + "). Batch completeness updated to " + patch.completenessPct + "%.", "success");
+            } catch (err) {
+              showToast("Failed to remediate deficiency: " + (err && err.message ? err.message : "Error"), "error");
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+              }
+            }
+          });
+        }
+
+        // Register IfcSpace Submit
+        var spForm = document.getElementById("spaceForm");
+        if (spForm) {
+          spForm.addEventListener("submit", async function (e) {
+            e.preventDefault();
+            var pMap = buildLookup(state.data.ReaProperty);
+            var propId = document.getElementById("spPropertyId").value;
+            var prop = pMap[propId];
+            var amRaw = document.getElementById("spAmenities").value;
+            var ams = amRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+            var payload = {
+              propertyId: propId,
+              unitNumber: document.getElementById("spUnitNumber").value.trim().toUpperCase(),
+              buildingName: prop ? prop.name : "Meridian Medical Tower",
+              floor: document.getElementById("spFloor").value.trim(),
+              rentableAreaSqFt: Number(document.getElementById("spAreaSqFt").value) || 1200,
+              occupancyStatus: document.getElementById("spOccupancy").value,
+              amenities: ams,
+              status: "ACTIVE",
+              version: 1,
+              isDeleted: false
+            };
+
+            var btn = document.getElementById("btnSaveSpace");
+            var orig = btn ? btn.innerHTML : "";
+            if (btn) {
+              btn.disabled = true;
+              btn.textContent = "Syncing...";
+            }
+            try {
+              var created = Object.assign({ id: "prv-unit-" + Date.now() }, payload);
+              if (window.rapiderApi && typeof window.rapiderApi.create === "function") {
+                var res = await window.rapiderApi.create("ReaUnit", payload);
+                if (res && getEntityId(res)) created = res;
+                clearSwrEntityCache("ReaUnit");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_CREATED", { entity: "ReaUnit", id: getEntityId(created) });
+                }
+              }
+              state.data.ReaUnit = [created].concat(state.data.ReaUnit || []);
+              state.selectedSpaceId = getEntityId(created);
+              state.spacesSyncedAt = new Date().toISOString();
+              closeDialog("spaceFormDialog");
+              renderAll();
+              showToast("Synced IfcSpace " + payload.unitNumber + " to #141 & #146.", "success");
+            } catch (err) {
+              showToast("Failed to sync space: " + (err && err.message ? err.message : "Error"), "error");
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+              }
+            }
+          });
+        }
+
+        // Confirm Delete Batch
+        var delBtn = document.getElementById("rapiderConfirmOkBtn");
+        if (delBtn) {
+          delBtn.addEventListener("click", async function () {
+            var did = state.pendingDeleteId;
+            if (!did) return;
+            var orig = delBtn.textContent;
+            delBtn.disabled = true;
+            delBtn.textContent = "Deleting...";
+            try {
+              state.data.ReaCobieHandoverBatch = (state.data.ReaCobieHandoverBatch || []).filter(function (b) {
+                return getEntityId(b) !== did;
+              });
+              if (state.selectedBatchId === did) {
+                state.selectedBatchId = state.data.ReaCobieHandoverBatch[0] ? getEntityId(state.data.ReaCobieHandoverBatch[0]) : "";
+              }
+              renderAll();
+              if (window.rapiderApi && typeof window.rapiderApi.deleteById === "function") {
+                await window.rapiderApi.deleteById("ReaCobieHandoverBatch", did);
+                clearSwrEntityCache("ReaCobieHandoverBatch");
+                if (typeof window.rapiderApi.broadcast === "function") {
+                  window.rapiderApi.broadcast("RECORD_UPDATED", { entity: "ReaCobieHandoverBatch", id: did });
+                }
+              }
+              closeDialog("confirmDeleteDialog");
+              showToast("Deleted COBie validation batch.", "success");
+            } catch (err) {
+              showToast("Failed to delete batch: " + (err && err.message ? err.message : "Error"), "error");
+              await loadData();
+            } finally {
+              delBtn.disabled = false;
+              delBtn.textContent = orig;
+              state.pendingDeleteId = null;
+            }
+          });
+        }
+
+        // Ask Rapider Submit
+        var aiForm = document.getElementById("askRapiderForm");
+        if (aiForm) {
+          aiForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var inp = document.getElementById("askRapiderInput");
+            var q = inp ? inp.value.trim() : "";
+            if (!q) {
+              showToast("Enter a question for the COBie & QTO assistant.", "warning");
+              return;
+            }
+            var ans = document.getElementById("askRapiderAnswer");
+            if (ans) ans.innerHTML = computeAskRapiderAnswer(q);
+          });
+        }
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>

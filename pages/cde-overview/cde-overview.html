@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CDE &amp; Coordination Hub — Rapider BIM Collaboration</title>
+  <style>
+    :root {
+      --primary: #6854df;
+      --primary-hover: #5844cf;
+      --primary-soft: #f0ecfb;
+      --hero-bg: #252840;
+      --hero-border: #343857;
+      --canvas: #f5f6fa;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfe;
+      --ink: #172137;
+      --muted: #6e798f;
+      --border: #e9ecf3;
+      --border-strong: #d7dce8;
+      --emerald: #0e9f6e;
+      --emerald-soft: #ecfdf5;
+      --indigo: #5b46d6;
+      --indigo-soft: #f0ecfb;
+      --cobalt: #2563eb;
+      --cobalt-soft: #eff6ff;
+      --crimson: #dc2626;
+      --crimson-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --disc-arch: #64748b;
+      --disc-struct: #dc2626;
+      --disc-hvac: #0ea5e9;
+      --disc-plumb: #10b981;
+      --disc-elec: #f59e0b;
+      --disc-fire: #ef4444;
+      --disc-civil: #8b5cf6;
+      --radius-panel: 14px;
+      --radius-tag: 5px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+      width: 100%;
+      transition: grid-template-columns 0.18s ease;
+    }
+
+    .shell.sidebar-collapsed {
+      grid-template-columns: 68px minmax(0, 1fr);
+    }
+
+    /* Collapsible Left Sidebar */
+    aside.sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 30;
+      width: 224px;
+      transition: width 0.18s ease, padding 0.18s ease, transform 0.2s ease;
+    }
+
+    aside.sidebar.sidebar-collapsed {
+      width: 68px;
+      padding: 16px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: 0;
+      padding: 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand:hover {
+      background: var(--canvas);
+    }
+
+    .suite-icon-container {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .suite-expand-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand-row {
+      justify-content: center;
+    }
+
+    aside.sidebar.sidebar-collapsed .suite-title,
+    aside.sidebar.sidebar-collapsed .sidebar-collapse-btn,
+    aside.sidebar.sidebar-collapsed .nav-section-title,
+    aside.sidebar.sidebar-collapsed .nav-label,
+    aside.sidebar.sidebar-collapsed .sidebar-foot-meta {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-icon {
+      display: none;
+    }
+
+    aside.sidebar.sidebar-collapsed .brand:hover .suite-expand-icon {
+      display: inline-flex;
+    }
+
+    .sidebar-collapse-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover {
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+    }
+
+    .nav-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 10px;
+      margin: 0 0 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      color: #546078;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .nav-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    aside.sidebar.sidebar-collapsed .nav-link {
+      justify-content: center;
+      padding: 9px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-foot-meta {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .sidebar-foot-meta strong {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+      margin-bottom: 2px;
+    }
+
+    .shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 33, 55, 0.42);
+      z-index: 25;
+    }
+
+    .shade.open {
+      display: block;
+    }
+
+    /* Main Content Canvas */
+    main {
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 26px 28px 40px;
+      box-sizing: border-box;
+    }
+
+    /* Editorial Page Header */
+    .page-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .page-head-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    h1.page-title {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      letter-spacing: -0.9px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: #c7cedd;
+    }
+
+    .btn.sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff !important;
+    }
+
+    .btn.primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn.quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn.quiet:hover {
+      background: var(--border);
+      color: var(--ink);
+    }
+
+    .btn.icon-only {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+    }
+
+    .mobile-menu {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Filter Bar & Active Filter Tags */
+    .scope-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scope-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .scope-select {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      min-width: 220px;
+      cursor: pointer;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      flex: 1 1 250px;
+      min-width: 220px;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .search-box svg {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      border: 0;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .disc-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .disc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--slate);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .disc-pill:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .disc-pill.active {
+      background: var(--primary-soft);
+      border-color: #cfc6f7;
+      color: var(--primary);
+    }
+
+    .disc-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    #activeFilterTagsBar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    #activeFilterTagsBar.visible {
+      display: flex;
+    }
+
+    .active-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      background: var(--primary-soft);
+      color: var(--indigo);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .filter-chip button {
+      border: 0;
+      background: transparent;
+      color: var(--indigo);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .clear-all-btn {
+      margin-left: auto;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px;
+      border-radius: 5px;
+    }
+
+    .clear-all-btn:hover {
+      background: var(--primary-soft);
+      text-decoration: underline;
+    }
+
+    /* Bento Top Row: 1.65fr 1fr 1fr */
+    .overview-top {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 18px 20px;
+    }
+
+    .hero-card {
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      border-radius: var(--radius-panel);
+      padding: 20px 22px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #b4bce0;
+      margin-bottom: 6px;
+    }
+
+    .hero-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-figure {
+      font-size: 36px;
+      font-weight: 750;
+      letter-spacing: -1px;
+      line-height: 1.05;
+      color: #ffffff;
+    }
+
+    .hero-subbadge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      background: rgba(14, 159, 110, 0.22);
+      color: #6ee7b7;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .hero-caption {
+      font-size: 12.5px;
+      color: #c5cbe3;
+      margin-top: 6px;
+    }
+
+    .hero-sheets-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-wrap: wrap;
+    }
+
+    .hero-sheet-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sheet-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .sheet-chip:hover {
+      background: rgba(104, 84, 223, 0.55);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .hero-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .hero-link {
+      color: #d6ceff;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hero-link:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
+    .metric-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .metric-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-num {
+      font-size: 27px;
+      font-weight: 750;
+      line-height: 1.1;
+      letter-spacing: -0.6px;
+      color: var(--ink);
+    }
+
+    .metric-num.primary-tone {
+      color: var(--primary);
+    }
+
+    .metric-num.crimson-tone {
+      color: var(--crimson);
+    }
+
+    .metric-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .metric-links {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .inline-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .inline-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Insight Strip (Actionable Bottlenecks) */
+    .insight-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-panel);
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .insight-items {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .insight-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .insight-pill:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .insight-pill.critical {
+      border-color: #fecaca;
+      background: var(--crimson-soft);
+    }
+
+    .insight-pill.ballot {
+      border-color: #ddd6fe;
+      background: var(--indigo-soft);
+    }
+
+    /* Main Asymmetric Cockpit Grid: 1.75fr 1fr */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .leftstack, .rightstack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .seg-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+    }
+
+    .seg-tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .seg-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(23, 33, 55, 0.06);
+    }
+
+    /* Feed List Rows */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      divide-y: 1px solid var(--border);
+    }
+
+    .listrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      border-radius: 9px;
+      transition: background 0.12s ease;
+    }
+
+    .listrow:last-child {
+      border-bottom: 0;
+    }
+
+    .listrow:hover {
+      background: var(--surface-subtle);
+    }
+
+    .listrow-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .avatar-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .listrow-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .listrow-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .biz-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .listrow-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .listrow-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Compact 5px Semantic Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: var(--radius-tag);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-published { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-shared { background: var(--indigo-soft); color: var(--indigo); }
+    .tag-wip { background: var(--cobalt-soft); color: var(--cobalt); }
+    .tag-quarantine { background: var(--crimson-soft); color: var(--crimson); }
+    .tag-archived { background: var(--slate-soft); color: var(--slate); }
+    .tag-warning { background: var(--amber-soft); color: var(--amber); }
+
+    /* Container Portfolio Grid */
+    .container-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .container-tile {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 11px;
+      padding: 13px 14px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .container-tile:hover {
+      border-color: #cfc6f7;
+      background: var(--surface);
+    }
+
+    .container-tile.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .container-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .container-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .container-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .scorecard-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .score-mini {
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .score-mini-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .score-mini-val {
+      font-size: 16px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    /* Funnel & Clash Bars */
+    .funnel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .funnel-row {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr) 74px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .funnel-label {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--canvas);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.25s ease;
+    }
+
+    .funnel-val {
+      text-align: right;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    .clash-pair-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .clash-pair-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-decoration: none;
+      color: inherit;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .clash-pair-row:hover {
+      background: var(--surface-subtle);
+    }
+
+    .clash-pair-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-panel);
+      padding: 40px 24px;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    /* Native Dialog (Centered) */
+    dialog {
+      margin: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0;
+      width: min(640px, calc(100vw - 28px));
+      max-height: calc(100vh - 40px);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 22px 54px rgba(23, 33, 55, 0.22);
+      overflow: hidden;
+    }
+
+    dialog::backdrop {
+      background: rgba(23, 33, 55, 0.48);
+    }
+
+    .dialog-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      max-height: 68vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .ai-output {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .ai-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-form input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    /* Toast Notification */
+    .toast-stack {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--hero-bg);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--hero-border);
+      box-shadow: 0 10px 26px rgba(23, 33, 55, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 1180px) {
+      .overview-top {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero-card {
+        grid-column: 1 / -1;
+      }
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+      .scorecard-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .shell, .shell.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      aside.sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 244px !important;
+        transform: translateX(-100%);
+      }
+      aside.sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .mobile-menu {
+        display: inline-flex;
+      }
+      .page {
+        padding: 18px 16px 32px;
+      }
+      .overview-top {
+        grid-template-columns: 1fr;
+      }
+      .container-grid {
+        grid-template-columns: 1fr;
+      }
+      .metric-split {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+    <style data-stage1-host-fix>
+    html, body { margin: 0; width: 100%; min-height: 100vh; }
+    .shade, #sidebarOverlay, .sidebar-overlay { display: none !important; }
+    .frame { width: 100% !important; container-type: normal !important; }
+    .shell, .ext-shell, .ds-shell, .layout { width: 100% !important; }
+    [data-rapider-external-sidebar-parent="true"] { display: block !important; grid-template-columns: minmax(0, 1fr) !important; }
+    main, .ds-main, .main, .ext-main, [data-rapider-external-sidebar-main="true"] {
+      display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important;
+    }
+    main:has(> .topbar), main:has(> .page), main:has(> .ext-top), main:has(> .ext-page), .ds-main:has(> .topbar), .ds-main:has(> .page), .ext-main:has(> .ext-top), .ext-main:has(> .ext-page) { padding: 0 !important; margin: 0 !important; }
+    .topbar, .ext-top { width: 100% !important; box-sizing: border-box !important; }
+    .page, .ext-page, section.page, #content.page {
+      width: 100% !important; max-width: 1580px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell layout" style="display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;width:100%">
+    <aside class="sidebar" id="suiteSidebar" aria-label="Application navigation">
+      <div class="brand-row">
+        <button type="button" class="brand" data-action="expand-sidebar" title="BIM Collaboration">
+          <span class="suite-icon-container" aria-hidden="true">
+            <svg class="suite-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+              <path d="M9 10h.01M15 10h.01" />
+            </svg>
+            <svg class="suite-expand-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </span>
+          <span class="suite-title">BIM Collaboration</span>
+        </button>
+        <button type="button" class="sidebar-collapse-btn" data-action="collapse-sidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">CDE &amp; Drawings</div>
+        <nav class="nav-list">
+          <a class="nav-link active" href="#/cde-overview" data-route="cde-overview">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+            <span class="nav-label">CDE &amp; Coordination Hub</span>
+          </a>
+          <a class="nav-link" href="#/bim-models" data-route="bim-models">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+            <span class="nav-label">BIM Models &amp; Containers</span>
+          </a>
+          <a class="nav-link" href="#/drawing-sheets" data-route="drawing-sheets">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+            <span class="nav-label">2D Drawing Sheets</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">3D Coordination &amp; Clashes</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/federated-viewer" data-route="federated-viewer">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+            <span class="nav-label">Federated 3D Explorer</span>
+          </a>
+          <a class="nav-link" href="#/clash-matrix" data-route="clash-matrix">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg></span>
+            <span class="nav-label">Clash Detection Matrix</span>
+          </a>
+          <a class="nav-link" href="#/coordination-issues" data-route="coordination-issues">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+            <span class="nav-label">BIM Issues &amp; BCF Board</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section-title">Governance &amp; Handover</div>
+        <nav class="nav-list">
+          <a class="nav-link" href="#/design-transmittals" data-route="design-transmittals">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span class="nav-label">Design Transmittals</span>
+          </a>
+          <a class="nav-link" href="#/bep-lod-standards" data-route="bep-lod-standards">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+            <span class="nav-label">BEP, Naming &amp; Watch</span>
+          </a>
+          <a class="nav-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">
+            <span class="nav-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="nav-label">QTO &amp; COBie Handover</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-foot-meta">
+          <strong>ISO 19650-1/2/5 · OpenBIM</strong>
+          <span>IFC 4.3 · BCF 3.0 · COBie B1</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="shade" data-action="close-menu"></div>
+
+    <main style="min-width:0;width:100%;box-sizing:border-box">
+      <div class="page" style="width:100%;box-sizing:border-box">
+        <header class="page-head">
+          <div class="page-head-left">
+            <button type="button" class="btn icon-only quiet mobile-menu" data-action="menu" aria-label="Open navigation">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+              <span class="eyebrow">REAL ESTATE SUITE · ISO 19650 CDE</span>
+              <h1 class="page-title">CDE &amp; Coordination Hub</h1>
+              <p class="subtitle">Monitor ISO 19650 container compliance, 3D federated coordination readiness, open BCF critical clashes, and COBie digital-twin handover.</p>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" id="btnAskRapider" class="btn" data-action="ai">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/></svg>
+              <span>Ask Rapider</span>
+            </button>
+            <button type="button" id="btnUploadTransmit" class="btn primary" data-action="upload-transmit" style="color: #ffffff !important;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Upload / Transmit</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Scope Filters & #activeFilterTagsBar -->
+        <section class="scope-bar" aria-label="Workspace scope filters">
+          <div class="scope-controls">
+            <select id="filterContainer" class="scope-select" aria-label="Filter by CDE Container">
+              <option value="ALL">All CDE Containers</option>
+            </select>
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="search" type="search" placeholder="Filter transmittals, watch alerts, clashes, sheets..." aria-label="Search CDE hub" />
+            </div>
+            <div id="disciplinePills" class="disc-pills" role="group" aria-label="Discipline filter"></div>
+          </div>
+          <div id="activeFilterTagsBar" aria-live="polite">
+            <span class="active-label">Active:</span>
+            <div id="activeFilterChips" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
+            <button type="button" id="btnClearAllFilters" class="clear-all-btn">Clear all</button>
+          </div>
+        </section>
+
+        <!-- Empty State (shown only when 0 CDE containers exist) -->
+        <section id="cdeEmptyState" class="empty-state" aria-live="polite">
+          <div class="empty-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h2 style="margin:0;font-size:17px;">No CDE containers initialized for this workspace</h2>
+          <p style="margin:0;color:var(--muted);max-width:440px;">Initialize an ISO 19650 Common Data Environment container or upload your first OpenBIM IFC model or PDF sheet set to begin coordination.</p>
+          <a href="#/upload-transmittal-drawer" class="btn primary" data-route="upload-transmittal-drawer" style="color: #ffffff !important;margin-top:6px;">Upload First BIM Model</a>
+        </section>
+
+        <!-- Executive Cockpit Content -->
+        <div id="cockpitContent">
+          <!-- Top Bento Strip: 1.65fr Hero + 2 Supporting Dual-Metric Cards -->
+          <section class="overview-top" aria-label="CDE executive KPIs">
+            <article class="hero-card" id="heroReadinessCard"></article>
+            <article class="card metric-card" id="metricFederationCard"></article>
+            <article class="card metric-card" id="metricGovernanceCard"></article>
+          </section>
+
+          <!-- Actionable Bottleneck Strip -->
+          <section class="insight-strip" id="insightStrip" aria-label="Active CDE bottlenecks"></section>
+
+          <!-- Main Bento Grid: 1.75fr Left Operations + 1fr Right Visual Analytics & Agenda -->
+          <section class="overview-grid">
+            <div class="leftstack">
+              <article class="card">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Transmittals, Review Ballots &amp; Watch Alerts</h2>
+                    <div class="panel-subtitle" id="feedSubtitle">Live ISO 19650 package trail, Home WorkItem ballots, and IfcElement change alerts</div>
+                  </div>
+                  <div class="seg-tabs" role="tablist" aria-label="Activity feed scope">
+                    <button type="button" class="seg-tab active" data-feed-tab="ALL">All</button>
+                    <button type="button" class="seg-tab" data-feed-tab="TRANSMITTALS">Transmittals</button>
+                    <button type="button" class="seg-tab" data-feed-tab="WATCH">Watch Alerts</button>
+                    <button type="button" class="seg-tab" data-feed-tab="CLASHES">Critical Clashes</button>
+                  </div>
+                </div>
+                <div id="activityFeedList" class="feed-list"></div>
+              </article>
+
+              <article class="card">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">CDE Container Portfolio &amp; Constructability Scorecard</h2>
+                    <div class="panel-subtitle">Click a container tile to scope the entire hub to that project CDE</div>
+                  </div>
+                  <a href="#/bep-lod-standards" class="inline-link" data-route="bep-lod-standards">BEP &amp; Naming Rules &rarr;</a>
+                </div>
+                <div id="containerPortfolioGrid" class="container-grid"></div>
+                <div id="constructabilityScorecard" class="scorecard-strip"></div>
+              </article>
+            </div>
+
+            <div class="rightstack">
+              <article class="card">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">ISO 19650 Suitability Funnel</h2>
+                    <div class="panel-subtitle" id="funnelSubtitle">WIP isolation &amp; Holding Area gate across models</div>
+                  </div>
+                  <a href="#/bim-models" class="inline-link" data-route="bim-models">Model Register &rarr;</a>
+                </div>
+                <div id="isoFunnelChart"></div>
+              </article>
+
+              <article class="card">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Clashes by Discipline Pair</h2>
+                    <div class="panel-subtitle" id="clashBarSubtitle">Raw intersections vs. grouped BCF issues</div>
+                  </div>
+                  <a href="#/clash-matrix" class="inline-link" data-route="clash-matrix">Clash Matrix &rarr;</a>
+                </div>
+                <div id="clashByDisciplineBars" class="clash-pair-list"></div>
+              </article>
+
+              <article class="card">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Coordination Meeting Agenda</h2>
+                    <div class="panel-subtitle">Priority CRITICAL topics &amp; #142 RFI escalations</div>
+                  </div>
+                  <a href="#/coordination-issues" class="inline-link" data-route="coordination-issues">BCF Board &rarr;</a>
+                </div>
+                <div id="meetingAgendaList" class="feed-list"></div>
+                <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+                  <a href="#/federated-viewer" class="btn sm" data-route="federated-viewer" style="flex:1;">Open 3D Explorer</a>
+                  <button type="button" class="btn sm primary" data-action="quick-upload" style="flex:1;color: #ffffff !important;">+ Upload / Transmit</button>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Grounded Ask Rapider BIM Copilot Dialog -->
+  <dialog id="askRapiderDialog" aria-labelledby="askRapiderTitle">
+    <div class="dialog-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:2px;">GROUNDED BIM &amp; CDE ASSISTANT</div>
+        <h3 id="askRapiderTitle" style="margin:0;font-size:16px;">Ask Rapider — ISO 19650 Readiness</h3>
+      </div>
+      <button type="button" class="btn sm quiet" data-action="close-ai" aria-label="Close assistant">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip" data-ai-prompt="Summarize ISO 19650 CDE readiness for Meridian Medical Tower (CDE-PRJ14-MMT): list the HOLDING_AREA quarantine file, pending review ballot TRN-2026-0043, the 3 CRITICAL clashes, and COBIE-2026-MMT-L1 deficiencies.">Meridian CDE Readiness Summary</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Which models are eligible for cross-discipline SHARED coordination sets vs. private WIP isolation?">WIP Isolation &amp; Federated Sets</button>
+        <button type="button" class="prompt-chip" data-ai-prompt="Summarize COBie commissioning readiness across B1 As-Built batches.">COBie B1 Handover Audit</button>
+      </div>
+      <div id="askRapiderResponse" class="ai-output"></div>
+      <form id="askRapiderForm" class="ai-form" data-ai-form>
+        <input id="askRapiderInput" type="text" placeholder="Ask about quarantined files, BCF clashes, ifcGuids, or COBie..." />
+        <button type="submit" class="btn primary" style="color: #ffffff !important;">Analyze</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script data-collapsible-sidebar>
+    (function () {
+      var STORAGE_KEY = "rapider_sidebar_collapsed";
+      function applyCollapsedState(collapsed) {
+        var aside = document.getElementById("suiteSidebar");
+        var shell = document.querySelector(".shell");
+        if (aside) aside.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell) shell.classList.toggle("sidebar-collapsed", collapsed);
+        if (shell && window.innerWidth > 768) {
+          shell.style.gridTemplateColumns = collapsed ? "68px minmax(0, 1fr)" : "224px minmax(0, 1fr)";
+        }
+      }
+      function setCollapsed(val) {
+        try { localStorage.setItem(STORAGE_KEY, val ? "true" : "false"); } catch (_) {}
+        applyCollapsedState(Boolean(val));
+      }
+      try {
+        if (localStorage.getItem(STORAGE_KEY) === "true") applyCollapsedState(true);
+      } catch (_) {}
+
+      window.addEventListener("click", function (ev) {
+        var expandBtn = ev.target.closest("[data-action='expand-sidebar']");
+        if (expandBtn) {
+          var aside = document.getElementById("suiteSidebar");
+          if (aside && aside.classList.contains("sidebar-collapsed")) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setCollapsed(false);
+          }
+          return;
+        }
+        var collapseBtn = ev.target.closest("[data-action='collapse-sidebar'], .sidebar-collapse-btn");
+        if (collapseBtn) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var asideEl = document.getElementById("suiteSidebar");
+          setCollapsed(!(asideEl && asideEl.classList.contains("sidebar-collapsed")));
+          return;
+        }
+        var menuBtn = ev.target.closest("[data-action='menu']");
+        if (menuBtn) {
+          ev.preventDefault();
+          var s = document.getElementById("suiteSidebar");
+          var sh = document.querySelector(".shade");
+          if (s) s.classList.add("mobile-open");
+          if (sh) sh.classList.add("open");
+          return;
+        }
+        var closeMenu = ev.target.closest("[data-action='close-menu']");
+        if (closeMenu) {
+          var s2 = document.getElementById("suiteSidebar");
+          var sh2 = document.querySelector(".shade");
+          if (s2) s2.classList.remove("mobile-open");
+          if (sh2) sh2.classList.remove("open");
+        }
+      }, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(val) {
+        return String(val == null ? "" : val)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+      window.esc = esc;
+
+      function showToast(message, tone) {
+        var stack = document.getElementById("toastStack");
+        if (!stack) return;
+        var el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = String(message || "");
+        if (tone === "error") el.style.borderColor = "#dc2626";
+        stack.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3200);
+      }
+      window.toast = showToast;
+
+      var DISCIPLINE_META = {
+        ARCH: { label: "ARCH", color: "#64748b" },
+        STRUCT: { label: "STRUCT", color: "#dc2626" },
+        MEP_HVAC: { label: "MEP_HVAC", color: "#0ea5e9" },
+        MEP_PLUMB: { label: "MEP_PLUMB", color: "#10b981" },
+        MEP_ELEC: { label: "MEP_ELEC", color: "#f59e0b" },
+        FIRE: { label: "FIRE", color: "#ef4444" },
+        CIVIL: { label: "CIVIL", color: "#8b5cf6" }
+      };
+
+      // Domain preview hydration aligned with sample-data.json (clean preview IDs; zero seed UUID literals)
+      var INITIAL_CDE_SNAPSHOT = {
+        ReaCdeContainer: [
+          { id: "prv-cde-mmt", jobId: "prv-job-140", propertyId: "prv-prop-mmt", code: "CDE-PRJ14-MMT", name: "Meridian Medical Tower CDE", defaultSuitability: "S1", lodStandard: "LOD_350", status: "ACTIVE", version: 3 },
+          { id: "prv-cde-hdc", jobId: "prv-job-142", propertyId: "prv-prop-hdc", code: "CDE-PRJ22-HDC", name: "Harborview Data Center B CDE", defaultSuitability: "S2", lodStandard: "LOD_400", status: "ACTIVE", version: 2 },
+          { id: "prv-cde-ctc", jobId: "prv-job-118", propertyId: "prv-prop-ctc", code: "CDE-PRJ18-CTC", name: "Civic Transit Concourse As-Built CDE", defaultSuitability: "B1", lodStandard: "LOD_500", status: "ACTIVE", version: 4 },
+          { id: "prv-cde-nlh", jobId: "prv-job-089", propertyId: "prv-prop-nlh", code: "CDE-PRJ09-NLH", name: "Northgate Logistics Phase I Archive", defaultSuitability: "B1", lodStandard: "LOD_300", status: "ARCHIVED", version: 5 }
+        ],
+        ReaBimModel: [
+          { id: "prv-mdl-arc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ARC-ZZ-XX-M3-A-0001", fileName: "PRJ14-ARC-ZZ-XX-M3-A-0001.ifc", discipline: "ARCH", format: "IFC_4_3", revisionNumber: 5, cdeState: "PUBLISHED", suitabilityCode: "A1", elementCount: 48620, uploadedByRef: "prv-cnt-claire" },
+          { id: "prv-mdl-str1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-ZZ-03-M3-S-0001", fileName: "PRJ14-STR-ZZ-03-M3-S-0001.ifc", discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 21840, uploadedByRef: "prv-cnt-david" },
+          { id: "prv-mdl-hvac1", containerId: "prv-cde-mmt", modelCode: "PRJ14-MEP-ZZ-03-M3-M-0001", fileName: "PRJ14-MEP-ZZ-03-M3-M-0001.ifc", discipline: "MEP_HVAC", format: "IFC_4_3", revisionNumber: 6, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 32410, uploadedByRef: "prv-cnt-carlos" },
+          { id: "prv-mdl-plm1", containerId: "prv-cde-mmt", modelCode: "PRJ14-PLM-ZZ-03-M3-P-0002", fileName: "PRJ14-PLM-ZZ-03-M3-P-0002.ifc", discipline: "MEP_PLUMB", format: "IFC_2X3", revisionNumber: 4, cdeState: "SHARED", suitabilityCode: "S1", elementCount: 19105, uploadedByRef: "prv-cnt-carlos" },
+          { id: "prv-mdl-elc1", containerId: "prv-cde-mmt", modelCode: "PRJ14-ELC-ZZ-XX-M3-E-0001", fileName: "PRJ14-ELC-ZZ-XX-M3-E-0001.glb", discipline: "MEP_ELEC", format: "GLTF_DERIVATIVE", revisionNumber: 3, cdeState: "SHARED", suitabilityCode: "S2", elementCount: 16740, uploadedByRef: "prv-cnt-priya" },
+          { id: "prv-mdl-fir1", containerId: "prv-cde-mmt", modelCode: "PRJ14-FIR-ZZ-03-M3-F-0001", fileName: "PRJ14-FIR-ZZ-03-M3-F-0001.ifc", discipline: "FIRE", format: "IFC_4_3", revisionNumber: 2, cdeState: "WIP", suitabilityCode: "S0", elementCount: 8920, uploadedByRef: "prv-cnt-priya" },
+          { id: "prv-mdl-hold1", containerId: "prv-cde-mmt", modelCode: "PRJ14-STR-HOLD-001", fileName: "Struct_Level3.ifc", discipline: "STRUCT", format: "IFC_4_3", revisionNumber: 1, cdeState: "HOLDING_AREA", suitabilityCode: "S0", elementCount: 5410, uploadedByRef: "prv-cnt-david", diffSummary: { suggestedFileName: "PRJ14-STR-ZZ-03-M3-S-0002.ifc" } },
+          { id: "prv-mdl-cvl1", containerId: "prv-cde-ctc", modelCode: "PRJ18-CVL-ZZ-00-M3-C-0001", fileName: "PRJ18-CVL-ZZ-00-M3-C-0001.e57", discipline: "CIVIL", format: "POINT_CLOUD", revisionNumber: 2, cdeState: "PUBLISHED", suitabilityCode: "B1", elementCount: 142500, uploadedByRef: "prv-emp-noah" },
+          { id: "prv-mdl-arc09", containerId: "prv-cde-nlh", modelCode: "PRJ09-ARC-ZZ-XX-M3-A-0001", fileName: "PRJ09-ARC-ZZ-XX-M3-A-0001.ifc", discipline: "ARCH", format: "IFC_2X3", revisionNumber: 7, cdeState: "ARCHIVED", suitabilityCode: "B1", elementCount: 29300, uploadedByRef: "prv-emp-amira" }
+        ],
+        ReaDrawingSheet: [
+          { id: "prv-sht-a101-c3", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc1", sheetNumber: "A-101", sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule", discipline: "ARCH", levelCode: "L03", revisionCode: "C3", revisionNumber: 3, cdeState: "PUBLISHED", issueDate: "2026-11-26" },
+          { id: "prv-sht-a101-c2", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc1", sheetNumber: "A-101", sheetTitle: "Level 03 — Architectural Floor Plan & Partition Schedule", discipline: "ARCH", levelCode: "L03", revisionCode: "C2", revisionNumber: 2, cdeState: "SUPERSEDED", issueDate: "2026-11-08" },
+          { id: "prv-sht-a302-c4", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-arc1", sheetNumber: "A-302", sheetTitle: "Level 03 — Reflected Ceiling Plan & Corridor 3B Sections", discipline: "ARCH", levelCode: "L03", revisionCode: "C4", revisionNumber: 4, cdeState: "PUBLISHED", issueDate: "2026-11-26" },
+          { id: "prv-sht-s201-s4", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-str1", sheetNumber: "S-201", sheetTitle: "Level 03 — Structural Steel Framing & W18x35 Girder Plan", discipline: "STRUCT", levelCode: "L03", revisionCode: "S4", revisionNumber: 4, cdeState: "PUBLISHED", issueDate: "2026-11-24" },
+          { id: "prv-sht-m301-s6", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-hvac1", sheetNumber: "M-301", sheetTitle: "Level 03 — HVAC Supply Trunk & Return Ductwork Layout", discipline: "MEP_HVAC", levelCode: "L03", revisionCode: "S6", revisionNumber: 6, cdeState: "SHARED", issueDate: "2026-11-24" },
+          { id: "prv-sht-p204-s3", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-plm1", sheetNumber: "P-204", sheetTitle: "Level 03 — Gravity Storm & Sanitary Piping Plan", discipline: "MEP_PLUMB", levelCode: "L03", revisionCode: "S3", revisionNumber: 3, cdeState: "SHARED", issueDate: "2026-11-22" },
+          { id: "prv-sht-e401-c2", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-elc1", sheetNumber: "E-401", sheetTitle: "Level 04 — Main Switchgear & Busway Riser Diagram", discipline: "MEP_ELEC", levelCode: "L04", revisionCode: "C2", revisionNumber: 2, cdeState: "PUBLISHED", issueDate: "2026-11-25" },
+          { id: "prv-sht-fp103-p1", containerId: "prv-cde-mmt", sourceModelId: "prv-mdl-fir1", sheetNumber: "FP-103", sheetTitle: "Level 03 — Automatic Fire Sprinkler Zoning & Risers", discipline: "FIRE", levelCode: "L03", revisionCode: "P1", revisionNumber: 1, cdeState: "WIP", issueDate: "2026-11-27" }
+        ],
+        ReaFederatedModelView: [
+          { id: "prv-view-l3", containerId: "prv-cde-mmt", name: "Meridian Level 3 Full Coordination Set (Arch + Struct + MEP)", zoneOrLevelFilter: "Level 03 · Zones A–C", includedModelIds: ["prv-mdl-arc1", "prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-plm1", "prv-mdl-elc1"], isDefaultCoordinationSet: true, status: "ACTIVE" },
+          { id: "prv-view-core", containerId: "prv-cde-mmt", name: "Meridian Core & Shell Structural-Envelope View", zoneOrLevelFilter: "Levels 01–08 · Core & Facade", includedModelIds: ["prv-mdl-arc1", "prv-mdl-str1"], isDefaultCoordinationSet: false, status: "APPROVED" },
+          { id: "prv-view-l4", containerId: "prv-cde-mmt", name: "Meridian Level 4 Mechanical Plant & Rooftop AHU View", zoneOrLevelFilter: "Level 04 & Penthouse", includedModelIds: ["prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-elc1"], isDefaultCoordinationSet: false, status: "ACTIVE" },
+          { id: "prv-view-ctc", containerId: "prv-cde-ctc", name: "Civic Transit Concourse B1 As-Built Digital Twin", zoneOrLevelFilter: "Concourse Level 01 · All Zones", includedModelIds: ["prv-mdl-cvl1"], isDefaultCoordinationSet: true, status: "APPROVED" }
+        ],
+        ReaDesignPackageTransmittal: [
+          { id: "prv-trn-43", containerId: "prv-cde-mmt", transmittalNumber: "TRN-2026-0043", packageTitle: "Level 3 Plumbing & Gravity Storm Routing Review Ballot", purpose: "FOR_REVIEW", suitabilityCode: "S3", modelIds: ["prv-mdl-plm1"], sheetIds: ["prv-sht-p204-s3"], senderAccountRef: "prv-acc-apex", reviewWorkItemId: "WI-CDE-2026-043", issuedAt: null, status: "IN_BALLOT", recipientAcks: [{ name: "Claire Beaumont", status: "APPROVED_BALLOT" }, { name: "David Park", status: "APPROVED_BALLOT" }, { name: "Marcus Thorne", status: "BALLOT_OPEN" }] },
+          { id: "prv-trn-42", containerId: "prv-cde-mmt", transmittalNumber: "TRN-2026-0042", packageTitle: "Issued for Construction (IFC) Architectural Set Rev 3", purpose: "FOR_CONSTRUCTION", suitabilityCode: "A1", modelIds: ["prv-mdl-arc1"], sheetIds: ["prv-sht-a101-c3", "prv-sht-a302-c4", "prv-sht-e401-c2"], senderAccountRef: "prv-acc-helios", reviewWorkItemId: "WI-CDE-2026-042", issuedAt: "2026-11-26T10:15:00Z", status: "ISSUED", recipientAcks: [{ name: "David Park", status: "ACKNOWLEDGED" }, { name: "Hannah Lindstrom", status: "ACKNOWLEDGED" }, { name: "Marcus Thorne", status: "PENDING_DOWNLOAD" }] },
+          { id: "prv-trn-41", containerId: "prv-cde-mmt", transmittalNumber: "TRN-2026-0041", packageTitle: "Level 3 Structural & MEP Weekly Coordination Drop #14", purpose: "FOR_COORDINATION", suitabilityCode: "S1", modelIds: ["prv-mdl-str1", "prv-mdl-hvac1", "prv-mdl-plm1"], sheetIds: ["prv-sht-s201-s4", "prv-sht-m301-s6", "prv-sht-p204-s3"], senderAccountRef: "prv-acc-vanguard", reviewWorkItemId: "WI-CDE-2026-041", issuedAt: "2026-11-24T15:30:00Z", status: "ISSUED", recipientAcks: [{ name: "Claire Beaumont", status: "ACKNOWLEDGED" }, { name: "Carlos Mendez", status: "ACKNOWLEDGED" }, { name: "Marcus Thorne", status: "ACKNOWLEDGED" }] },
+          { id: "prv-trn-38", containerId: "prv-cde-mmt", transmittalNumber: "TRN-2026-0038", packageTitle: "Curtain Wall & MEP Prefab Skid Tender Package", purpose: "FOR_TENDER", suitabilityCode: "S4", modelIds: ["prv-mdl-arc1", "prv-mdl-hvac1"], sheetIds: ["prv-sht-a101-c3", "prv-sht-m301-s6"], senderAccountRef: "prv-acc-summit", reviewWorkItemId: "WI-CDE-2026-038", issuedAt: "2026-11-12T17:00:00Z", status: "ISSUED", recipientAcks: [{ status: "ACKNOWLEDGED" }, { status: "ACKNOWLEDGED" }, { status: "ACKNOWLEDGED" }, { status: "ACKNOWLEDGED" }] },
+          { id: "prv-trn-35", containerId: "prv-cde-ctc", transmittalNumber: "TRN-2026-0035", packageTitle: "Civic Transit Concourse B1 As-Built COBie Handover", purpose: "AS_BUILT_HANDOVER", suitabilityCode: "B1", modelIds: ["prv-mdl-cvl1"], sheetIds: [], senderAccountRef: "prv-acc-summit", reviewWorkItemId: "WI-CDE-2026-035", issuedAt: "2026-10-18T14:00:00Z", status: "ISSUED", recipientAcks: [{ status: "ACKNOWLEDGED" }] }
+        ],
+        ReaClashTestRun: [
+          { id: "prv-cls-01", federatedViewId: "prv-view-l3", testCode: "CLASH-01", name: "Structural Steel (v4) vs. MEP_HVAC Ducts (v6)", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_HVAC", clashType: "HARD", toleranceMm: 10, rawClashCount: 19, groupedIssueCount: 3, resolvedCount: 1, status: "COMPLETED" },
+          { id: "prv-cls-02", federatedViewId: "prv-view-l3", testCode: "CLASH-02", name: "Structural Steel (v4) vs. Gravity Storm Piping (v4)", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_PLUMB", clashType: "HARD", toleranceMm: 10, rawClashCount: 12, groupedIssueCount: 2, resolvedCount: 0, status: "COMPLETED" },
+          { id: "prv-cls-03", federatedViewId: "prv-view-l3", testCode: "CLASH-03", name: "Architectural Ceilings (v5) vs. MEP_HVAC Air Terminals", leftDisciplineOrSet: "ARCH", rightDisciplineOrSet: "MEP_HVAC", clashType: "CLEARANCE", toleranceMm: 50, rawClashCount: 9, groupedIssueCount: 2, resolvedCount: 1, status: "COMPLETED" },
+          { id: "prv-cls-04", federatedViewId: "prv-view-l3", testCode: "CLASH-04", name: "MEP_HVAC Ducts (v6) vs. Electrical Cable Trays (v3)", leftDisciplineOrSet: "MEP_HVAC", rightDisciplineOrSet: "MEP_ELEC", clashType: "CLEARANCE", toleranceMm: 50, rawClashCount: 14, groupedIssueCount: 2, resolvedCount: 2, status: "COMPLETED" },
+          { id: "prv-cls-05", federatedViewId: "prv-view-l4", testCode: "CLASH-05", name: "Structural Columns vs. Electrical Busway Risers", leftDisciplineOrSet: "STRUCT", rightDisciplineOrSet: "MEP_ELEC", clashType: "HARD", toleranceMm: 15, rawClashCount: 4, groupedIssueCount: 1, resolvedCount: 0, status: "COMPLETED" },
+          { id: "prv-cls-06", federatedViewId: "prv-view-l3", testCode: "CLASH-06", name: "MEP_PLUMB Sanitary vs. MEP_HVAC Supply Branches", leftDisciplineOrSet: "MEP_PLUMB", rightDisciplineOrSet: "MEP_HVAC", clashType: "HARD", toleranceMm: 10, rawClashCount: 7, groupedIssueCount: 1, resolvedCount: 1, status: "COMPLETED" },
+          { id: "prv-cls-07", federatedViewId: "prv-view-core", testCode: "CLASH-07", name: "Architectural Partitions vs. Curtain Wall Embeds", leftDisciplineOrSet: "ARCH", rightDisciplineOrSet: "STRUCT", clashType: "DUPLICATE", toleranceMm: 5, rawClashCount: 3, groupedIssueCount: 1, resolvedCount: 1, status: "COMPLETED" },
+          { id: "prv-cls-08", federatedViewId: "prv-view-l3", testCode: "CLASH-08", name: "Fire Protection Mains (v2) vs. MEP_HVAC Supply Trunks", leftDisciplineOrSet: "FIRE", rightDisciplineOrSet: "MEP_HVAC", clashType: "CLEARANCE", toleranceMm: 75, rawClashCount: 0, groupedIssueCount: 0, resolvedCount: 0, status: "QUEUED" }
+        ],
+        ReaBimCoordinationIssue: [
+          { id: "prv-iss-0108", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-01", sheetId: "prv-sht-m301-s6", assigneeContactRef: "prv-cnt-carlos", escalatedRfiId: null, issueNumber: "BIM-0108", title: "Supply Trunk Duct Clashes with W18x35 Girder along Corridor 3B", issueType: "CLASH", priority: "CRITICAL", clashingIfcGuids: ["2O2Fr$t4X7Zf8NOew3FLOH", "3vB9xQpL18Hf2KMns8DTRw"], bcfViewpoint: { disciplinePair: "STRUCT vs MEP_HVAC", level: "Level 03 · Corridor 3B" }, dueDate: "2026-12-03", status: "IN_PROGRESS" },
+          { id: "prv-iss-0114", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-02", sheetId: "prv-sht-a302-c4", assigneeContactRef: "prv-cnt-claire", escalatedRfiId: "prv-rfi-0028", issueNumber: "BIM-0114", title: "Corridor 3B Ceiling Plenum Clearance Conflict — Storm Pipe vs. Girder", issueType: "CODE_CLEARANCE", priority: "CRITICAL", clashingIfcGuids: ["1K8mPqR4z9Ab6CDxy2VWZn", "3vB9xQpL18Hf2KMns8DTRw"], bcfViewpoint: { disciplinePair: "STRUCT vs MEP_PLUMB", level: "Level 03 · Corridor 3B" }, dueDate: "2026-12-06", status: "OPEN" },
+          { id: "prv-iss-0117", containerId: "prv-cde-mmt", clashTestRunId: null, sheetId: "prv-sht-a101-c3", assigneeContactRef: "prv-cnt-claire", escalatedRfiId: null, issueNumber: "BIM-0117", title: "OR-301 2-Hour Fire Door Hardware Code Mismatch vs. SUB-08-042", issueType: "MISSING_INFO", priority: "HIGH", clashingIfcGuids: ["0fG4hJkL92Mn3PQrs5TUvw"], bcfViewpoint: { disciplinePair: "ARCH vs SPEC", level: "Level 03 · OR-301" }, dueDate: "2026-12-05", status: "OPEN" },
+          { id: "prv-iss-0119", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-05", sheetId: "prv-sht-s201-s4", assigneeContactRef: "prv-cnt-priya", escalatedRfiId: null, issueNumber: "BIM-0119", title: "Level 4 Busway Riser Penetration Encroaches on Structural Column C-4", issueType: "CLASH", priority: "CRITICAL", clashingIfcGuids: ["4xZ7cVbN21As5DFgh8JKlm", "9pQ2wErT64Yu7IOpa1SDfg"], bcfViewpoint: { disciplinePair: "STRUCT vs MEP_ELEC", level: "Level 04 · Grid C-4" }, dueDate: "2026-12-02", status: "OPEN" },
+          { id: "prv-iss-0121", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-03", sheetId: "prv-sht-m301-s6", assigneeContactRef: "prv-cnt-carlos", escalatedRfiId: null, issueNumber: "BIM-0121", title: "AHU-3B Coil Pull Maintenance Clearance Blocked by Return Header", issueType: "CONSTRUCTABILITY", priority: "HIGH", clashingIfcGuids: ["6mN8bVcX34Za9QWsd2ERty", "7uI1oPaS56Df3GHjk4LZxc"], bcfViewpoint: { disciplinePair: "ARCH vs MEP_HVAC", level: "Level 04 · Mech 401" }, dueDate: "2026-12-08", status: "IN_PROGRESS" },
+          { id: "prv-iss-0123", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-04", sheetId: "prv-sht-e401-c2", assigneeContactRef: "prv-cnt-priya", escalatedRfiId: null, issueNumber: "BIM-0123", title: "Cable Tray Elevation Adjusted Above Supply Branch — Verify 50mm Clearance", issueType: "CLASH", priority: "MEDIUM", clashingIfcGuids: ["5tG6yHnU78Jm9IKol0PQaz", "8wS3eDcR45Fv6TGby7UHnm"], bcfViewpoint: { disciplinePair: "MEP_HVAC vs MEP_ELEC", level: "Level 03 · Zone B" }, dueDate: "2026-12-04", status: "READY_FOR_REVIEW" },
+          { id: "prv-iss-0104", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-06", sheetId: "prv-sht-p204-s3", assigneeContactRef: "prv-cnt-carlos", escalatedRfiId: null, issueNumber: "BIM-0104", title: "Level 3 Sanitary Stack Offset Resolved in MEP_PLUMB v4", issueType: "DESIGN_DEFECT", priority: "MEDIUM", clashingIfcGuids: ["2aS4dFgH67Jk8LMnp0QRst"], bcfViewpoint: { disciplinePair: "MEP_PLUMB vs MEP_HVAC", level: "Level 03 · Shaft S-2" }, dueDate: "2026-11-22", status: "RESOLVED" },
+          { id: "prv-iss-0109", containerId: "prv-cde-mmt", clashTestRunId: "prv-cls-07", sheetId: "prv-sht-a101-c3", assigneeContactRef: "prv-emp-liam", escalatedRfiId: null, issueNumber: "BIM-0109", title: "Non-Structural Cable Tray Hanger Overlap with Gypsum Stud Track", issueType: "CLASH", priority: "LOW", clashingIfcGuids: ["1qW2eRtY34Ui5OPas6DFgh"], bcfViewpoint: { disciplinePair: "ARCH vs MEP_ELEC", level: "Level 03 · Zone A" }, dueDate: "2026-11-18", status: "APPROVED_IGNORED" }
+        ],
+        ReaModelWatchGroup: [
+          { id: "prv-wg-1", containerId: "prv-cde-mmt", name: "Level 3 Structural Beam & Slab Penetrations", watchedDiscipline: "STRUCT", ifcEntityTypes: ["IfcBeam", "IfcColumn", "IfcSlabOpening"], subscriberRefs: ["prv-cnt-carlos", "prv-cnt-priya", "prv-emp-liam"], lastTriggeredRevision: 4, status: "ACTIVE" },
+          { id: "prv-wg-2", containerId: "prv-cde-mmt", name: "Fire-Rated Partition & Door Assembly Schedule", watchedDiscipline: "ARCH", ifcEntityTypes: ["IfcWallStandardCase", "IfcDoor"], subscriberRefs: ["prv-cnt-claire", "prv-emp-elena"], lastTriggeredRevision: 5, status: "ACTIVE" },
+          { id: "prv-wg-3", containerId: "prv-cde-mmt", name: "Level 4 Mechanical Equipment Pads & Vibration Curbs", watchedDiscipline: "MEP_HVAC", ifcEntityTypes: ["IfcAirHandlingUnit", "IfcPump", "IfcFooting"], subscriberRefs: ["prv-cnt-david", "prv-cnt-carlos", "prv-emp-noah"], lastTriggeredRevision: 6, status: "ACTIVE" },
+          { id: "prv-wg-4", containerId: "prv-cde-mmt", name: "Critical Power Switchgear & Busway Risers", watchedDiscipline: "MEP_ELEC", ifcEntityTypes: ["IfcElectricDistributionBoard", "IfcCableCarrierSegment"], subscriberRefs: ["prv-cnt-priya", "prv-cnt-hannah"], lastTriggeredRevision: 3, status: "ACTIVE" },
+          { id: "prv-wg-5", containerId: "prv-cde-mmt", name: "Exterior Curtain Wall Unitized Panel Anchors", watchedDiscipline: "ARCH", ifcEntityTypes: ["IfcCurtainWall", "IfcMember"], subscriberRefs: ["prv-cnt-claire", "prv-cnt-marcus"], lastTriggeredRevision: 5, status: "PAUSED" }
+        ],
+        ReaCobieHandoverBatch: [
+          { id: "prv-cob-ctc", containerId: "prv-cde-ctc", batchCode: "COBIE-2026-CTC-B1", completenessPct: 99.4, facilitySpacesCount: 42, maintainableAssetsCount: 68, missingAttributeWarnings: [], status: "COMMISSIONED" },
+          { id: "prv-cob-l3", containerId: "prv-cde-mmt", batchCode: "COBIE-2026-MMT-L3", completenessPct: 98.5, facilitySpacesCount: 64, maintainableAssetsCount: 84, missingAttributeWarnings: [{ severity: "MINOR", field: "SparePartLeadTime" }], status: "READY_FOR_HANDOVER" },
+          { id: "prv-cob-l1", containerId: "prv-cde-mmt", batchCode: "COBIE-2026-MMT-L1", completenessPct: 78.2, facilitySpacesCount: 38, maintainableAssetsCount: 52, missingAttributeWarnings: [{ severity: "CRITICAL", field: "SerialNumber" }, { severity: "CRITICAL", field: "WarrantyStart" }, { severity: "CRITICAL", field: "AssetIdentifier" }, { severity: "CRITICAL", field: "ComponentType" }], status: "DEFICIENT" },
+          { id: "prv-cob-hdc", containerId: "prv-cde-hdc", batchCode: "COBIE-2026-HDC-B1", completenessPct: 86.0, facilitySpacesCount: 24, maintainableAssetsCount: 110, missingAttributeWarnings: [{ severity: "WARNING", field: "WarrantyDurationParts" }, { severity: "WARNING", field: "BarCode" }], status: "VALIDATING" }
+        ],
+        CrmAccount: [
+          { id: "prv-acc-helios", name: "Helios Architecture & Urbanism LLP" },
+          { id: "prv-acc-vanguard", name: "Vanguard Structural Engineering PC" },
+          { id: "prv-acc-apex", name: "Apex Mechanical & MEP Systems Inc." },
+          { id: "prv-acc-summit", name: "Summit General Contracting Corp." },
+          { id: "prv-acc-reit", name: "Meridian Healthcare Properties REIT" }
+        ],
+        CrmContact: [
+          { id: "prv-cnt-claire", fullName: "Claire Beaumont", name: "Claire Beaumont" },
+          { id: "prv-cnt-david", fullName: "David Park", name: "David Park" },
+          { id: "prv-cnt-carlos", fullName: "Carlos Mendez", name: "Carlos Mendez" },
+          { id: "prv-cnt-priya", fullName: "Priya Subramanian", name: "Priya Subramanian" },
+          { id: "prv-cnt-marcus", fullName: "Marcus Thorne", name: "Marcus Thorne" },
+          { id: "prv-cnt-hannah", fullName: "Hannah Lindstrom", name: "Hannah Lindstrom" }
+        ],
+        HrEmployee: [
+          { id: "prv-emp-elena", firstName: "Elena", lastName: "Rostova" },
+          { id: "prv-emp-liam", firstName: "Liam", lastName: "Chen" },
+          { id: "prv-emp-amira", firstName: "Amira", lastName: "Al-Mansoor" },
+          { id: "prv-emp-noah", firstName: "Noah", lastName: "Kowalski" }
+        ],
+        ReaConstructionJob: [
+          { id: "prv-job-140", jobNumber: "JOB-2026-140", name: "Meridian Medical Tower & Life Sciences Center" },
+          { id: "prv-job-142", jobNumber: "JOB-2026-142", name: "Harborview Data Center Campus — Building B" },
+          { id: "prv-job-118", jobNumber: "JOB-2025-118", name: "Civic Transit Intermodal Concourse" },
+          { id: "prv-job-089", jobNumber: "JOB-2024-089", name: "Northgate Logistics Hub Phase I" }
+        ],
+        ReaConstructionRfi: [
+          { id: "prv-rfi-0028", rfiNumber: "RFI-0028", status: "OPEN", scheduleImpactDays: 4 }
+        ]
+      };
+
+      var state = {
+        data: {},
+        selectedContainer: "ALL",
+        selectedDiscipline: "ALL",
+        searchQuery: "",
+        feedTab: "ALL"
+      };
+
+      function getEntityId(row) {
+        return row ? (row.id || row._id || "") : "";
+      }
+
+      function filterLive(rows) {
+        if (!Array.isArray(rows)) return [];
+        return rows.filter(function (r) { return r && r.isDeleted !== true; });
+      }
+
+      function navigateRoute(routeSegments) {
+        if (window.rapiderApi && typeof window.rapiderApi.navigate === "function") {
+          window.rapiderApi.navigate(routeSegments);
+          return;
+        }
+        var target = "#/" + routeSegments.map(function (seg) { return encodeURIComponent(String(seg)); }).join("/");
+        window.location.hash = target;
+      }
+
+      function buildLookupMaps() {
+        var d = state.data;
+        var map = {
+          containers: {},
+          accounts: {},
+          people: {},
+          jobs: {},
+          rfis: {},
+          views: {},
+          models: {}
+        };
+        (d.ReaCdeContainer || []).forEach(function (c) { map.containers[getEntityId(c)] = c; });
+        (d.CrmAccount || []).forEach(function (a) { map.accounts[getEntityId(a)] = a; });
+        (d.CrmContact || []).forEach(function (c) {
+          map.people[getEntityId(c)] = c.fullName || c.name || [c.firstName, c.lastName].filter(Boolean).join(" ") || "Consultant";
+        });
+        (d.HrEmployee || []).forEach(function (e) {
+          map.people[getEntityId(e)] = [e.firstName, e.lastName].filter(Boolean).join(" ") || e.preferredName || "VDC Member";
+        });
+        (d.ReaConstructionJob || []).forEach(function (j) { map.jobs[getEntityId(j)] = j; });
+        (d.ReaConstructionRfi || []).forEach(function (r) { map.rfis[getEntityId(r)] = r; });
+        (d.ReaFederatedModelView || []).forEach(function (v) { map.views[getEntityId(v)] = v; });
+        (d.ReaBimModel || []).forEach(function (m) { map.models[getEntityId(m)] = m; });
+        return map;
+      }
+
+      function tagClassForState(code) {
+        var s = String(code || "").toUpperCase();
+        if (s === "PUBLISHED" || s === "A1" || s === "B1" || s === "RESOLVED" || s === "COMMISSIONED" || s === "READY_FOR_HANDOVER" || s === "ACTIVE") return "tag-published";
+        if (s === "SHARED" || s === "S1" || s === "S2" || s === "S3" || s === "S4" || s === "IN_BALLOT" || s === "READY_FOR_REVIEW") return "tag-shared";
+        if (s === "WIP" || s === "S0" || s === "IN_PROGRESS" || s === "VALIDATING" || s === "QUEUED") return "tag-wip";
+        if (s === "HOLDING_AREA" || s === "CRITICAL" || s === "DEFICIENT" || s === "OPEN") return "tag-quarantine";
+        if (s === "HIGH" || s === "WARNING" || s === "PAUSED") return "tag-warning";
+        return "tag-archived";
+      }
+
+      function getFilteredSlice() {
+        var d = state.data;
+        var maps = buildLookupMaps();
+        var cid = state.selectedContainer;
+        var disc = state.selectedDiscipline;
+        var q = state.searchQuery.trim().toLowerCase();
+
+        var matchQuery = function (textParts) {
+          if (!q) return true;
+          return textParts.join(" ").toLowerCase().indexOf(q) !== -1;
+        };
+
+        var models = (d.ReaBimModel || []).filter(function (m) {
+          if (cid !== "ALL" && m.containerId !== cid) return false;
+          if (disc !== "ALL" && m.discipline !== disc) return false;
+          return matchQuery([m.modelCode, m.fileName, m.discipline, m.cdeState, m.suitabilityCode]);
+        });
+
+        var sheets = (d.ReaDrawingSheet || []).filter(function (s) {
+          if (cid !== "ALL" && s.containerId !== cid) return false;
+          if (disc !== "ALL" && s.discipline !== disc) return false;
+          return matchQuery([s.sheetNumber, s.sheetTitle, s.discipline, s.levelCode, s.revisionCode, s.cdeState]);
+        });
+
+        var views = (d.ReaFederatedModelView || []).filter(function (v) {
+          if (cid !== "ALL" && v.containerId !== cid) return false;
+          if (disc !== "ALL") {
+            var hasDisc = (v.includedModelIds || []).some(function (mid) {
+              var mod = maps.models[mid];
+              return mod && mod.discipline === disc;
+            });
+            if (!hasDisc) return false;
+          }
+          return matchQuery([v.name, v.zoneOrLevelFilter, v.status]);
+        });
+
+        var transmittals = (d.ReaDesignPackageTransmittal || []).filter(function (t) {
+          if (cid !== "ALL" && t.containerId !== cid) return false;
+          if (disc !== "ALL") {
+            var hasModelDisc = (t.modelIds || []).some(function (mid) {
+              var mod = maps.models[mid];
+              return mod && mod.discipline === disc;
+            });
+            if (!hasModelDisc) return false;
+          }
+          var senderName = maps.accounts[t.senderAccountRef] ? maps.accounts[t.senderAccountRef].name : "";
+          return matchQuery([t.transmittalNumber, t.packageTitle, t.purpose, t.suitabilityCode, senderName]);
+        });
+
+        var issues = (d.ReaBimCoordinationIssue || []).filter(function (i) {
+          if (cid !== "ALL" && i.containerId !== cid) return false;
+          var pair = (i.bcfViewpoint && i.bcfViewpoint.disciplinePair) ? i.bcfViewpoint.disciplinePair : "";
+          if (disc !== "ALL" && pair.indexOf(disc) === -1) return false;
+          var assignee = maps.people[i.assigneeContactRef] || "";
+          return matchQuery([i.issueNumber, i.title, i.issueType, i.priority, i.status, pair, assignee]);
+        });
+
+        var clashRuns = (d.ReaClashTestRun || []).filter(function (r) {
+          var view = maps.views[r.federatedViewId];
+          if (cid !== "ALL" && (!view || view.containerId !== cid)) return false;
+          if (disc !== "ALL" && r.leftDisciplineOrSet !== disc && r.rightDisciplineOrSet !== disc) return false;
+          return matchQuery([r.testCode, r.name, r.leftDisciplineOrSet, r.rightDisciplineOrSet, r.clashType]);
+        });
+
+        var watchGroups = (d.ReaModelWatchGroup || []).filter(function (w) {
+          if (cid !== "ALL" && w.containerId !== cid) return false;
+          if (disc !== "ALL" && w.watchedDiscipline !== disc) return false;
+          return matchQuery([w.name, w.watchedDiscipline].concat(w.ifcEntityTypes || []));
+        });
+
+        var cobieBatches = (d.ReaCobieHandoverBatch || []).filter(function (b) {
+          if (cid !== "ALL" && b.containerId !== cid) return false;
+          return matchQuery([b.batchCode, b.status]);
+        });
+
+        return {
+          maps: maps,
+          containers: d.ReaCdeContainer || [],
+          models: models,
+          sheets: sheets,
+          views: views,
+          transmittals: transmittals,
+          issues: issues,
+          clashRuns: clashRuns,
+          watchGroups: watchGroups,
+          cobieBatches: cobieBatches
+        };
+      }
+
+      function renderFilterBar() {
+        var selectEl = document.getElementById("filterContainer");
+        if (selectEl) {
+          var prevVal = state.selectedContainer;
+          var opts = ['<option value="ALL">All CDE Containers (' + (state.data.ReaCdeContainer || []).length + ')</option>'];
+          (state.data.ReaCdeContainer || []).forEach(function (c) {
+            opts.push('<option value="' + esc(getEntityId(c)) + '">' + esc(c.code) + " — " + esc(c.name) + "</option>");
+          });
+          selectEl.innerHTML = opts.join("");
+          selectEl.value = prevVal;
+        }
+
+        var pillsEl = document.getElementById("disciplinePills");
+        if (pillsEl) {
+          var keys = ["ALL"].concat(Object.keys(DISCIPLINE_META));
+          pillsEl.innerHTML = keys.map(function (k) {
+            var active = state.selectedDiscipline === k ? " active" : "";
+            var dot = k === "ALL" ? "" : '<span class="disc-dot" style="background:' + esc(DISCIPLINE_META[k].color) + '"></span>';
+            var lbl = k === "ALL" ? "All Disciplines" : DISCIPLINE_META[k].label;
+            return '<button type="button" class="disc-pill' + active + '" data-discipline="' + esc(k) + '">' + dot + "<span>" + esc(lbl) + "</span></button>";
+          }).join("");
+        }
+
+        var bar = document.getElementById("activeFilterTagsBar");
+        var chipsEl = document.getElementById("activeFilterChips");
+        var chips = [];
+        if (state.selectedContainer !== "ALL") {
+          var cObj = (state.data.ReaCdeContainer || []).find(function (c) { return getEntityId(c) === state.selectedContainer; });
+          chips.push({ key: "container", label: 'Container: "' + (cObj ? cObj.code : state.selectedContainer) + '"' });
+        }
+        if (state.selectedDiscipline !== "ALL") {
+          chips.push({ key: "discipline", label: 'Discipline: "' + state.selectedDiscipline + '"' });
+        }
+        if (state.searchQuery.trim()) {
+          chips.push({ key: "search", label: 'Search: "' + state.searchQuery.trim() + '"' });
+        }
+        if (bar && chipsEl) {
+          if (chips.length > 0) {
+            bar.classList.add("visible");
+            chipsEl.innerHTML = chips.map(function (ch) {
+              return '<span class="filter-chip"><span>' + esc(ch.label) + '</span><button type="button" data-remove-filter="' + esc(ch.key) + '" aria-label="Remove filter">&times;</button></span>';
+            }).join("");
+          } else {
+            bar.classList.remove("visible");
+            chipsEl.innerHTML = "";
+          }
+        }
+      }
+
+      function renderHeroAndMetrics(slice) {
+        var heroEl = document.getElementById("heroReadinessCard");
+        var fedEl = document.getElementById("metricFederationCard");
+        var govEl = document.getElementById("metricGovernanceCard");
+
+        var batches = slice.cobieBatches;
+        var primaryBatch = batches.find(function (b) { return b.status === "READY_FOR_HANDOVER"; })
+          || batches.find(function (b) { return b.status === "COMMISSIONED"; })
+          || batches[0];
+        var pctVal = primaryBatch ? Number(primaryBatch.completenessPct || 0).toFixed(1) : "0.0";
+        var totalAssets = batches.reduce(function (acc, b) { return acc + Number(b.maintainableAssetsCount || 0); }, 0);
+        var deficientBatch = batches.find(function (b) { return b.status === "DEFICIENT"; });
+        var commissionedBatch = batches.find(function (b) { return b.status === "COMMISSIONED"; });
+
+        var pubSheets = slice.sheets.filter(function (s) { return s.cdeState === "PUBLISHED"; });
+        var sheetChipsHtml = pubSheets.slice(0, 4).map(function (s) {
+          return '<a class="sheet-chip" href="#/sheet-model-detail/' + encodeURIComponent(getEntityId(s)) + '" data-detail-route="sheet-model-detail" data-detail-id="' + esc(getEntityId(s)) + '">' +
+            esc(s.sheetNumber) + " · " + esc(s.revisionCode) + "</a>";
+        }).join("");
+
+        // Sparkline bars across COBie batches
+        var barSvg = batches.map(function (b, idx) {
+          var w = Math.max(8, Math.round((Number(b.completenessPct || 0) / 100) * 68));
+          var fill = b.status === "DEFICIENT" ? "#f87171" : (b.status === "COMMISSIONED" ? "#34d399" : "#a78bfa");
+          var y = idx * 14 + 2;
+          return '<rect x="0" y="' + y + '" width="68" height="7" rx="3.5" fill="rgba(255,255,255,0.12)"></rect>' +
+                 '<rect x="0" y="' + y + '" width="' + w + '" height="7" rx="3.5" fill="' + fill + '"></rect>';
+        }).join("");
+        var sparkHeight = Math.max(24, batches.length * 14);
+
+        if (heroEl) {
+          heroEl.innerHTML =
+            '<div class="hero-top">' +
+              '<div>' +
+                '<div class="hero-eyebrow">COBie Digital-Twin &amp; Current-Set Readiness</div>' +
+                '<div class="hero-value-row">' +
+                  '<span class="hero-figure tabular">' + esc(pctVal) + '%</span>' +
+                  '<span class="hero-subbadge">' + esc(primaryBatch ? primaryBatch.batchCode : "No Batch") + ' · ' + esc(primaryBatch ? primaryBatch.maintainableAssetsCount : 0) + ' assets</span>' +
+                '</div>' +
+                '<div class="hero-caption">' +
+                  (commissionedBatch ? esc(commissionedBatch.batchCode) + " commissioned at " + esc(Number(commissionedBatch.completenessPct).toFixed(1)) + "%" : "Total maintainable assets: " + esc(totalAssets)) +
+                  (deficientBatch ? " · " + esc(deficientBatch.batchCode) + " flagged DEFICIENT (" + esc(Number(deficientBatch.completenessPct).toFixed(1)) + "%)" : "") +
+                '</div>' +
+              '</div>' +
+              '<svg width="72" height="' + sparkHeight + '" viewBox="0 0 72 ' + sparkHeight + '" aria-label="COBie batch completeness sparkbars">' + barSvg + '</svg>' +
+            '</div>' +
+            '<div class="hero-sheets-strip">' +
+              '<div>' +
+                '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#b4bce0;">Published Current-Set Sheets</div>' +
+                '<div style="font-size:13px;font-weight:700;color:#ffffff;margin-top:2px;" class="tabular">' + esc(pubSheets.length) + ' of ' + esc(slice.sheets.length) + ' Published (A1)</div>' +
+              '</div>' +
+              '<div class="hero-sheet-chips">' + (sheetChipsHtml || '<span style="font-size:12px;color:#b4bce0;">No published sheets in scope</span>') + '</div>' +
+            '</div>' +
+            '<div class="hero-foot">' +
+              '<a class="hero-link" href="#/cobie-qto-handover" data-route="cobie-qto-handover">Audit COBie &amp; QTO &rarr;</a>' +
+              '<a class="hero-link" href="#/drawing-sheets" data-route="drawing-sheets">Current Set Sheets &rarr;</a>' +
+            '</div>';
+        }
+
+        // Metric Card 1: Federated Views + Open Critical Clashes
+        var defaultViews = slice.views.filter(function (v) { return v.isDefaultCoordinationSet; }).length;
+        var coordModels = slice.models.filter(function (m) { return m.cdeState === "SHARED" || m.cdeState === "PUBLISHED"; }).length;
+        var critClashes = slice.issues.filter(function (i) { return i.priority === "CRITICAL" && i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED"; });
+        var openIssues = slice.issues.filter(function (i) { return i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED"; });
+
+        if (fedEl) {
+          fedEl.innerHTML =
+            '<div class="metric-split">' +
+              '<div>' +
+                '<div class="metric-label">Active Federated Views</div>' +
+                '<div class="metric-num primary-tone tabular">' + esc(slice.views.length) + '</div>' +
+                '<div class="metric-meta">' + esc(defaultViews) + ' default sets · ' + esc(coordModels) + ' SHARED/PUB</div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="metric-label">Open Critical Clashes</div>' +
+                '<div class="metric-num crimson-tone tabular">' + esc(critClashes.length) + '</div>' +
+                '<div class="metric-meta">' + esc(openIssues.length) + ' non-closed · WIP isolated</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="font-size:12px;color:var(--muted);">' +
+              (critClashes.length > 0 ? "Critical: " + esc(critClashes.map(function (c) { return c.issueNumber; }).join(", ")) : "Zero open critical corridor/riser clashes") +
+            '</div>' +
+            '<div class="metric-links">' +
+              '<a class="inline-link" href="#/federated-viewer" data-route="federated-viewer">3D Explorer &rarr;</a>' +
+              '<a class="inline-link" href="#/clash-matrix" data-route="clash-matrix">Clash Matrix &rarr;</a>' +
+            '</div>';
+        }
+
+        // Metric Card 2: Holding Area Quarantine + Active Transmittals
+        var quarantine = slice.models.filter(function (m) { return m.cdeState === "HOLDING_AREA"; });
+        var compliantCount = slice.models.length - quarantine.length;
+        var compliancePct = slice.models.length > 0 ? ((compliantCount / slice.models.length) * 100).toFixed(1) : "100.0";
+        var inBallotCount = slice.transmittals.filter(function (t) { return t.status === "IN_BALLOT"; }).length;
+        var totalAcks = 0;
+        var doneAcks = 0;
+        slice.transmittals.forEach(function (t) {
+          (t.recipientAcks || []).forEach(function (a) {
+            totalAcks++;
+            if (a.status === "ACKNOWLEDGED" || a.status === "APPROVED_BALLOT") doneAcks++;
+          });
+        });
+
+        if (govEl) {
+          govEl.innerHTML =
+            '<div class="metric-split">' +
+              '<div>' +
+                '<div class="metric-label">Holding Quarantine</div>' +
+                '<div class="metric-num ' + (quarantine.length > 0 ? "crimson-tone" : "") + ' tabular">' + esc(quarantine.length) + '</div>' +
+                '<div class="metric-meta">' + esc(compliancePct) + '% ISO naming (' + esc(compliantCount) + '/' + esc(slice.models.length) + ')</div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="metric-label">Active Transmittals</div>' +
+                '<div class="metric-num tabular">' + esc(slice.transmittals.length) + '</div>' +
+                '<div class="metric-meta">' + esc(inBallotCount) + ' in ballot · ' + esc(doneAcks) + '/' + esc(totalAcks) + ' acked</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="font-size:12px;color:var(--muted);">' +
+              (quarantine.length > 0 ? "Quarantined: " + esc(quarantine[0].fileName) : "All discipline uploads pass ISO 19650 regex") +
+            '</div>' +
+            '<div class="metric-links">' +
+              '<a class="inline-link" href="#/bim-models" data-route="bim-models">Fix Quarantine &rarr;</a>' +
+              '<a class="inline-link" href="#/design-transmittals" data-route="design-transmittals">Transmittals &rarr;</a>' +
+            '</div>';
+        }
+      }
+
+      function renderInsightStrip(slice) {
+        var strip = document.getElementById("insightStrip");
+        if (!strip) return;
+        var quarantine = slice.models.filter(function (m) { return m.cdeState === "HOLDING_AREA"; });
+        var ballots = slice.transmittals.filter(function (t) { return t.status === "IN_BALLOT"; });
+        var critIssues = slice.issues.filter(function (i) { return i.priority === "CRITICAL" && i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED"; });
+        var deficient = slice.cobieBatches.filter(function (b) { return b.status === "DEFICIENT"; });
+
+        var pills = [];
+        if (quarantine.length > 0) {
+          pills.push(
+            '<a class="insight-pill critical" href="#/bim-models" data-route="bim-models">' +
+              '<span class="tag tag-quarantine">HOLDING_AREA</span>' +
+              '<span><strong>' + esc(quarantine[0].fileName) + '</strong> failed ISO 19650 regex &rarr; Fix Naming</span>' +
+            '</a>'
+          );
+        }
+        if (ballots.length > 0) {
+          var b = ballots[0];
+          var voted = (b.recipientAcks || []).filter(function (a) { return a.status === "APPROVED_BALLOT"; }).length;
+          pills.push(
+            '<a class="insight-pill ballot" href="#/design-transmittals" data-route="design-transmittals">' +
+              '<span class="tag tag-shared">IN_BALLOT</span>' +
+              '<span><strong>' + esc(b.transmittalNumber) + '</strong> (' + esc(b.reviewWorkItemId || "WorkItem") + " · " + esc(voted) + "/" + esc((b.recipientAcks || []).length) + ' voted)</span>' +
+            '</a>'
+          );
+        }
+        if (critIssues.length > 0) {
+          pills.push(
+            '<a class="insight-pill critical" href="#/coordination-issues" data-route="coordination-issues">' +
+              '<span class="tag tag-quarantine">' + esc(critIssues.length) + ' CRITICAL</span>' +
+              '<span>Corridor 3B &amp; Grid C-4 clashes awaiting triage (' + esc(critIssues.map(function (c) { return c.issueNumber; }).join(", ")) + ')</span>' +
+            '</a>'
+          );
+        }
+        if (deficient.length > 0) {
+          var d = deficient[0];
+          pills.push(
+            '<a class="insight-pill" href="#/cobie-qto-handover" data-route="cobie-qto-handover">' +
+              '<span class="tag tag-warning">' + esc((d.missingAttributeWarnings || []).length) + ' COBie GAPS</span>' +
+              '<span><strong>' + esc(d.batchCode) + '</strong> at ' + esc(Number(d.completenessPct).toFixed(1)) + '%</span>' +
+            '</a>'
+          );
+        }
+
+        if (pills.length === 0) {
+          pills.push(
+            '<span class="insight-pill"><span class="tag tag-published">HEALTHY</span><span>No ISO 19650 naming quarantines, pending ballots, or critical clashes in current scope.</span></span>'
+          );
+        }
+
+        strip.innerHTML =
+          '<div class="insight-items">' + pills.join("") + '</div>' +
+          '<button type="button" class="btn sm" data-action="ai-summary">Summarize Bottlenecks</button>';
+      }
+
+      function renderFeed(slice) {
+        var feedEl = document.getElementById("activityFeedList");
+        if (!feedEl) return;
+        var maps = slice.maps;
+        var items = [];
+
+        if (state.feedTab === "ALL" || state.feedTab === "TRANSMITTALS") {
+          slice.transmittals.forEach(function (t) {
+            var acks = t.recipientAcks || [];
+            var ackDone = acks.filter(function (a) { return a.status === "ACKNOWLEDGED" || a.status === "APPROVED_BALLOT"; }).length;
+            var sender = maps.accounts[t.senderAccountRef] ? maps.accounts[t.senderAccountRef].name : "Design Partner";
+            var actionWord = t.status === "IN_BALLOT" ? "voted" : "acked";
+            items.push({
+              href: "#/design-transmittals",
+              route: "design-transmittals",
+              avatar: "TRN",
+              avatarBg: t.status === "IN_BALLOT" ? "#f0ecfb" : "#ecfdf5",
+              avatarFg: t.status === "IN_BALLOT" ? "#5b46d6" : "#0e9f6e",
+              code: t.transmittalNumber,
+              title: t.packageTitle,
+              meta: sender + " · " + String(t.purpose || "").replace(/_/g, " ") + " · " + ackDone + "/" + acks.length + " " + actionWord,
+              tags: [
+                { label: t.suitabilityCode || "S1", cls: tagClassForState(t.suitabilityCode) },
+                { label: t.status || "ISSUED", cls: tagClassForState(t.status) }
+              ]
+            });
+          });
+        }
+
+        if (state.feedTab === "ALL" || state.feedTab === "WATCH") {
+          slice.watchGroups.forEach(function (w) {
+            var discMeta = DISCIPLINE_META[w.watchedDiscipline] || { label: w.watchedDiscipline, color: "#6854df" };
+            var subNames = (w.subscriberRefs || []).map(function (id) { return maps.people[id]; }).filter(Boolean);
+            items.push({
+              href: "#/bep-lod-standards",
+              route: "bep-lod-standards",
+              avatar: "WG",
+              avatarBg: "#eff6ff",
+              avatarFg: "#2563eb",
+              code: "WATCH · " + discMeta.label,
+              title: w.name,
+              meta: "Entities: " + (w.ifcEntityTypes || []).join(", ") + " · Rev v" + (w.lastTriggeredRevision || 1) + (subNames.length ? " · " + subNames.slice(0, 2).join(", ") : ""),
+              tags: [
+                { label: (w.subscriberRefs || []).length + " subscribers", cls: "tag-shared" },
+                { label: w.status || "ACTIVE", cls: tagClassForState(w.status) }
+              ]
+            });
+          });
+        }
+
+        if (state.feedTab === "ALL" || state.feedTab === "CLASHES") {
+          slice.issues.filter(function (i) { return i.priority === "CRITICAL" || state.feedTab === "CLASHES"; }).forEach(function (i) {
+            var assignee = maps.people[i.assigneeContactRef] || "VDC Team";
+            var rfi = i.escalatedRfiId ? maps.rfis[i.escalatedRfiId] : null;
+            var level = (i.bcfViewpoint && i.bcfViewpoint.level) ? i.bcfViewpoint.level : "Level 03";
+            var tags = [
+              { label: i.priority, cls: tagClassForState(i.priority) },
+              { label: i.status, cls: tagClassForState(i.status) }
+            ];
+            if (rfi && rfi.rfiNumber) tags.unshift({ label: rfi.rfiNumber, cls: "tag-shared" });
+            items.push({
+              href: "#/clash-issue-detail/" + encodeURIComponent(getEntityId(i)),
+              detailRoute: "clash-issue-detail",
+              detailId: getEntityId(i),
+              avatar: "BCF",
+              avatarBg: i.priority === "CRITICAL" ? "#fef2f2" : "#fffbeb",
+              avatarFg: i.priority === "CRITICAL" ? "#dc2626" : "#d97706",
+              code: i.issueNumber,
+              title: i.title,
+              meta: level + " · " + assignee + " · Due " + (i.dueDate || "TBD"),
+              tags: tags
+            });
+          });
+        }
+
+        if (items.length === 0) {
+          feedEl.innerHTML = '<div style="padding:28px 12px;text-align:center;color:var(--muted);">No transmittals, watch alerts, or BCF topics match your current scope filters.</div>';
+          return;
+        }
+
+        feedEl.innerHTML = items.slice(0, 9).map(function (it) {
+          var tagsHtml = it.tags.map(function (tg) {
+            return '<span class="tag ' + esc(tg.cls) + '">' + esc(tg.label) + '</span>';
+          }).join("");
+          var dataAttrs = it.detailRoute
+            ? 'data-detail-route="' + esc(it.detailRoute) + '" data-detail-id="' + esc(it.detailId) + '"'
+            : 'data-route="' + esc(it.route) + '"';
+          return (
+            '<a class="listrow" href="' + esc(it.href) + '" ' + dataAttrs + '>' +
+              '<div class="listrow-left">' +
+                '<span class="avatar-badge" style="background:' + esc(it.avatarBg) + ';color:' + esc(it.avatarFg) + ';">' + esc(it.avatar) + '</span>' +
+                '<div class="listrow-body">' +
+                  '<div class="listrow-title"><span class="biz-code">' + esc(it.code) + '</span><span>' + esc(it.title) + '</span></div>' +
+                  '<div class="listrow-meta">' + esc(it.meta) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="listrow-right">' + tagsHtml + '</div>' +
+            '</a>'
+          );
+        }).join("");
+      }
+
+      function renderContainersAndScorecard(slice) {
+        var gridEl = document.getElementById("containerPortfolioGrid");
+        var scoreEl = document.getElementById("constructabilityScorecard");
+        var maps = slice.maps;
+
+        if (gridEl) {
+          gridEl.innerHTML = slice.containers.map(function (c) {
+            var cid = getEntityId(c);
+            var selected = state.selectedContainer === cid ? " selected" : "";
+            var job = maps.jobs[c.jobId];
+            var mCount = (state.data.ReaBimModel || []).filter(function (m) { return m.containerId === cid; }).length;
+            var sCount = (state.data.ReaDrawingSheet || []).filter(function (s) { return s.containerId === cid; }).length;
+            return (
+              '<button type="button" class="container-tile' + selected + '" data-select-container="' + esc(cid) + '">' +
+                '<div class="container-tile-top">' +
+                  '<span class="biz-code">' + esc(c.code) + '</span>' +
+                  '<span class="tag ' + tagClassForState(c.status) + '">' + esc(c.status) + '</span>' +
+                '</div>' +
+                '<div class="container-name">' + esc(c.name) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--muted);">' + esc(job ? job.jobNumber : "Enterprise CDE") + ' · ' + esc(c.lodStandard) + ' · Default ' + esc(c.defaultSuitability) + '</div>' +
+                '<div class="container-stats tabular">' +
+                  '<span><strong>' + esc(mCount) + '</strong> models</span>' +
+                  '<span><strong>' + esc(sCount) + '</strong> sheets</span>' +
+                  '<span>Rev v' + esc(c.version || 1) + '</span>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join("");
+        }
+
+        if (scoreEl) {
+          var totalModels = slice.models.length;
+          var holdCount = slice.models.filter(function (m) { return m.cdeState === "HOLDING_AREA"; }).length;
+          var namingPct = totalModels > 0 ? (((totalModels - holdCount) / totalModels) * 100).toFixed(1) : "100.0";
+          var totalGrouped = slice.clashRuns.reduce(function (a, r) { return a + Number(r.groupedIssueCount || 0); }, 0);
+          var totalResolved = slice.clashRuns.reduce(function (a, r) { return a + Number(r.resolvedCount || 0); }, 0);
+          var closurePct = totalGrouped > 0 ? ((totalResolved / totalGrouped) * 100).toFixed(1) : "0.0";
+          var totalElements = slice.models.reduce(function (a, m) { return a + Number(m.elementCount || 0); }, 0);
+          var activeWatch = slice.watchGroups.filter(function (w) { return w.status === "ACTIVE"; }).length;
+
+          scoreEl.innerHTML =
+            '<div class="score-mini"><div class="score-mini-label">ISO Naming Compliance</div><div class="score-mini-val tabular">' + esc(namingPct) + '%</div></div>' +
+            '<div class="score-mini"><div class="score-mini-label">Clash Closure Rate</div><div class="score-mini-val tabular">' + esc(closurePct) + '% (' + esc(totalResolved) + '/' + esc(totalGrouped) + ')</div></div>' +
+            '<div class="score-mini"><div class="score-mini-label">Active Watch Groups</div><div class="score-mini-val tabular">' + esc(activeWatch) + ' / ' + esc(slice.watchGroups.length) + '</div></div>' +
+            '<div class="score-mini"><div class="score-mini-label">Indexed BIM Elements</div><div class="score-mini-val tabular">' + esc(totalElements.toLocaleString()) + '</div></div>';
+        }
+      }
+
+      function renderRightStack(slice) {
+        var funnelEl = document.getElementById("isoFunnelChart");
+        var clashEl = document.getElementById("clashByDisciplineBars");
+        var agendaEl = document.getElementById("meetingAgendaList");
+        var maps = slice.maps;
+
+        var states = [
+          { key: "HOLDING_AREA", label: "HOLDING_AREA", color: "#dc2626" },
+          { key: "WIP", label: "WIP (S0)", color: "#2563eb" },
+          { key: "SHARED", label: "SHARED (S1–S4)", color: "#6854df" },
+          { key: "PUBLISHED", label: "PUBLISHED (A1/B1)", color: "#0e9f6e" },
+          { key: "ARCHIVED", label: "ARCHIVED", color: "#64748b" }
+        ];
+        var totalModels = Math.max(1, slice.models.length);
+
+        if (funnelEl) {
+          var segX = 0;
+          var segRects = states.map(function (st) {
+            var count = slice.models.filter(function (m) { return m.cdeState === st.key; }).length;
+            var w = (count / totalModels) * 320;
+            var rect = w > 0 ? '<rect x="' + segX.toFixed(1) + '" y="0" width="' + w.toFixed(1) + '" height="12" fill="' + st.color + '"></rect>' : "";
+            segX += w;
+            return rect;
+          }).join("");
+
+          var rowsHtml = states.map(function (st) {
+            var matched = slice.models.filter(function (m) { return m.cdeState === st.key; });
+            var pct = Math.round((matched.length / totalModels) * 100);
+            var elems = matched.reduce(function (a, m) { return a + Number(m.elementCount || 0); }, 0);
+            return (
+              '<div class="funnel-row">' +
+                '<span class="funnel-label">' + esc(st.label) + '</span>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + esc(pct) + '%;background:' + esc(st.color) + ';"></div></div>' +
+                '<span class="funnel-val tabular">' + esc(matched.length) + ' · ' + esc(Math.round(elems / 1000)) + 'k</span>' +
+              '</div>'
+            );
+          }).join("");
+
+          funnelEl.innerHTML =
+            '<svg width="100%" height="12" viewBox="0 0 320 12" preserveAspectRatio="none" style="border-radius:6px;overflow:hidden;background:#f1f5f9;" aria-label="ISO 19650 suitability distribution">' +
+              segRects +
+            '</svg>' +
+            '<div class="funnel-list">' + rowsHtml + '</div>';
+        }
+
+        if (clashEl) {
+          var maxRaw = Math.max(1, Math.max.apply(null, slice.clashRuns.map(function (r) { return Number(r.rawClashCount || 0); }).concat([1])));
+          var runs = slice.clashRuns.slice(0, 6);
+          if (runs.length === 0) {
+            clashEl.innerHTML = '<div style="padding:16px 4px;color:var(--muted);font-size:12.5px;">No clash test runs match active scope.</div>';
+          } else {
+            clashEl.innerHTML = runs.map(function (r) {
+              var raw = Number(r.rawClashCount || 0);
+              var openGrp = Math.max(0, Number(r.groupedIssueCount || 0) - Number(r.resolvedCount || 0));
+              var pct = r.status === "QUEUED" ? 14 : Math.max(8, Math.round((raw / maxRaw) * 100));
+              var fill = r.status === "QUEUED" ? "#2563eb" : (openGrp > 0 ? "#dc2626" : "#0e9f6e");
+              return (
+                '<a class="clash-pair-row" href="#/clash-matrix" data-route="clash-matrix">' +
+                  '<div class="clash-pair-head">' +
+                    '<span><strong>' + esc(r.leftDisciplineOrSet) + ' &times; ' + esc(r.rightDisciplineOrSet) + '</strong> <span style="color:var(--muted);">(' + esc(r.clashType) + ' ' + esc(r.toleranceMm) + 'mm)</span></span>' +
+                    '<span class="tabular" style="font-weight:700;color:' + esc(fill) + ';">' + (r.status === "QUEUED" ? "QUEUED" : esc(raw) + " raw · " + esc(openGrp) + " open") + '</span>' +
+                  '</div>' +
+                  '<div class="bar-track"><div class="bar-fill" style="width:' + esc(pct) + '%;background:' + esc(fill) + ';"></div></div>' +
+                '</a>'
+              );
+            }).join("");
+          }
+        }
+
+        if (agendaEl) {
+          var agendaIssues = slice.issues.filter(function (i) {
+            return i.status !== "RESOLVED" && i.status !== "APPROVED_IGNORED";
+          }).sort(function (a, b) {
+            var rank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+            return (rank[a.priority] || 9) - (rank[b.priority] || 9);
+          }).slice(0, 3);
+
+          if (agendaIssues.length === 0) {
+            agendaEl.innerHTML = '<div style="padding:16px 4px;color:var(--muted);font-size:12.5px;">No open agenda items for this coordination scope.</div>';
+          } else {
+            agendaEl.innerHTML = agendaIssues.map(function (i) {
+              var id = getEntityId(i);
+              var assignee = maps.people[i.assigneeContactRef] || "VDC Lead";
+              var rfi = i.escalatedRfiId ? maps.rfis[i.escalatedRfiId] : null;
+              return (
+                '<a class="listrow" href="#/clash-issue-detail/' + encodeURIComponent(id) + '" data-detail-route="clash-issue-detail" data-detail-id="' + esc(id) + '">' +
+                  '<div class="listrow-body">' +
+                    '<div class="listrow-title"><span class="biz-code">' + esc(i.issueNumber) + '</span><span class="tag ' + tagClassForState(i.priority) + '">' + esc(i.priority) + '</span>' + (rfi ? '<span class="tag tag-shared">' + esc(rfi.rfiNumber) + '</span>' : '') + '</div>' +
+                    '<div class="listrow-meta">' + esc(i.title) + '</div>' +
+                    '<div class="listrow-meta">' + esc((i.bcfViewpoint && i.bcfViewpoint.level) || "Level 03") + ' · ' + esc(assignee) + ' · Due ' + esc(i.dueDate || "TBD") + '</div>' +
+                  '</div>' +
+                '</a>'
+              );
+            }).join("");
+          }
+        }
+      }
+
+      function renderAll() {
+        var containers = state.data.ReaCdeContainer || [];
+        var emptyEl = document.getElementById("cdeEmptyState");
+        var cockpitEl = document.getElementById("cockpitContent");
+        renderFilterBar();
+
+        if (containers.length === 0) {
+          if (emptyEl) emptyEl.classList.add("visible");
+          if (cockpitEl) cockpitEl.style.display = "none";
+          return;
+        }
+        if (emptyEl) emptyEl.classList.remove("visible");
+        if (cockpitEl) cockpitEl.style.display = "block";
+
+        var slice = getFilteredSlice();
+        renderHeroAndMetrics(slice);
+        renderInsightStrip(slice);
+        renderFeed(slice);
+        renderContainersAndScorecard(slice);
+        renderRightStack(slice);
+      }
+
+      function buildAiAnswer(promptText) {
+        var slice = getFilteredSlice();
+        var quarantine = slice.models.filter(function (m) { return m.cdeState === "HOLDING_AREA"; });
+        var ballots = slice.transmittals.filter(function (t) { return t.status === "IN_BALLOT"; });
+        var crit = slice.issues.filter(function (i) { return i.priority === "CRITICAL" && i.status !== "RESOLVED"; });
+        var wipModels = slice.models.filter(function (m) { return m.cdeState === "WIP"; });
+        var sharedPub = slice.models.filter(function (m) { return m.cdeState === "SHARED" || m.cdeState === "PUBLISHED"; });
+        var deficient = slice.cobieBatches.filter(function (b) { return b.status === "DEFICIENT"; });
+
+        var lines = [];
+        lines.push("<strong>ISO 19650 CDE &amp; Coordination Brief</strong> (Prompt: <em>" + esc(promptText) + "</em>)");
+        lines.push("• <strong>Holding Area Quarantine (" + quarantine.length + "):</strong> " + (quarantine.length ? esc(quarantine.map(function (q) { return q.fileName + " (" + q.modelCode + ")"; }).join(", ")) + " awaiting ISO 19650 rename." : "None in scope."));
+        lines.push("• <strong>WIP Isolation &amp; Federation:</strong> " + sharedPub.length + " SHARED/PUBLISHED models are federated across " + slice.views.length + " views; " + wipModels.length + " private WIP model(s) (" + esc(wipModels.map(function (w) { return w.modelCode; }).join(", ") || "none") + ") remain isolated.");
+        lines.push("• <strong>Active Review Ballots (" + ballots.length + "):</strong> " + (ballots.length ? esc(ballots.map(function (b) { return b.transmittalNumber + " (" + b.reviewWorkItemId + ")"; }).join(", ")) : "No open ballots."));
+        lines.push("• <strong>Critical BCF Clashes (" + crit.length + "):</strong> " + (crit.length ? esc(crit.map(function (c) { return c.issueNumber + " — " + c.title; }).join("; ")) : "None."));
+        lines.push("• <strong>COBie Handover Gate:</strong> " + (deficient.length ? esc(deficient.map(function (d) { return d.batchCode + " at " + d.completenessPct + "% (" + (d.missingAttributeWarnings || []).length + " CRITICAL gaps)"; }).join("; ")) : "All visible batches clear."));
+        return lines.join("<br />");
+      }
+
+      function openAskRapider(initialPrompt) {
+        var dlg = document.getElementById("askRapiderDialog");
+        var out = document.getElementById("askRapiderResponse");
+        var inp = document.getElementById("askRapiderInput");
+        var promptStr = initialPrompt || "Summarize ISO 19650 CDE readiness for Meridian Medical Tower (CDE-PRJ14-MMT): list the HOLDING_AREA quarantine file, pending review ballot TRN-2026-0043, the 3 CRITICAL clashes, and COBIE-2026-MMT-L1 deficiencies.";
+        if (inp) inp.value = promptStr;
+        if (out) out.innerHTML = buildAiAnswer(promptStr);
+        if (window.rapiderApi && typeof window.rapiderApi.broadcast === "function") {
+          window.rapiderApi.broadcast("RAPIDER_AI_ASSISTANT_QUERY", { route: "cde-overview", prompt: promptStr });
+        }
+        if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      }
+
+      async function loadData() {
+        var entities = [
+          "ReaCdeContainer", "ReaBimModel", "ReaDrawingSheet", "ReaFederatedModelView",
+          "ReaDesignPackageTransmittal", "ReaClashTestRun", "ReaBimCoordinationIssue",
+          "ReaModelWatchGroup", "ReaCobieHandoverBatch", "CrmAccount", "CrmContact",
+          "HrEmployee", "ReaConstructionJob", "ReaConstructionRfi"
+        ];
+        var nextData = {};
+        if (window.rapiderApi && typeof window.rapiderApi.findSWR === "function") {
+          try {
+            var results = await Promise.all(entities.map(function (entity) {
+              return Promise.resolve(window.rapiderApi.findSWR(entity, {})).catch(function () { return null; });
+            }));
+            var anyLiveResponse = false;
+            entities.forEach(function (entity, idx) {
+              var rows = results[idx];
+              if (Array.isArray(rows)) {
+                anyLiveResponse = true;
+                nextData[entity] = filterLive(rows);
+              } else {
+                nextData[entity] = filterLive(INITIAL_CDE_SNAPSHOT[entity] || []);
+              }
+            });
+            state.data = anyLiveResponse ? nextData : Object.assign({}, INITIAL_CDE_SNAPSHOT);
+          } catch (_) {
+            state.data = Object.assign({}, INITIAL_CDE_SNAPSHOT);
+          }
+        } else {
+          entities.forEach(function (entity) {
+            nextData[entity] = filterLive(INITIAL_CDE_SNAPSHOT[entity] || []);
+          });
+          state.data = nextData;
+        }
+        renderAll();
+      }
+
+      function bindEvents() {
+        var containerSel = document.getElementById("filterContainer");
+        if (containerSel) {
+          containerSel.addEventListener("change", function (e) {
+            state.selectedContainer = e.target.value || "ALL";
+            renderAll();
+          });
+        }
+
+        var searchEl = document.getElementById("search");
+        if (searchEl) {
+          searchEl.addEventListener("input", function (e) {
+            state.searchQuery = e.target.value || "";
+            renderAll();
+          });
+        }
+
+        var clearBtn = document.getElementById("btnClearAllFilters");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", function () {
+            state.selectedContainer = "ALL";
+            state.selectedDiscipline = "ALL";
+            state.searchQuery = "";
+            var sInp = document.getElementById("search");
+            if (sInp) sInp.value = "";
+            renderAll();
+          });
+        }
+
+        document.addEventListener("click", function (ev) {
+          var discBtn = ev.target.closest("[data-discipline]");
+          if (discBtn) {
+            state.selectedDiscipline = discBtn.getAttribute("data-discipline") || "ALL";
+            renderAll();
+            return;
+          }
+
+          var remBtn = ev.target.closest("[data-remove-filter]");
+          if (remBtn) {
+            var fk = remBtn.getAttribute("data-remove-filter");
+            if (fk === "container") state.selectedContainer = "ALL";
+            if (fk === "discipline") state.selectedDiscipline = "ALL";
+            if (fk === "search") {
+              state.searchQuery = "";
+              var sInp = document.getElementById("search");
+              if (sInp) sInp.value = "";
+            }
+            renderAll();
+            return;
+          }
+
+          var tileBtn = ev.target.closest("[data-select-container]");
+          if (tileBtn) {
+            var cid = tileBtn.getAttribute("data-select-container");
+            state.selectedContainer = state.selectedContainer === cid ? "ALL" : cid;
+            renderAll();
+            return;
+          }
+
+          var tabBtn = ev.target.closest("[data-feed-tab]");
+          if (tabBtn) {
+            state.feedTab = tabBtn.getAttribute("data-feed-tab") || "ALL";
+            document.querySelectorAll("[data-feed-tab]").forEach(function (b) {
+              b.classList.toggle("active", b === tabBtn);
+            });
+            renderAll();
+            return;
+          }
+
+          var detailEl = ev.target.closest("[data-detail-route]");
+          if (detailEl) {
+            ev.preventDefault();
+            navigateRoute([detailEl.getAttribute("data-detail-route"), detailEl.getAttribute("data-detail-id")]);
+            return;
+          }
+
+          var routeEl = ev.target.closest("[data-route]");
+          if (routeEl) {
+            ev.preventDefault();
+            navigateRoute([routeEl.getAttribute("data-route")]);
+            return;
+          }
+
+          if (ev.target.closest("#btnUploadTransmit") || ev.target.closest("[data-action='quick-upload']") || ev.target.closest("[data-action='upload-transmit']")) {
+            navigateRoute(["upload-transmittal-drawer"]);
+            return;
+          }
+
+          if (ev.target.closest("#btnAskRapider") || ev.target.closest("[data-action='ai']")) {
+            openAskRapider();
+            return;
+          }
+
+          if (ev.target.closest("[data-action='ai-summary']")) {
+            openAskRapider("Summarize active Holding Area quarantines, IN_BALLOT transmittals, CRITICAL BCF clashes, and DEFICIENT COBie batches.");
+            return;
+          }
+
+          if (ev.target.closest("[data-action='close-ai']")) {
+            var dlg = document.getElementById("askRapiderDialog");
+            if (dlg && dlg.open) dlg.close();
+            return;
+          }
+
+          var promptBtn = ev.target.closest("[data-ai-prompt]");
+          if (promptBtn) {
+            openAskRapider(promptBtn.getAttribute("data-ai-prompt"));
+          }
+        });
+
+        var dlg = document.getElementById("askRapiderDialog");
+        if (dlg) {
+          dlg.addEventListener("click", function (e) {
+            if (e.target === dlg) dlg.close();
+          });
+        }
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            var d = document.getElementById("askRapiderDialog");
+            if (d && d.open) d.close();
+          }
+        });
+
+        var aiForm = document.getElementById("askRapiderForm");
+        if (aiForm) {
+          aiForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            var inp = document.getElementById("askRapiderInput");
+            var q = inp ? inp.value.trim() : "";
+            if (!q) {
+              showToast("Enter a question for the BIM & CDE assistant.", "error");
+              return;
+            }
+            openAskRapider(q);
+          });
+        }
+
+        if (window.rapiderApi && typeof window.rapiderApi.on === "function") {
+          window.rapiderApi.on("RECORD_CREATED", loadData);
+          window.rapiderApi.on("RECORD_UPDATED", loadData);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        bindEvents();
+        loadData();
+      });
+    })();
+  </script>
+</body>
+</html>
